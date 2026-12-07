@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  {% if c %}
+  <title>Alternativa ao {{ c.nome }}: Pumpo ou {{ c.nome }}? | Pumpo</title>
+  {% set seo_titulo = "Alternativa ao " ~ c.nome ~ ": Pumpo ou " ~ c.nome ~ "?" %}{% set seo_desc = c.resumo %}{% set seo_faq = false %}{% include '_seo.html' %}
+  <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "FAQPage", "dateModified": revisado, "mainEntity": [
+    {"@type": "Question", "name": "Qual a diferença entre o Pumpo e o " ~ c.nome ~ "?", "acceptedAnswer": {"@type": "Answer", "text": c.resumo}},
+    {"@type": "Question", "name": "Quando escolher o " ~ c.nome ~ "?", "acceptedAnswer": {"@type": "Answer", "text": c.para_eles}},
+    {"@type": "Question", "name": "Quando escolher o Pumpo?", "acceptedAnswer": {"@type": "Answer", "text": c.para_nos}},
+    {"@type": "Question", "name": "Quanto custa o " ~ c.nome ~ "?", "acceptedAnswer": {"@type": "Answer", "text": c.preco ~ " (fontes públicas em " ~ revisado ~ ")."}},
+    {"@type": "Question", "name": "Quanto custa o Pumpo?", "acceptedAnswer": {"@type": "Answer", "text": "Grátis até 5 alunos, sem prazo. Planos pagos a partir de R$ 59/mês (10 alunos), sem fidelidade."}}
+  ]} | tojson }}</script>
+  {% else %}
+  <title>Alternativas ao MFIT, Tecnofit e Dietbox | Pumpo</title>
+  {% set seo_titulo = "Alternativas ao MFIT, Tecnofit e Dietbox" %}{% set seo_desc = "Compare o Pumpo com MFIT Personal, Tecnofit Personal e Dietbox: recursos, preço e para quem cada um é melhor." %}{% set seo_faq = false %}{% include '_seo.html' %}
+  {% endif %}
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+  <style>
+    .cmp { padding: 48px 0 72px; }
+    .cmp .wrap { max-width: 920px; }
+    .cmp h1 { margin: 12px 0 16px; }
+    .cmp h2 { font-size: clamp(1.4rem, 2.6vw, 1.8rem); margin: 48px 0 16px; }
+    .cmp-resumo { font-size: 1.12rem; line-height: 1.6; color: var(--ink-2); max-width: 70ch; }
+    .cmp-tab { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .96rem; }
+    .cmp-tab th, .cmp-tab td { padding: 14px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    .cmp-tab th { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .cmp-tab td:not(:first-child), .cmp-tab th:not(:first-child) { text-align: center; width: 28%; }
+    .cmp-tab td:nth-child(2) { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+    .cmp-tab .sim { color: var(--accent-strong); font-size: 1.25rem; }
+    .cmp-tab .nao { color: var(--muted); font-size: 1.1rem; }
+    .cmp-tab .txt { font-size: .86rem; color: var(--ink-2); }
+    .cmp-duas { display: grid; gap: 18px; }
+    @media (min-width: 760px) { .cmp-duas { grid-template-columns: 1fr 1fr; } }
+    .cmp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+    .cmp-box h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    .cmp-box ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .cmp-box li { display: flex; gap: 10px; line-height: 1.5; color: var(--ink-2); font-size: .95rem; }
+    .cmp-box li i { color: var(--accent-strong); margin-top: 3px; flex: none; }
+    .cmp-box.eles li i { color: var(--muted); }
+    .cmp-aviso { display: flex; gap: 12px; margin-top: 32px; padding: 16px 18px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); font-size: .9rem; line-height: 1.55; color: var(--ink-2); }
+    .cmp-aviso i { color: var(--accent-strong); font-size: 1.2rem; flex: none; }
+    .cmp-cta { margin-top: 40px; padding: 32px; border-radius: 24px; background: var(--navy); color: #eeeff1; text-align: center; }
+    .cmp-cta h2 { margin: 0 0 10px; color: #fff; }
+    .cmp-cta p { margin: 0 0 22px; color: #a6aab1; }
+    .cmp-fontes { margin-top: 32px; font-size: .82rem; color: var(--muted); line-height: 1.6; }
+    .cmp-fontes a { color: var(--muted); }
+    .cmp-lista { display: grid; gap: 14px; margin-top: 24px; }
+    .cmp-item { display: flex; align-items: center; gap: 16px; padding: 20px 22px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+    .cmp-item:hover { border-color: var(--accent-strong); }
+    .cmp-item div { flex: 1; }
+    .cmp-item b { font-size: 1.1rem; }
+    .cmp-item p { margin: 4px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+    @media (max-width: 560px) { .cmp-tab { font-size: .86rem; } .cmp-tab th, .cmp-tab td { padding: 12px 6px; } }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/" class="logo" aria-label="Pumpo, início"><span class="logo-mark"><i class="ph-fill ph-barbell"></i></span>Pumpo</a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="/#recursos">Recursos</a>
+        <a href="/tour">Tour</a>
+        <a href="/#planos">Planos</a>
+        <a href="/comparar" {% if not c %}aria-current="page"{% endif %}>Comparar</a>
+      </nav>
+      <div class="nav-cta">
+        <span data-i18n-seletor></span>
+        <a href="/login" class="nav-login">Entrar</a>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="cmp">
+    <div class="wrap">
+    {% if c %}
+      <span class="kicker">Alternativa ao {{ c.nome }}</span>
+      <h1 class="h-lg">Pumpo ou {{ c.nome }}?</h1>
+      <p class="cmp-resumo">{{ c.resumo }}</p>
+
+      <h2>Lado a lado</h2>
+      <table class="cmp-tab">
+        <thead><tr><th>Recurso</th><th>Pumpo</th><th>{{ c.nome }}</th></tr></thead>
+        <tbody>
+        {% for rotulo, nos, eles in c.tabela %}
+          <tr><td>{{ rotulo }}</td>
+          {% for v in (nos, eles) %}<td>{% if v is sameas true %}<i class="ph-fill ph-check-circle sim" aria-label="Sim"></i>{% elif v is sameas false %}<i class="ph ph-minus nao" aria-label="Não"></i>{% else %}<span class="txt">{{ v }}</span>{% endif %}</td>{% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
+      <h2>Onde cada um se sai melhor</h2>
+      <div class="cmp-duas">
+        <section class="cmp-box eles"><h3>Pontos fortes do {{ c.nome }}</h3><ul>{% for t in c.melhor_eles %}<li><i class="ph ph-check"></i><span>{{ t }}</span></li>{% endfor %}</ul></section>
+        <section class="cmp-box"><h3>Pontos fortes do Pumpo</h3><ul>{% for t in c.melhor_nos %}<li><i class="ph-fill ph-check-circle"></i><span>{{ t }}</span></li>{% endfor %}</ul></section>
+      </div>
+
+      <h2>Preço</h2>
+      <div class="cmp-duas">
+        <section class="cmp-box"><h3>Pumpo</h3><ul><li><i class="ph-fill ph-check-circle"></i><span>Grátis até 5 alunos, sem prazo. Planos pagos a partir de R$ 59/mês (10 alunos), sem fidelidade.</span></li></ul></section>
+        <section class="cmp-box eles"><h3>{{ c.nome }}</h3><ul><li><i class="ph ph-check"></i><span>{{ c.preco }}</span></li></ul></section>
+      </div>
+
+      <h2>Qual escolher</h2>
+      <div class="cmp-duas">
+        <section class="cmp-box eles"><h3>Escolha o {{ c.nome }} se</h3><p style="margin:0;color:var(--ink-2);line-height:1.6">{{ c.para_eles }}</p></section>
+        <section class="cmp-box"><h3>Escolha o Pumpo se</h3><p style="margin:0;color:var(--ink-2);line-height:1.6">{{ c.para_nos }}</p></section>
+      </div>
+
+      <div class="cmp-aviso"><i class="ph ph-scales"></i><span>No Pumpo, a dieta é prescrita pelo nutricionista e o treino pelo profissional de educação física, cada um na sua área. O que muda é que o aluno recebe os dois no mesmo app.</span></div>
+
+      <div class="cmp-cta">
+        <h2>Teste o Pumpo com seus alunos</h2>
+        <p>Até 5 alunos grátis, sem cartão de crédito.</p>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+      </div>
+
+      <p class="cmp-fontes">Informações do {{ c.nome }} coletadas em fontes públicas em <span data-no-i18n>{{ revisado }}</span>. <span>Podem ter mudado:</span>
+        {% for n, u in c.fontes %}<a href="{{ u }}" rel="nofollow noopener" target="_blank">{{ n }}</a>{% if not loop.last %} · {% endif %}{% endfor %}.
+        <span>Outras comparações:</span> {% for s, o in todos.items() if s != slug %}<a href="/comparar/{{ s }}">Pumpo ou {{ o.nome }}</a>{% if not loop.last %} · {% endif %}{% endfor %}.</p>
+    {% else %}
+      <span class="kicker">Comparar</span>
+      <h1 class="h-lg">Alternativas ao MFIT, Tecnofit e Dietbox</h1>
+      <p class="cmp-resumo">Cada ferramenta resolve uma parte do trabalho. Veja, lado a lado, onde cada uma se sai melhor e quando o Pumpo faz mais sentido.</p>
+      <div class="cmp-lista">
+        {% for s, o in todos.items() %}
+        <a class="cmp-item" href="/comparar/{{ s }}"><div><b>Pumpo ou {{ o.nome }}</b><p>{{ o.resumo }}</p></div><i class="ph ph-arrow-right"></i></a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    </div>
+  </main>
+
+  {% include '_site_rodape.html' %}
+</body>
+</html>

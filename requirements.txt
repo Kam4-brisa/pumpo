@@ -1,0 +1,5 @@
+# Faixas com teto na versão maior: atualizações de correção entram, mudanças que quebram não
+Flask>=3.0.3,<4
+Werkzeug>=3.0.6,<4
+requests>=2.32.4,<3
+gunicorn>=23,<27

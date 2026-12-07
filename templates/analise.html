@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Análise de treino</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      :root { --c-cond: #16a34a; --c-fad: #7c3aed; --c-forma: #d97706; --c-carga: #94a3b8; }
+      @media (prefers-color-scheme: dark) { :root { --c-cond: #4ade80; --c-fad: #a78bfa; --c-forma: #fbbf24; --c-carga: #475569; } }
+
+      .an-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+      .an-card { grid-column: span 12; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-radius); box-shadow: var(--app-shadow); padding: 18px; min-width: 0; }
+      .an-card.metade { grid-column: span 6; }
+      .an-card.terco { grid-column: span 4; }
+      .an-card.dois-tercos { grid-column: span 8; }
+      @media (max-width: 1100px) { .an-card.metade, .an-card.terco, .an-card.dois-tercos { grid-column: span 12; } }
+      .an-card h2 { margin: 0; font-size: 1rem; color: var(--app-ink); display: flex; align-items: center; gap: 8px; }
+      .an-card h2 i { color: var(--app-accent-strong); }
+      .an-card .an-sub { margin: 4px 0 14px; font-size: .82rem; color: var(--app-muted); line-height: 1.45; }
+      .an-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+      .an-status { grid-column: span 12; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: var(--app-radius); border: 1px solid var(--app-line); background: var(--app-surface); }
+      .an-status i { font-size: 1.2rem; }
+      .an-status.up { background: var(--app-success-soft); border-color: transparent; } .an-status.up i { color: var(--app-success); }
+      .an-status.down { background: var(--app-danger-soft); border-color: transparent; } .an-status.down i { color: var(--app-danger); }
+      .an-status.ok { background: var(--app-warning-soft); border-color: transparent; } .an-status.ok i { color: var(--app-warning); }
+      .an-status strong { color: var(--app-ink); }
+      .an-status span { color: var(--app-ink-2); font-size: .9rem; }
+
+      .an-kpis { grid-column: span 12; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+      .an-kpi { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--app-shadow); }
+      .an-kpi > span { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .05em; }
+      .an-kpi > span i.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+      .an-kpi strong { display: block; font-size: 1.5rem; color: var(--app-ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .an-kpi small { font-size: .78rem; color: var(--app-muted); font-weight: 600; }
+      .an-kpi small.up { color: var(--app-success); } .an-kpi small.down { color: var(--app-danger); }
+
+      .an-seg { display: inline-flex; border: 1px solid var(--app-line); border-radius: 10px; overflow: hidden; }
+      .an-seg button { font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 12px; border: 0; background: var(--app-surface); color: var(--app-ink-2); cursor: pointer; }
+      .an-seg button + button { border-left: 1px solid var(--app-line); }
+      .an-seg button.on { background: var(--app-accent-soft); color: var(--app-accent-strong); }
+      @media (max-width: 480px) { .an-seg { width: 100%; } .an-seg button { flex: 1; padding: 7px 6px; font-size: .74rem; } }
+      .an-chart { position: relative; height: 280px; }
+      .an-chart.baixo { height: 220px; }
+      .an-leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--app-muted); margin-top: 10px; }
+      .an-leg span { display: inline-flex; align-items: center; gap: 6px; }
+      .an-leg i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+      .an-leg i.barra { height: 10px; width: 10px; border-radius: 3px; }
+
+      .an-cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(9px, 1fr); gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+      .an-cal i { width: 100%; aspect-ratio: 1; border-radius: 3px; background: var(--app-surface-2); border: 1px solid var(--app-line); box-sizing: border-box; }
+      .an-cal i.n1 { background: color-mix(in srgb, var(--c-cond) 30%, var(--app-surface)); border-color: transparent; }
+      .an-cal i.n2 { background: color-mix(in srgb, var(--c-cond) 55%, var(--app-surface)); border-color: transparent; }
+      .an-cal i.n3 { background: color-mix(in srgb, var(--c-cond) 80%, var(--app-surface)); border-color: transparent; }
+      .an-cal i.n4 { background: var(--c-cond); border-color: transparent; }
+      .an-cal i.vazio { visibility: hidden; }
+      .an-cal-meses { display: flex; justify-content: space-between; font-size: .72rem; color: var(--app-muted); margin-bottom: 4px; }
+
+      .an-grupo { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: 10px; font-size: .84rem; margin-top: 8px; }
+      .an-grupo > span:first-child { color: var(--app-ink-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .an-grupo > span:last-child { text-align: right; font-weight: 700; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .an-trilho { position: relative; height: 12px; border-radius: 99px; background: var(--app-surface-2); border: 1px solid var(--app-line); overflow: hidden; }
+      .an-trilho .faixa { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--app-success) 16%, transparent); border-left: 1px dashed var(--app-success); border-right: 1px dashed var(--app-success); }
+      .an-trilho .val { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 99px; background: var(--app-accent); }
+      .an-trilho .val.baixo { background: var(--app-warning); } .an-trilho .val.alto { background: var(--app-danger); }
+      .an-trilho .media { position: absolute; top: -1px; bottom: -1px; width: 2px; background: var(--app-ink-2); }
+
+      .an-eq-lista { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+      .an-eq-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+      .an-eq-cab b { color: var(--app-ink); font-size: .9rem; }
+      .an-eq-st { font-size: .72rem; font-weight: 800; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+      .an-eq-st.ok { background: var(--app-success-soft); color: var(--app-success); }
+      .an-eq-st.baixo, .an-eq-st.alto { background: var(--app-warning-soft); color: var(--app-warning); }
+      .an-trilho .marca { position: absolute; top: -1px; bottom: -1px; width: 4px; margin-inline-start: -2px; border-radius: 2px; background: var(--app-ink); }
+      .an-trilho .marca.fora { background: var(--app-warning); }
+      .an-eq small { display: block; margin-top: 8px; font-size: .78rem; color: var(--app-muted); line-height: 1.5; }
+      .an-eq small b { color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .an-eq p { margin: 6px 0 0; font-size: .84rem; color: var(--app-ink-2); line-height: 1.45; }
+
+      .an-faixas { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 6px 0 12px; }
+      .an-faixas span { display: grid; place-items: center; font-size: .74rem; font-weight: 800; color: #fff; min-width: 0; overflow: hidden; }
+      .an-faixa-lista { display: grid; gap: 6px; font-size: .84rem; }
+      .an-faixa-lista div { display: flex; justify-content: space-between; gap: 8px; color: var(--app-ink-2); }
+      .an-faixa-lista b { color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .an-faixa-lista i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+
+      .an-tab { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+      .an-tab th { text-align: right; color: var(--app-muted); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; padding: 6px 8px; white-space: nowrap; }
+      .an-tab th:first-child, .an-tab td:first-child { text-align: left; }
+      .an-tab td { padding: 8px; border-top: 1px solid var(--app-line); color: var(--app-ink-2); text-align: right; white-space: nowrap; }
+      .an-tab tr.atual td { color: var(--app-ink); font-weight: 700; }
+      .an-tab td.bar { position: relative; }
+      .an-tab td.bar::before { content: ''; position: absolute; right: 8px; top: 50%; height: 60%; transform: translateY(-50%); width: calc(var(--w) * 0.8); max-width: 80%; border-radius: 4px; background: color-mix(in srgb, var(--app-accent) 16%, transparent); z-index: 0; }
+      .an-tab td.bar b { position: relative; z-index: 1; font-weight: inherit; }
+      .an-scroll { overflow-x: auto; }
+      .dif { font-size: .76rem; font-weight: 700; margin-left: 6px; }
+      .dif.up { color: var(--app-success); } .dif.down { color: var(--app-danger); }
+
+      .an-forca { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; }
+      @media (max-width: 900px) { .an-forca { grid-template-columns: 1fr; } }
+      .an-ex-lista { display: grid; gap: 8px; max-height: 560px; overflow-y: auto; padding: 2px; align-content: start; }
+      .an-ex { text-align: left; font: inherit; cursor: pointer; display: grid; gap: 2px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink); }
+      .an-ex:hover { border-color: var(--app-muted); }
+      .an-ex.on { border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-accent-soft); }
+      .an-ex-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+      .an-ex-top b { font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .an-ex-top strong { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .an-ex small { font-size: .76rem; color: var(--app-muted); }
+      .an-ex small .up { color: var(--app-success); font-weight: 700; } .an-ex small .down { color: var(--app-danger); font-weight: 700; }
+      .an-ex-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+      .an-ex-kpis div { padding: 10px 12px; border-radius: 12px; background: var(--app-surface-2); }
+      .an-ex-kpis span { display: block; font-size: .7rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .05em; }
+      .an-ex-kpis strong { font-size: 1.15rem; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .an-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media (max-width: 1200px) { .an-dois { grid-template-columns: 1fr; } }
+      .an-dois h3 { margin: 0 0 4px; font-size: .9rem; color: var(--app-ink); }
+      .an-dois p { margin: 0 0 8px; font-size: .78rem; color: var(--app-muted); }
+
+      .an-rec { display: grid; gap: 8px; }
+      .an-rec div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--app-surface-2); }
+      .an-rec i { color: #eab308; font-size: 1.05rem; }
+      .an-rec b { display: block; font-size: .88rem; color: var(--app-ink); }
+      .an-rec small { font-size: .76rem; color: var(--app-muted); }
+      .an-rec strong { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--app-ink); white-space: nowrap; }
+
+      .an-vazio { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 48px 16px; color: var(--app-muted); }
+      .an-vazio i { font-size: 2.2rem; color: var(--app-accent); }
+      .an-vazio strong { color: var(--app-ink); font-size: 1.05rem; }
+      .an-mini-vazio { text-align: center; color: var(--app-muted); font-size: .85rem; padding: 22px 8px; }
+      .an-skel { height: 120px; border-radius: 14px; background: linear-gradient(90deg, var(--app-surface-2), var(--app-line), var(--app-surface-2)); background-size: 200% 100%; animation: an-sh 1.2s infinite linear; grid-column: span 12; }
+      @keyframes an-sh { to { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) { .an-skel { animation: none; } }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}" />
+  </head>
+  <body class="app">
+    {% set ativo = 'analise' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <header class="ed-head">
+        <div>
+          <h1>Análise de treino</h1>
+          <p>Condicionamento, força e volume do aluno, calculados dos treinos que ele registra no app.</p>
+        </div>
+        <div class="ed-head-actions">
+          <label class="ed-aluno" id="box-aluno">
+            <span class="ed-aluno-av" id="aluno-av"><i class="fa-solid fa-user"></i></span>
+            <span class="ed-aluno-txt">
+              <small>Aluno</small>
+              <select data-seletor id="aluno" onchange="trocarAluno()"><option value="">Escolher aluno…</option></select>
+            </span>
+          </label>
+          <a class="ed-btn" id="btn-ficha" href="/treino" hidden><i class="fa-solid fa-dumbbell"></i> Ficha</a>
+          <button type="button" class="ed-btn" id="btn-importar" hidden onclick="$('arq-importar').click()" title="Trazer o histórico do Strong, Hevy ou FitNotes"><i class="fa-solid fa-file-import"></i> Importar treinos</button>
+          <input type="file" id="arq-importar" accept=".csv,text/csv" hidden onchange="importarTreinos(this)">
+        </div>
+      </header>
+
+      <div class="an-grid" id="conteudo">
+        <div class="an-card"><div class="an-vazio"><i class="fa-solid fa-chart-line"></i><strong>Escolha um aluno</strong><span>A análise usa os treinos, cargas e esforço que ele registra no app.</span></div></div>
+      </div>
+    </main>
+
+    <script>
+      const $ = id => document.getElementById(id);
+      let alunos = [], dados = null, exSel = null, diasPmc = 90;
+      const graficos = {};
+      // Nomes que vêm do servidor em português: listados aqui para a tradução das telas conhecer
+      const ROTULOS = ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço', 'Quadríceps', 'Posterior de coxa', 'Glúteos', 'Panturrilha',
+        'Abdômen e core', 'Funcional', 'Outros', 'Força (1-5)', 'Hipertrofia (6-12)', 'Resistência (13+)', 'Sem mudança'];
+      const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const nf = (n, d = 0) => (n ?? 0).toLocaleString(window.I18N?.locale || 'pt-BR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+      const ddmm = s => { const [a, m, d] = s.split('-'); return `${d}/${m}`; };
+      const kg = n => n >= 10000 ? `${nf(n / 1000, 1)} t` : `${nf(n)} kg`;
+      const dif = (a, b, inverso = false) => {
+        if (a == null || b == null || !b) return '';
+        const p = Math.round((a / b - 1) * 100);
+        if (!p) return '<span class="dif">Sem mudança</span>';
+        const bom = inverso ? p < 0 : p > 0;
+        return `<span class="dif ${bom ? 'up' : 'down'}">${p > 0 ? '+' : ''}${p}%</span>`;
+      };
+      const minutos = m => m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`;
+
+      function matarGraficos() { Object.values(graficos).forEach(g => g.destroy()); for (const k in graficos) delete graficos[k]; }
+      function opcoesBase() {
+        const ink = css('--app-muted'), linha = css('--app-line');
+        return {
+          responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: css('--app-surface'), titleColor: css('--app-ink'), bodyColor: css('--app-ink-2'), borderColor: linha, borderWidth: 1, padding: 10 } },
+          scales: {
+            x: { ticks: { color: ink, maxRotation: 0, autoSkipPadding: 14, font: { size: 11 } }, grid: { display: false }, border: { color: linha } },
+            y: { ticks: { color: ink, font: { size: 11 } }, grid: { color: linha }, border: { display: false } },
+          },
+        };
+      }
+
+      // ---------- Aluno ----------
+      async function carregarAlunos() {
+        try { alunos = await (await fetch('/api/org/listar_alunos')).json(); } catch { alunos = []; }
+        $('aluno').innerHTML = '<option value="">Escolher aluno…</option>' + alunos.map(a => `<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+        const daUrl = new URLSearchParams(location.search).get('aluno_id');
+        if (daUrl) { $('aluno').value = daUrl; trocarAluno(); }
+      }
+
+      async function trocarAluno() {
+        const aluno = alunos.find(a => String(a.id) === $('aluno').value);
+        $('box-aluno').classList.toggle('tem', !!aluno);
+        $('aluno-av').innerHTML = aluno ? esc(aluno.nome.trim().charAt(0).toUpperCase()) : '<i class="fa-solid fa-user"></i>';
+        $('btn-ficha').hidden = !aluno;
+        $('btn-importar').hidden = !aluno;
+        matarGraficos();
+        if (!aluno) { $('conteudo').innerHTML = '<div class="an-card"><div class="an-vazio"><i class="fa-solid fa-chart-line"></i><strong>Escolha um aluno</strong><span>A análise usa os treinos, cargas e esforço que ele registra no app.</span></div></div>'; return; }
+        $('btn-ficha').href = `/treino?aluno_id=${aluno.id}`;
+        history.replaceState(null, '', `?aluno_id=${aluno.id}`);
+        $('conteudo').innerHTML = '<div class="an-skel"></div><div class="an-skel"></div><div class="an-skel"></div>';
+        try { const r = await fetch(`/api/analise/${aluno.id}`); if (!r.ok) throw 0; dados = await r.json(); }
+        catch { $('conteudo').innerHTML = '<div class="an-card"><div class="an-vazio"><i class="fa-solid fa-triangle-exclamation"></i><strong>Não foi possível carregar a análise.</strong></div></div>'; return; }
+        exSel = dados.exercicios[0]?.exercicio || null;
+        desenhar();
+      }
+
+      // ---------- Importar treinos de outro app (Strong, Hevy, FitNotes) ----------
+      async function importarTreinos(input) {
+        const arq = input.files[0], alunoId = $('aluno').value;
+        input.value = '';
+        if (!arq || !alunoId) return;
+        if (arq.size > 5 * 1024 * 1024) { showToast('Arquivo grande demais (máximo 5 MB).', 'error'); return; }
+        const csv = await arq.text();
+        const enviar = async confirmar => {
+          const r = await fetch(`/api/org/importar_treinos/${alunoId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv, confirmar }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.erro || 'Não foi possível ler o arquivo.');
+          return d;
+        };
+        let p;
+        try { p = await enviar(false); } catch (e) { showToast(e.message, 'error'); return; }
+        const br = s => s.split('-').reverse().join('/');
+        if (!p.treinos) {
+          await appDialogo({ titulo: 'Nada novo para importar', icone: 'fa-file-circle-check', cancelar: false, ok: 'Entendi',
+            texto: p.repetidos ? `Os ${p.repetidos} treinos deste arquivo já estão no histórico do aluno.` : 'O arquivo não tem séries com carga e repetições.' });
+          return;
+        }
+        const lista = [
+          p.treinos === 1 ? `${p.treinos} treino` : `${p.treinos} treinos`,
+          `${p.series} séries de ${p.exercicios} exercícios`,
+          p.de === p.ate ? `Em ${br(p.de)}` : `De ${br(p.de)} a ${br(p.ate)}`,
+        ];
+        if (p.repetidos) lista.push(p.repetidos === 1 ? `${p.repetidos} treino já importado fica de fora` : `${p.repetidos} treinos já importados ficam de fora`);
+        const notas = [];
+        if (p.aquecimentos) notas.push(`Aquecimento não entra (${p.aquecimentos} séries).`);
+        if (p.nao_reconhecidos.length) notas.push(`Ficam com o nome original: ${p.nao_reconhecidos.slice(0, 6).join(', ')}${p.nao_reconhecidos.length > 6 ? '…' : ''}.`);
+        notas.push('Cargas em kg.');
+        const ok = await appDialogo({ titulo: `Importar do ${p.origem}?`, icone: 'fa-file-import', lista, nota: notas.join(' '), ok: 'Importar' });
+        if (!ok) return;
+        try { await enviar(true); } catch (e) { showToast(e.message, 'error'); return; }
+        showToast(p.treinos === 1 ? `${p.treinos} treino importado.` : `${p.treinos} treinos importados.`, 'success');
+        trocarAluno();
+      }
+
+      // ---------- Página ----------
+      function desenhar() {
+        const d = dados;
+        if (!d.total_sessoes && !d.total_corridas && !d.total_relogio) {
+          $('conteudo').innerHTML = `<div class="an-card"><div class="an-vazio"><i class="fa-solid fa-dumbbell"></i><strong>${esc(d.nome)} ainda não registrou treinos</strong>
+            <span>Quando o aluno marcar os treinos no app, com cargas e esforço, a análise aparece aqui.</span></div></div>`;
+          return;
+        }
+        const p = d.pmc.atual, c = d.comparar;
+        $('conteudo').innerHTML = `
+          ${d.pmc.status ? `<div class="an-status ${d.pmc.status.nivel}"><i class="fa-solid ${d.pmc.status.nivel === 'down' ? 'fa-triangle-exclamation' : d.pmc.status.nivel === 'up' ? 'fa-circle-check' : 'fa-bolt'}"></i>
+            <div><strong>Forma atual</strong><br><span>${esc(d.pmc.status.texto)}</span></div></div>` : ''}
+          <div class="an-kpis">
+            <div class="an-kpi"><span><i class="dot" style="background:var(--c-cond)"></i>Condicionamento</span><strong>${nf(p.condicionamento)}</strong>
+              <small class="${p.rampa > 0 ? 'up' : p.rampa < 0 ? 'down' : ''}">${p.rampa > 0 ? '+' : ''}${nf(p.rampa, 1)} na semana</small></div>
+            <div class="an-kpi"><span><i class="dot" style="background:var(--c-fad)"></i>Fadiga</span><strong>${nf(p.fadiga)}</strong><small>últimos 7 dias</small></div>
+            <div class="an-kpi"><span><i class="dot" style="background:var(--c-forma)"></i>Forma</span><strong>${p.forma > 0 ? '+' : ''}${nf(p.forma)}</strong><small>condicionamento − fadiga</small></div>
+            <div class="an-kpi"><span>Sessões (4 sem)</span><strong>${c.atual.sessoes}</strong><small>${dif(c.atual.sessoes, c.anterior.sessoes) || '<span>sem comparação</span>'} <span>em relação às 4 semanas anteriores</span></small></div>
+            <div class="an-kpi"><span>Volume (4 sem)</span><strong>${kg(c.atual.volume)}</strong><small>${dif(c.atual.volume, c.anterior.volume) || '<span>sem comparação</span>'} <span>em relação às 4 semanas anteriores</span></small></div>
+            <div class="an-kpi"><span>Esforço médio</span><strong>${c.atual.pse != null ? nf(c.atual.pse, 1) : '–'}</strong><small>de 10, nas 4 semanas</small></div>
+          </div>
+
+          <div class="an-card">
+            <div class="an-head">
+              <div><h2><i class="fa-solid fa-chart-area"></i> Condicionamento, fadiga e forma</h2>
+                <p class="an-sub">Carga de cada treino, corrida ou exercício do relógio = minutos × esforço (0–10; no relógio, pelos batimentos). Condicionamento é a média de 42 dias, fadiga a de 7 dias. Forma muito negativa por muito tempo pede uma semana leve.</p></div>
+              <div class="an-seg" role="group" aria-label="Período do gráfico">
+                <button class="${diasPmc === 42 ? 'on' : ''}" onclick="mudarPmc(42)">Últimas 6 semanas</button><button class="${diasPmc === 90 ? 'on' : ''}" onclick="mudarPmc(90)">Últimos 3 meses</button><button class="${diasPmc === 180 ? 'on' : ''}" onclick="mudarPmc(180)">Últimos 6 meses</button>
+              </div>
+            </div>
+            <div class="an-chart"><canvas id="g-pmc" aria-label="Gráfico de condicionamento, fadiga e forma"></canvas></div>
+            <div class="an-leg"><span><i style="background:var(--c-cond)"></i>Condicionamento</span><span><i style="background:var(--c-fad)"></i>Fadiga</span><span><i class="barra" style="background:var(--c-forma)"></i>Forma</span><span><i class="barra" style="background:var(--c-carga)"></i>Carga do dia</span></div>
+          </div>
+
+          <div class="an-card dois-tercos">
+            <h2><i class="fa-regular fa-calendar"></i> Calendário de treinos</h2>
+            <p class="an-sub">Último ano, musculação, corrida e exercícios do relógio. Quanto mais escuro, maior a carga do dia.</p>
+            <div id="cal"></div>
+          </div>
+          <div class="an-card terco">
+            <h2><i class="fa-solid fa-layer-group"></i> Séries por faixa de repetições</h2>
+            <p class="an-sub">Últimas 4 semanas. Mostra se o treino está puxando mais para força, hipertrofia ou resistência.</p>
+            <div id="faixas"></div>
+          </div>
+
+          <div class="an-card metade">
+            <h2><i class="fa-solid fa-child-reaching"></i> Mapa muscular</h2>
+            <p class="an-sub">Pelo grupo principal de cada exercício, contando também as séries com o peso do corpo.</p>
+            <div id="mapa-muscular"></div>
+          </div>
+          <div class="an-card metade">
+            <h2><i class="fa-solid fa-person"></i> Séries por grupo muscular</h2>
+            <p class="an-sub">Barra: últimos 7 dias. Traço: média semanal das 4 semanas. Faixa verde: ${d.faixa_series[0]} a ${d.faixa_series[1]} séries por semana, o usual para hipertrofia.</p>
+            <div id="grupos"></div>
+          </div>
+          <div class="an-card">
+            <h2><i class="fa-solid fa-table"></i> Totais por semana</h2>
+            <p class="an-sub">As últimas 8 semanas, da mais recente para a mais antiga.</p>
+            <div class="an-scroll" id="semanas"></div>
+          </div>
+
+          <div class="an-card">
+            <h2><i class="fa-solid fa-weight-hanging"></i> Força por exercício</h2>
+            <p class="an-sub">1RM estimado pela fórmula de Epley (carga × (1 + repetições/30)). A curva de força mostra a maior carga que o aluno já levantou em cada número de repetições.</p>
+            <div class="an-forca">
+              <div class="an-ex-lista" id="ex-lista"></div>
+              <div id="ex-detalhe"></div>
+            </div>
+          </div>
+
+          <div class="an-card">
+            <h2><i class="fa-solid fa-scale-balanced"></i> Equilíbrio de força</h2>
+            <p class="an-sub">Compara o 1RM estimado de movimentos com barra (melhor marca dos últimos 120 dias, em séries de até 12 repetições). A faixa verde é uma referência aproximada para quem já treina há algum tempo: serve para puxar a conversa, não como diagnóstico.</p>
+            <div id="equilibrio"></div>
+          </div>
+
+          <div class="an-card metade">
+            <h2><i class="fa-solid fa-trophy"></i> Recordes recentes</h2>
+            <p class="an-sub">Novos recordes de 1RM estimado nos últimos 30 dias.</p>
+            <div class="an-rec" id="recordes"></div>
+          </div>
+          <div class="an-card metade">
+            <h2><i class="fa-solid fa-code-compare"></i> Últimas 4 semanas x 4 anteriores</h2>
+            <p class="an-sub">${ddmm(c.atual.de)} a ${ddmm(c.atual.ate)} comparado a ${ddmm(c.anterior.de)} a ${ddmm(c.anterior.ate)}.</p>
+            <div class="an-scroll" id="comparar"></div>
+          </div>`;
+        desenharPmc(); desenharCalendario(); desenharFaixas(); MapaMuscular.montar($('mapa-muscular'), d.mapa, { faixa: d.faixa_series }); desenharGrupos(); desenharSemanas(); desenharExercicios(); desenharEquilibrio(); desenharRecordes(); desenharComparar();
+      }
+
+      function mudarPmc(n) {
+        diasPmc = n;
+        document.querySelectorAll('.an-seg button').forEach(b => b.classList.toggle('on', b.getAttribute('onclick') === `mudarPmc(${n})`));
+        desenharPmc();
+      }
+
+      function desenharPmc() {
+        graficos.pmc?.destroy();
+        const s = dados.pmc.dias.slice(-diasPmc);
+        const o = opcoesBase();
+        o.scales.y2 = { position: 'right', grid: { display: false }, ticks: { color: css('--app-muted'), font: { size: 11 } }, border: { display: false } };
+        o.plugins.tooltip.callbacks = { title: i => ddmm(s[i[0].dataIndex].data) };
+        graficos.pmc = new Chart($('g-pmc'), {
+          data: {
+            labels: s.map(x => ddmm(x.data)),
+            datasets: [
+              { type: 'line', label: 'Condicionamento', data: s.map(x => x.condicionamento), borderColor: css('--c-cond'), backgroundColor: css('--c-cond') + '22', fill: true, tension: .3, pointRadius: 0, borderWidth: 2.5, yAxisID: 'y' },
+              { type: 'line', label: 'Fadiga', data: s.map(x => x.fadiga), borderColor: css('--c-fad'), tension: .3, pointRadius: 0, borderWidth: 1.8, yAxisID: 'y' },
+              { type: 'bar', label: 'Forma', data: s.map(x => x.forma), backgroundColor: s.map(x => x.forma < 0 ? css('--c-forma') + 'aa' : css('--c-cond') + '88'), yAxisID: 'y2', barPercentage: 1, categoryPercentage: .9 },
+              { type: 'bar', label: 'Carga do dia', data: s.map(x => x.carga || null), backgroundColor: css('--c-carga') + '66', yAxisID: 'y2', barPercentage: 1, categoryPercentage: .9 },
+            ],
+          },
+          options: o,
+        });
+      }
+
+      function desenharCalendario() {
+        const cal = dados.calendario, hoje = new Date();
+        const vals = Object.values(cal).sort((a, b) => a - b);
+        const q = f => vals[Math.floor((vals.length - 1) * f)] || 0;
+        const cortes = [q(.25), q(.5), q(.75)];
+        const ini = new Date(hoje); ini.setDate(ini.getDate() - 364 - ((ini.getDay() + 6) % 7));
+        const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const cel = [], meses = [];
+        let mesAnt = -1;
+        for (let d = new Date(ini); d <= hoje; d.setDate(d.getDate() + 1)) {
+          const v = cal[iso(d)] || 0;
+          const n = !v ? '' : v <= cortes[0] ? 'n1' : v <= cortes[1] ? 'n2' : v <= cortes[2] ? 'n3' : 'n4';
+          cel.push(`<i class="${n}" title="${ddmm(iso(d))}${v ? ': carga ' + nf(v) : ': sem treino'}"></i>`);
+          if (d.getMonth() !== mesAnt && d.getDate() <= 7) { meses.push(d.toLocaleDateString(window.I18N?.locale || 'pt-BR', { month: 'short' }).replace('.', '')); mesAnt = d.getMonth(); }
+        }
+        const dias = Object.keys(cal).length;
+        $('cal').innerHTML = `<div class="an-cal-meses">${meses.map(m => `<span>${m}</span>`).join('')}</div><div class="an-cal">${cel.join('')}</div>
+          <p class="an-sub" style="margin:10px 0 0">Dias com treino no último ano: ${dias} · média de ${nf(dias / 52, 1)} por semana.</p>`;
+        requestAnimationFrame(() => { const c = $('cal').querySelector('.an-cal'); c.scrollLeft = c.scrollWidth; });
+      }
+
+      function desenharFaixas() {
+        const f = dados.faixas_reps, tot = f.reduce((t, x) => t + x.series, 0);
+        const cor = { forca: '#dc2626', hipertrofia: css('--c-cond'), resistencia: '#0284c7' };
+        if (!tot) { $('faixas').innerHTML = '<div class="an-mini-vazio">Sem séries com carga nas últimas 4 semanas.</div>'; return; }
+        $('faixas').innerHTML = `<div class="an-faixas">${f.filter(x => x.series).map(x => `<span style="width:${x.series / tot * 100}%;background:${cor[x.faixa]}">${Math.round(x.series / tot * 100)}%</span>`).join('')}</div>
+          <div class="an-faixa-lista">${f.map(x => `<div><span><i style="background:${cor[x.faixa]}"></i>${esc(x.nome)}</span><b>${x.series} séries</b></div>`).join('')}</div>`;
+      }
+
+      function desenharGrupos() {
+        const g = dados.grupos_semana, [a, b] = dados.faixa_series;
+        if (!g.length) { $('grupos').innerHTML = '<div class="an-mini-vazio">Sem séries com carga nas últimas 4 semanas.</div>'; return; }
+        const max = Math.max(b + 4, ...g.map(x => Math.max(x.semana, x.media_4sem)));
+        $('grupos').innerHTML = g.map(x => {
+          const cls = x.grupo === 'Outros' ? '' : x.semana < a ? 'baixo' : x.semana > b ? 'alto' : '';
+          return `<div class="an-grupo" title="${esc(x.grupo)}: ${x.semana} séries nos últimos 7 dias, média de ${nf(x.media_4sem, 1)} por semana">
+            <span>${esc(x.grupo)}</span>
+            <span class="an-trilho">${x.grupo === 'Outros' ? '' : `<span class="faixa" style="left:${a / max * 100}%;width:${(b - a) / max * 100}%"></span>`}
+              <span class="val ${cls}" style="width:${Math.max(2, x.semana / max * 100)}%"></span><span class="media" style="left:${x.media_4sem / max * 100}%"></span></span>
+            <span>${x.semana}</span></div>`;
+        }).join('');
+      }
+
+      function desenharSemanas() {
+        const s = dados.semanas.slice(-8).reverse();
+        const maxV = Math.max(1, ...s.map(x => x.volume));
+        $('semanas').innerHTML = `<table class="an-tab"><thead><tr><th>Semana</th><th>Sessões</th><th>Tempo</th><th>Séries</th><th>Volume</th><th>Esforço</th></tr></thead><tbody>
+          ${s.map((x, i) => {
+            const ant = s[i + 1];
+            return `<tr class="${i === 0 ? 'atual' : ''}"><td>${i === 0 ? 'Esta semana' : ddmm(x.inicio)}</td><td>${x.sessoes}</td><td>${x.minutos ? minutos(x.minutos) : '–'}</td><td>${x.series}</td>
+              <td class="bar" style="--w:${x.volume / maxV * 100}%"><b>${x.volume ? kg(x.volume) : '–'}</b>${ant && i > 0 ? '' : ''}</td><td>${x.pse != null ? nf(x.pse, 1) : '–'}${x.dores ? ' <i class="fa-solid fa-triangle-exclamation" style="color:var(--app-danger)" title="Relatou dor"></i>' : ''}</td></tr>`;
+          }).join('')}</tbody></table>`;
+      }
+
+      function desenharExercicios() {
+        const ex = dados.exercicios;
+        if (!ex.length) { $('ex-lista').innerHTML = '<div class="an-mini-vazio">Sem cargas registradas ainda.</div>'; $('ex-detalhe').innerHTML = ''; return; }
+        $('ex-lista').innerHTML = ex.map(e => {
+          const t = e.tendencia_pct;
+          return `<button class="an-ex ${e.exercicio === exSel ? 'on' : ''}" onclick="escolherEx(${esc(JSON.stringify(e.exercicio))})">
+            <span class="an-ex-top"><b>${esc(e.exercicio)}</b><strong>${nf(e.rm_atual, 1)} kg</strong></span>
+            <small>${esc(e.grupo)} · ${e.treinos} treinos${t != null && t !== 0 ? ` · <span class="${t > 0 ? 'up' : 'down'}">${t > 0 ? '▲' : '▼'} ${nf(Math.abs(t), 1)}%</span>` : ''}${e.relativo ? ` · ${nf(e.relativo, 2)}× peso` : ''}</small>
+          </button>`;
+        }).join('');
+        desenharExDetalhe();
+      }
+      function escolherEx(nome) {
+        exSel = nome;
+        document.querySelectorAll('.an-ex').forEach(b => b.classList.toggle('on', b.querySelector('b').textContent === nome));
+        desenharExDetalhe();
+      }
+
+      function desenharExDetalhe() {
+        const e = dados.exercicios.find(x => x.exercicio === exSel);
+        graficos.ex?.destroy(); graficos.curva?.destroy();
+        if (!e) return;
+        const t = e.tendencia_pct;
+        $('ex-detalhe').innerHTML = `
+          <div class="an-head"><div><h2 style="font-size:1.05rem">${esc(e.exercicio)}</h2><p class="an-sub" style="margin-bottom:0">${esc(e.grupo)} · último treino em ${ddmm(e.ultimo)}</p></div></div>
+          <div class="an-ex-kpis">
+            <div><span>1RM estimado</span><strong>${nf(e.rm_atual, 1)} kg</strong></div>
+            <div><span>Recorde</span><strong>${nf(e.rm_recorde, 1)} kg</strong></div>
+            <div><span>Carga atual</span><strong>${nf(e.carga_atual, 1)} kg</strong></div>
+            <div><span>Em 4 semanas</span><strong style="color:${t > 0 ? 'var(--app-success)' : t < 0 ? 'var(--app-danger)' : 'inherit'}">${t == null ? '–' : (t > 0 ? '+' : '') + nf(t, 1) + '%'}</strong></div>
+            ${e.relativo ? `<div><span>Força relativa</span><strong>${nf(e.relativo, 2)}× <small style="font-size:.7rem;color:var(--app-muted)">peso</small></strong></div>` : ''}
+          </div>
+          <div class="an-dois">
+            <div><h3>Evolução</h3><p>1RM estimado e maior carga de cada treino.</p><div class="an-chart baixo"><canvas id="g-ex"></canvas></div>
+              <div class="an-leg"><span><i style="background:var(--c-cond)"></i>1RM estimado</span><span><i class="barra" style="background:var(--c-carga)"></i>Maior carga</span></div></div>
+            <div><h3>Curva de força</h3><p>Maior carga em cada número de repetições: últimos 90 dias x antes disso.</p><div class="an-chart baixo"><canvas id="g-curva"></canvas></div>
+              <div class="an-leg"><span><i style="background:var(--c-cond)"></i>Últimos 90 dias</span><span><i style="background:var(--c-fad)"></i>90 dias a 1 ano atrás</span></div></div>
+          </div>`;
+        const o = opcoesBase();
+        graficos.ex = new Chart($('g-ex'), {
+          data: { labels: e.sessoes.map(x => ddmm(x.data)), datasets: [
+            { type: 'line', label: '1RM estimado', data: e.sessoes.map(x => x.rm_est), borderColor: css('--c-cond'), backgroundColor: css('--c-cond'), tension: .3, pointRadius: 2.5, borderWidth: 2.5 },
+            { type: 'bar', label: 'Maior carga', data: e.sessoes.map(x => x.carga_max), backgroundColor: css('--c-carga') + '88', borderRadius: 4 },
+          ] },
+          options: o,
+        });
+        const oc = opcoesBase();
+        oc.scales.x = { ...oc.scales.x, type: 'linear', min: 1, max: 15, ticks: { ...oc.scales.x.ticks, stepSize: 1, callback: v => v + ' rep' } };
+        oc.plugins.tooltip.callbacks = { title: i => `${i[0].parsed.x} repetições` , label: i => `${i.dataset.label}: ${nf(i.parsed.y, 1)} kg` };
+        const ponto = k => (e.curva[k] || []).map(x => ({ x: x.reps, y: x.carga }));
+        graficos.curva = new Chart($('g-curva'), {
+          type: 'line',
+          data: { datasets: [
+            { label: 'Últimos 90 dias', data: ponto('recente'), borderColor: css('--c-cond'), backgroundColor: css('--c-cond'), tension: .25, pointRadius: 3.5, borderWidth: 2.5 },
+            { label: 'Antes', data: ponto('anterior'), borderColor: css('--c-fad'), backgroundColor: css('--c-fad'), borderDash: [5, 4], tension: .25, pointRadius: 3, borderWidth: 2 },
+          ] },
+          options: oc,
+        });
+      }
+
+      const MOVIMENTO = { agachamento: 'Agachamento', terra: 'Terra', supino: 'Supino', remada: 'Remada curvada', desenvolvimento: 'Desenvolvimento' };
+      const LEITURA_EQUILIBRIO = {
+        terra_agachamento: { baixo: 'Terra baixo para o agachamento: posterior de coxa e lombar podem estar ficando para trás.', alto: 'Agachamento baixo para o terra: o quadríceps pode estar ficando para trás, ou falta profundidade no agachamento.' },
+        remada_supino: { baixo: 'Costas fracas para o peito: vale reforçar as remadas para proteger ombros e postura.', alto: 'Peito fraco para as costas: dá para dar mais atenção ao supino.' },
+        desenvolvimento_supino: { baixo: 'Ombros fracos para o peito: vale reforçar o desenvolvimento.', alto: 'Supino baixo para o desenvolvimento: o peito pode estar ficando para trás.' },
+        agachamento_supino: { baixo: 'Pernas fracas para o tronco: os membros inferiores podem estar ficando para trás.', alto: 'Tronco fraco para as pernas: dá para dar mais atenção ao supino.' },
+      };
+      const STATUS_EQUILIBRIO = { ok: 'Equilibrado', baixo: 'Abaixo do usual', alto: 'Acima do usual' };
+      function desenharEquilibrio() {
+        const pares = dados.equilibrio || [];
+        if (!pares.length) {
+          $('equilibrio').innerHTML = '<div class="an-mini-vazio">Aparece quando o aluno registra pelo menos dois destes: agachamento livre, levantamento terra, supino reto, remada curvada ou desenvolvimento com barra.</div>';
+          return;
+        }
+        $('equilibrio').innerHTML = `<div class="an-eq-lista">${pares.map(p => {
+          const [lo, hi] = p.faixa, fim = Math.max(hi * 1.5, p.razao * 1.15), pos = v => Math.min(100, v / fim * 100);
+          const leitura = p.status === 'ok' ? 'Dentro da faixa usual.' : (LEITURA_EQUILIBRIO[p.par] || {})[p.status] || '';
+          return `<div class="an-eq">
+            <div class="an-eq-cab"><b><span>${MOVIMENTO[p.de_cima.movimento]}</span> ÷ <span>${MOVIMENTO[p.de_baixo.movimento]}</span></b><span class="an-eq-st ${p.status}">${STATUS_EQUILIBRIO[p.status]}</span></div>
+            <div class="an-trilho" role="img" aria-label="${nf(p.razao, 2)}"><span class="faixa" style="inset-inline-start:${pos(lo)}%; width:${pos(hi) - pos(lo)}%"></span><span class="marca${p.status === 'ok' ? '' : ' fora'}" style="inset-inline-start:${pos(p.razao)}%"></span></div>
+            <small><span>${esc(p.de_cima.exercicio)}</span> <b>${nf(p.de_cima.rm, 1)} kg</b> ÷ <span>${esc(p.de_baixo.exercicio)}</span> <b>${nf(p.de_baixo.rm, 1)} kg</b> = <b>${nf(p.razao, 2)}</b> · <span>usual</span> <b>${nf(lo, 2)}–${nf(hi, 2)}</b></small>
+            <p>${leitura}</p>
+          </div>`;
+        }).join('')}</div>`;
+      }
+
+      function desenharRecordes() {
+        const r = dados.recordes;
+        $('recordes').innerHTML = r.length ? r.map(x => `<div><i class="fa-solid fa-trophy"></i><span><b>${esc(x.exercicio)}</b><small>${ddmm(x.data)} · antes ${nf(x.anterior, 1)} kg</small></span>
+          <strong>${nf(x.rm_est, 1)} kg <span class="dif up">+${nf((x.rm_est / x.anterior - 1) * 100, 1)}%</span></strong></div>`).join('')
+          : '<div class="an-mini-vazio" style="background:none">Nenhum recorde nos últimos 30 dias.</div>';
+      }
+
+      function desenharComparar() {
+        const a = dados.comparar.atual, b = dados.comparar.anterior;
+        const linhas = [
+          ['Sessões', a.sessoes, b.sessoes, nf], ['Tempo', a.minutos, b.minutos, minutos], ['Séries', a.series, b.series, nf],
+          ['Volume', a.volume, b.volume, kg], ['Esforço médio', a.pse, b.pse, v => v == null ? '–' : nf(v, 1)], ['Exercícios diferentes', a.exercicios, b.exercicios, nf],
+          ['Relatos de dor', a.dores, b.dores, nf, true],
+        ];
+        $('comparar').innerHTML = `<table class="an-tab"><thead><tr><th></th><th>4 anteriores</th><th>Últimas 4</th></tr></thead><tbody>
+          ${linhas.map(([n, x, y, f, inv]) => `<tr><td>${n}</td><td>${f(y)}</td><td><b style="color:var(--app-ink)">${f(x)}</b>${dif(x, y, inv)}</td></tr>`).join('')}</tbody></table>`;
+      }
+
+      // redesenha os gráficos quando o tema do sistema muda
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (dados) { matarGraficos(); desenhar(); } });
+      carregarAlunos();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/mapa_muscular.js') }}"></script>
+  </body>
+</html>

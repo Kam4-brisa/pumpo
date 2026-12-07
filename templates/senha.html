@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>{{ 'Criar senha nova' if modo == 'redefinir' else 'Esqueci minha senha' }} | Pumpo</title>
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  <div id="topo" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/" class="logo" aria-label="Pumpo, início"><span class="logo-mark"><i class="ph-fill ph-barbell"></i></span>Pumpo</a>
+      <div class="nav-cta">
+        <span data-i18n-seletor></span>
+        <a href="/login" class="btn btn-ghost">Entrar</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="login">
+    <section class="cad-card login-card rv" aria-labelledby="senha-t">
+{% if modo == 'esqueci' %}
+      <h1 id="senha-t" class="h-md">Esqueci minha senha</h1>
+      <p class="muted">Digite o e-mail da sua conta. Se ele estiver cadastrado, você recebe um link para criar uma senha nova.</p>
+      <form id="form-senha" novalidate>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@email.com" required />
+        </div>
+        <p class="err err-geral" id="msg" role="alert"></p>
+        <button type="submit" class="btn btn-primary cad-btn" id="btn-senha">Enviar link</button>
+      </form>
+      <div class="senha-ok" id="ok" hidden><i class="ph-fill ph-envelope-simple"></i><span>Pronto! Se esse e-mail tiver conta no Pumpo, o link chega em alguns minutos. Confira também a caixa de spam. O link vale por 1 hora.</span></div>
+{% elif modo == 'redefinir' %}
+      <h1 id="senha-t" class="h-md">Criar senha nova</h1>
+      <p class="muted">Depois de salvar, todos os aparelhos conectados saem da conta e você entra de novo com a senha nova.</p>
+      <form id="form-senha" novalidate>
+        <div class="field">
+          <label for="nova">Senha nova</label>
+          <div class="pass">
+            <input id="nova" type="password" autocomplete="new-password" minlength="8" required />
+            <button type="button" class="pass-toggle" aria-label="Mostrar senha" onclick="alternarSenha(this)"><i class="ph ph-eye"></i></button>
+          </div>
+          <small class="hint">Mínimo de 8 caracteres.</small>
+        </div>
+        <p class="err err-geral" id="msg" role="alert"></p>
+        <button type="submit" class="btn btn-primary cad-btn" id="btn-senha">Salvar senha nova</button>
+      </form>
+      <div class="senha-ok" id="ok" hidden><i class="ph-fill ph-check-circle"></i><span>Senha alterada. Entrando na tela de login…</span></div>
+{% else %}
+      <h1 id="senha-t" class="h-md">Link expirado</h1>
+      <p class="muted">Este link já foi usado ou passou de 1 hora. Peça um novo, é rapidinho.</p>
+      <a href="/esqueci" class="btn btn-primary cad-btn">Pedir link novo</a>
+{% endif %}
+      <p class="login-alt"><a href="/login">Voltar para o login</a></p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/site.js') }}"></script>
+{% if modo in ('esqueci', 'redefinir') %}
+  <script>
+    function alternarSenha(btn) {
+      const input = document.getElementById('nova');
+      const mostrar = input.type === 'password';
+      input.type = mostrar ? 'text' : 'password';
+      btn.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
+      btn.innerHTML = mostrar ? '<i class="ph ph-eye-slash"></i>' : '<i class="ph ph-eye"></i>';
+    }
+    const MODO = {{ modo | tojson }};
+    const TOKEN = {{ (token or '') | tojson }};
+    // o token não fica no histórico nem vaza se a pessoa compartilhar a tela
+    if (TOKEN) history.replaceState(null, '', '/redefinir');
+
+    document.getElementById('form-senha').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      const btn = document.getElementById('btn-senha');
+      msg.textContent = '';
+      let corpo;
+      if (MODO === 'esqueci') {
+        const email = document.getElementById('email').value.trim();
+        if (!email) { msg.textContent = 'Digite seu e-mail.'; return; }
+        corpo = { email };
+      } else {
+        const nova = document.getElementById('nova').value;
+        if (nova.length < 8) { msg.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
+        corpo = { t: TOKEN, nova };
+      }
+      btn.disabled = true;
+      try {
+        const res = await fetch(MODO === 'esqueci' ? '/esqueci' : '/redefinir', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
+        });
+        const data = await res.json();
+        if (data.status === 'sucesso') {
+          document.getElementById('form-senha').hidden = true;
+          document.getElementById('ok').hidden = false;
+          if (data.url) setTimeout(() => { window.location.href = data.url; }, 1600);
+          return;
+        }
+        msg.textContent = data.msg || 'Não foi possível concluir. Tente de novo.';
+      } catch {
+        msg.textContent = 'Sem conexão. Verifique a internet e tente de novo.';
+      }
+      btn.disabled = false;
+    });
+  </script>
+{% endif %}
+</body>
+</html>

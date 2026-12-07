@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App para nutricionista: plano alimentar no celular do paciente | Pumpo</title>
+  {% set seo_titulo = "App para nutricionista: plano alimentar no celular do paciente" %}{% set seo_desc = "Monte o plano alimentar com a tabela TACO e medidas caseiras, entregue num app com lista de compras e acompanhe a adesão. Grátis até 5 pacientes." %}{% set seo_faq = false %}{% include '_seo.html' %}
+  <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+    {"@type": "Question", "name": "O Pumpo é grátis para nutricionista?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, até 5 pacientes, sem prazo e sem cartão de crédito. Depois, os planos começam em R$ 59/mês para 10 pacientes, sem fidelidade."}},
+    {"@type": "Question", "name": "Quais alimentos posso usar no plano alimentar?", "acceptedAnswer": {"@type": "Answer", "text": "A base da tabela TACO, com medidas caseiras (colher, fatia, unidade), e os alimentos que você mesmo cadastrar. O Pumpo calcula calorias e macros a cada alimento."}},
+    {"@type": "Question", "name": "O paciente consegue tirar dúvidas pelo app?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O Nutri Virtual responde dúvidas simples do plano, como trocas de alimentos, e o paciente pode fotografar o prato para ver calorias e macros. Você vê o diário de refeições no painel."}},
+    {"@type": "Question", "name": "Dá para trabalhar junto com o personal do paciente?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Nutricionista e personal podem ficar na mesma conta, cada um cuidando da sua parte, e o paciente recebe dieta e treino no mesmo app."}}
+  ]} | tojson }}</script>
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  {% set ativo = '' %}{% include '_site_topo.html' %}
+
+  <main class="pg">
+    <div class="wrap">
+      <span class="kicker">Para nutricionista</span>
+      <h1 class="h-lg">App para nutricionista: plano alimentar no celular do paciente</h1>
+      <p class="pg-intro">Monte o plano com a tabela TACO e medidas caseiras, entregue num app com lista de compras e acompanhe se o paciente está seguindo.</p>
+      <div class="hero-ctas" style="margin-top: 22px">
+        <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+        <a href="/tour" class="btn btn-ghost">Ver o tour</a>
+      </div>
+
+      <h2>O que muda no seu dia</h2>
+      <ul class="pg-lista">
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>O plano não se perde.</strong> O paciente abre a dieta do dia no celular, com horário de cada refeição e lista de compras da semana.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Menos "posso trocar o arroz?".</strong> O Nutri Virtual responde as dúvidas simples e mostra as trocas que você deixou.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Você vê a adesão.</strong> As fotos das refeições, a avaliação semanal e a curva de peso ficam no painel.</span></li>
+      </ul>
+
+      <h2>O que você faz no painel</h2>
+      <div class="pg-grade">
+        <div class="pg-card"><i class="ph ph-bowl-food ico"></i><h3>Plano alimentar</h3><p>Base da tabela TACO com medidas caseiras, substituições e cálculo de calorias, proteína, carboidrato, gordura e fibra a cada alimento.</p></div>
+        <div class="pg-card"><i class="ph ph-sparkle ico"></i><h3>Rascunho com IA</h3><p>A IA monta um rascunho pela meta de calorias e proteína e pelas preferências do paciente. Você revisa antes de enviar.</p></div>
+        <div class="pg-card"><i class="ph ph-camera ico"></i><h3>Foto do prato</h3><p>O paciente fotografa a refeição e vê calorias e macros na hora. As fotos ficam no diário que você acompanha.</p></div>
+        <div class="pg-card"><i class="ph ph-clipboard-text ico"></i><h3>Anamnese e avaliação</h3><p>Ficha de saúde que o próprio paciente preenche no app, % de gordura, gasto calórico, IMC e evolução com fotos.</p></div>
+        <div class="pg-card"><i class="ph ph-watch ico"></i><h3>Gasto medido pelo relógio</h3><p>Com relógio (Health Connect, no Android), a sugestão de calorias usa o gasto real do paciente, não só a estimativa.</p></div>
+        <div class="pg-card"><i class="ph ph-users-three ico"></i><h3>Equipe com personal</h3><p>Nutricionista e personal na mesma conta, cada um cuidando da sua parte, com o paciente recebendo tudo no mesmo app.</p></div>
+      </div>
+      <div class="pg-aviso"><i class="ph ph-scales"></i><span>No Pumpo, a dieta é prescrita pelo nutricionista e o treino pelo profissional de educação física, cada um na sua área. O que muda é que o aluno recebe os dois no mesmo app.</span></div>
+
+      <h2>Quanto custa</h2>
+      <p>Grátis até 5 pacientes, sem prazo e sem cartão de crédito. Depois, planos a partir de R$ 59/mês para 10 pacientes, sem fidelidade. <a href="/#planos">Ver todos os planos</a>.</p>
+
+      <h2>Perguntas frequentes</h2>
+      <div class="faq-list">
+        <details><summary>O Pumpo é grátis para nutricionista?<i class="ph ph-plus"></i></summary><p>Sim, até 5 pacientes, sem prazo e sem cartão de crédito. Depois, os planos começam em R$ 59/mês para 10 pacientes, sem fidelidade.</p></details>
+        <details><summary>Quais alimentos posso usar no plano alimentar?<i class="ph ph-plus"></i></summary><p>A base da tabela TACO, com medidas caseiras (colher, fatia, unidade), e os alimentos que você mesmo cadastrar. O Pumpo calcula calorias e macros a cada alimento.</p></details>
+        <details><summary>O paciente consegue tirar dúvidas pelo app?<i class="ph ph-plus"></i></summary><p>Sim. O Nutri Virtual responde dúvidas simples do plano, como trocas de alimentos, e o paciente pode fotografar o prato para ver calorias e macros. Você vê o diário de refeições no painel.</p></details>
+        <details><summary>Dá para trabalhar junto com o personal do paciente?<i class="ph ph-plus"></i></summary><p>Sim. Nutricionista e personal podem ficar na mesma conta, cada um cuidando da sua parte, e o paciente recebe dieta e treino no mesmo app.</p></details>
+      </div>
+
+      <div class="pg-cta">
+        <h2>Teste o Pumpo com seus pacientes</h2>
+        <p>Até 5 pacientes grátis, sem cartão de crédito.</p>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+      </div>
+      <p class="pg-links">Veja também: <a href="/comparar/dietbox">Pumpo ou Dietbox</a> · <a href="/calculadora/gasto-calorico">Calculadora de gasto calórico</a> · <a href="/app-para-personal-trainer">App para personal trainer</a></p>
+    </div>
+  </main>
+
+  {% include '_site_rodape.html' %}
+</body>
+</html>

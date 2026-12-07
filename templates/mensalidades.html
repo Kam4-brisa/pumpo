@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Mensalidades</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      .modal-overlay { position: fixed; inset: 0; display: none; justify-content: center; align-items: center; z-index: 2000; padding: 16px; }
+      .modal-content { background: var(--app-surface); padding: 24px; width: 100%; max-width: 440px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; }
+
+      .ms-mes { display: flex; align-items: center; gap: 6px; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 12px; padding: 4px; }
+      .ms-mes button { width: 36px; height: 36px; border-radius: 9px; border: 0; background: none; color: var(--app-ink-2); cursor: pointer; font: inherit; }
+      .ms-mes button:hover { background: var(--app-surface-2); }
+      .ms-mes strong { min-width: 150px; text-align: center; color: var(--app-ink); }
+      .ms-mes strong::first-letter { text-transform: uppercase; }
+
+      .ms-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+      .ms-kpi { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--app-shadow); }
+      .ms-kpi span { display: block; font-size: .72rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .05em; }
+      .ms-kpi strong { display: block; font-size: 1.45rem; color: var(--app-ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .ms-kpi small { font-size: .78rem; color: var(--app-muted); font-weight: 600; }
+      .ms-kpi.atraso strong { color: var(--app-danger); }
+      .ms-kpi.ok strong { color: var(--app-success); }
+      .ms-barra { height: 6px; border-radius: 99px; background: var(--app-surface-2); margin-top: 8px; overflow: hidden; }
+      .ms-barra i { display: block; height: 100%; background: var(--app-success); border-radius: 99px; }
+
+      .ms-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+      @media (max-width: 1100px) { .ms-grid { grid-template-columns: 1fr; } }
+      .ms-card { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-radius); box-shadow: var(--app-shadow); padding: 16px; }
+      .ms-card h2 { margin: 0 0 4px; font-size: 1rem; color: var(--app-ink); }
+      .ms-card > p { margin: 0 0 12px; font-size: .82rem; color: var(--app-muted); }
+      .ms-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+      .ms-filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+      .ms-chip { font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink-2); cursor: pointer; }
+      .ms-chip.on { background: var(--app-accent-soft); border-color: var(--app-accent); color: var(--app-accent-strong); }
+      .ms-chip b { margin-left: 4px; }
+
+      .ms-row { display: grid; grid-template-columns: minmax(140px, 1fr) 110px minmax(150px, auto) auto; gap: 12px; align-items: center; padding: 12px 4px; border-top: 1px solid var(--app-line); }
+      .ms-row:first-child { border-top: 0; }
+      .ms-nome { display: flex; gap: 10px; align-items: center; min-width: 0; }
+      .ms-av { width: 34px; height: 34px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 800; background: var(--app-accent-soft); color: var(--app-accent-strong); }
+      .ms-nome strong { display: block; font-size: .92rem; color: var(--app-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ms-nome small { display: block; font-size: .76rem; color: var(--app-muted); }
+      .ms-valor { font-weight: 800; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .ms-st { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+      .ms-st.pago { background: var(--app-success-soft); color: var(--app-success); }
+      .ms-st.atrasado { background: var(--app-danger-soft); color: var(--app-danger); }
+      .ms-st.a_vencer { background: var(--app-warning-soft); color: var(--app-warning); }
+      .ms-st.cinza { background: var(--app-surface-2); color: var(--app-muted); }
+      .ms-acoes { display: flex; gap: 6px; justify-content: flex-end; }
+      .ms-acoes .ed-btn { padding: 7px 11px; font-size: .82rem; }
+      .ms-ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink-2); cursor: pointer; font: inherit; }
+      .ms-ic:hover { border-color: var(--app-accent); color: var(--app-accent-strong); }
+      .ms-ic.whats { color: #16a34a; } .ms-ic.whats:hover { border-color: #16a34a; }
+      @media (max-width: 760px) {
+        .ms-row { grid-template-columns: 1fr auto; }
+        .ms-valor { grid-column: 2; grid-row: 1; text-align: right; }
+        .ms-row > .ms-st-wrap { grid-column: 1; }
+        .ms-acoes { grid-column: 2; }
+      }
+      .ms-vazio { text-align: center; color: var(--app-muted); font-size: .88rem; padding: 26px 8px; }
+      .ms-massa { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px; margin-bottom: 10px; border-radius: 12px; background: var(--app-surface-2); font-size: .86rem; color: var(--app-ink-2); }
+      .ms-massa[hidden] { display: none; }
+      .ms-chart { position: relative; height: 200px; }
+      .ms-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .ms-campos .full { grid-column: 1 / -1; }
+      .ms-check { display: flex; gap: 8px; align-items: center; font-size: .88rem; color: var(--app-ink-2); margin-top: 12px; }
+      .ms-dica { font-size: .8rem; color: var(--app-muted); margin: 10px 0 0; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}" />
+  </head>
+  <body class="app">
+    {% set ativo = 'mensalidades' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <header class="ed-head">
+        <div>
+          <h1>Mensalidades</h1>
+          <p>Quem pagou, quem está atrasado e a cobrança pronta no WhatsApp. Cada pagamento já entra no Financeiro.</p>
+        </div>
+        <div class="ed-head-actions">
+          <div class="ms-mes" role="group" aria-label="Mês">
+            <button onclick="mudarMes(-1)" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
+            <strong id="mes-nome">–</strong>
+            <button onclick="mudarMes(1)" aria-label="Próximo mês"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </header>
+
+      <div class="ms-kpis" id="kpis"></div>
+
+      <div class="ms-grid">
+        <section class="ms-card">
+          <div class="ms-topo">
+            <h2 style="margin:0">Alunos</h2>
+            <div class="ms-filtros" id="filtros" role="group" aria-label="Filtrar alunos">
+              <button class="ms-chip on" data-f="todos">Todos</button>
+              <button class="ms-chip" data-f="atrasado">Atrasadas</button>
+              <button class="ms-chip" data-f="a_vencer">A vencer</button>
+              <button class="ms-chip" data-f="pago">Pagas</button>
+              <button class="ms-chip" data-f="sem_plano">Sem mensalidade</button>
+            </div>
+          </div>
+          <div class="ms-massa" id="massa" hidden>
+            <i class="fa-solid fa-circle-info"></i>
+            <span id="massa-txt"></span>
+            <button class="ed-btn sm" onclick="abrirPlano(null)"><i class="fa-solid fa-pen"></i> Definir para todos de uma vez</button>
+          </div>
+          <div id="lista"><div class="ms-vazio">Carregando…</div></div>
+        </section>
+
+        <aside style="display:grid; gap:16px">
+          <div class="ms-card">
+            <h2>Recebido por mês</h2>
+            <p>Previsto x recebido nos últimos 6 meses.</p>
+            <div class="ms-chart"><canvas id="g-hist" aria-label="Previsto e recebido por mês"></canvas></div>
+          </div>
+          <div class="ms-card">
+            <h2>Sua chave Pix</h2>
+            <p>Vai junto na mensagem de cobrança.</p>
+            <input class="ed-in" id="chave-pix" maxlength="120" placeholder="CPF, e-mail, telefone ou chave aleatória" style="width:100%">
+            <button class="ed-btn primary" style="width:100%; margin-top:10px" onclick="salvarPix()"><i class="fa-solid fa-check"></i> Salvar chave</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <div class="modal-overlay" id="modal-plano" onclick="if (event.target === this) fechar('modal-plano')">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="plano-titulo">
+        <div class="ed-modal-head">
+          <div><h2 id="plano-titulo">Mensalidade</h2><p id="plano-sub"></p></div>
+          <button class="ed-x" onclick="fechar('modal-plano')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="ms-campos">
+          <label class="ed-field"><span>Valor por mês</span><div class="ed-unit"><input class="ed-in" type="number" id="pl-valor" min="1" step="0.01" inputmode="decimal"><b>R$</b></div></label>
+          <label class="ed-field"><span>Vence todo dia</span>
+            <select class="ed-in" id="pl-dia" data-seletor>{% for d in range(1, 32) %}<option value="{{ d }}" {{ 'selected' if d == 10 }}>{{ d }}</option>{% endfor %}</select></label>
+        </div>
+        <label class="ms-check" id="pl-ativo-box"><input type="checkbox" id="pl-ativo" checked> Cobrança ativa (desmarque se o aluno pausou)</label>
+        <p class="ms-dica">A primeira cobrança é a do mês que está na tela.</p>
+        <button class="ed-btn primary" style="width:100%; margin-top:16px" id="pl-btn" onclick="salvarPlano()"><i class="fa-solid fa-check"></i> Salvar</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-pagar" onclick="if (event.target === this) fechar('modal-pagar')">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="pg-titulo">
+        <div class="ed-modal-head">
+          <div><h2 id="pg-titulo">Registrar pagamento</h2><p id="pg-sub"></p></div>
+          <button class="ed-x" onclick="fechar('modal-pagar')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="ms-campos">
+          <label class="ed-field"><span>Valor recebido</span><div class="ed-unit"><input class="ed-in" type="number" id="pg-valor" min="1" step="0.01" inputmode="decimal"><b>R$</b></div></label>
+          <label class="ed-field"><span>Recebido em</span><input class="ed-in" type="date" id="pg-data"></label>
+          <label class="ed-field full"><span>Forma</span>
+            <select class="ed-in" id="pg-forma" data-seletor>
+              <option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option><option value="transferencia">Transferência</option><option value="outro">Outro</option>
+            </select></label>
+        </div>
+        <p class="ms-dica">Entra como receita no Financeiro.</p>
+        <button class="ed-btn primary" style="width:100%; margin-top:16px" id="pg-btn" onclick="confirmarPagamento()"><i class="fa-solid fa-check"></i> Confirmar pagamento</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-cobrar" onclick="if (event.target === this) fechar('modal-cobrar')">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cb-titulo" style="max-width:500px">
+        <div class="ed-modal-head">
+          <div><h2 id="cb-titulo"><i class="fa-brands fa-whatsapp" style="color:#16a34a"></i> Cobrança</h2><p id="cb-sub"></p></div>
+          <button class="ed-x" onclick="fechar('modal-cobrar')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <textarea class="ed-in" id="cb-texto" rows="6" style="width:100%; line-height:1.5" aria-label="Mensagem de cobrança" oninput="linkWhats()"></textarea>
+        <p class="ms-dica" id="cb-dica"></p>
+        <div style="display:flex; gap:8px; margin-top:14px">
+          <button class="ed-btn" style="flex:1" onclick="copiarCobranca()"><i class="fa-regular fa-copy"></i> Copiar</button>
+          <a class="ed-btn primary" style="flex:2; background:#16a34a" id="cb-whats" target="_blank" rel="noopener" onclick="setTimeout(() => fechar('modal-cobrar'), 300)"><i class="fa-brands fa-whatsapp"></i> Abrir no WhatsApp</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const $ = id => document.getElementById(id);
+      const loc = window.I18N?.locale || 'pt-BR';
+      const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const ddmm = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '';
+      const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      let mes = hojeIso().slice(0, 7), dados = null, filtro = 'todos', editando = null, pagando = null, grafico = null;
+      const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', transferencia: 'Transferência', outro: 'Outro' };
+      const nomeMes = m => { const [a, mm] = m.split('-'); return new Date(+a, +mm - 1, 1).toLocaleDateString(loc, { month: 'long', year: 'numeric' }); };
+      function fechar(id) { $(id).style.display = 'none'; }
+      function abrir(id) { $(id).style.display = 'flex'; }
+
+      function mudarMes(n) {
+        let [a, m] = mes.split('-').map(Number);
+        m += n; if (m < 1) { a--; m = 12; } if (m > 12) { a++; m = 1; }
+        mes = `${a}-${String(m).padStart(2, '0')}`;
+        carregar();
+      }
+
+      async function carregar() {
+        $('mes-nome').textContent = nomeMes(mes);
+        try { const r = await fetch(`/api/mensalidades?mes=${mes}`); if (!r.ok) throw 0; dados = await r.json(); }
+        catch { $('lista').innerHTML = '<div class="ms-vazio">Não foi possível carregar as mensalidades.</div>'; return; }
+        $('chave-pix').value = dados.chave_pix || '';
+        desenharKpis(); desenharLista(); desenharGrafico();
+      }
+
+      function desenharKpis() {
+        const r = dados.resumo, pct = r.previsto ? Math.min(100, r.recebido / r.previsto * 100) : 0;
+        $('kpis').innerHTML = `
+          <div class="ms-kpi"><span>Previsto no mês</span><strong>${brl(r.previsto)}</strong><small>${r.cobraveis === 1 ? '1 aluno com mensalidade' : `${r.cobraveis} alunos com mensalidade`}</small></div>
+          <div class="ms-kpi ok"><span>Recebido</span><strong>${brl(r.recebido)}</strong><small>Pagas: ${r.pagos} de ${r.cobraveis}</small><div class="ms-barra"><i style="width:${pct}%"></i></div></div>
+          <div class="ms-kpi"><span>A vencer</span><strong>${brl(r.valor_a_vencer)}</strong><small>Alunos: ${r.a_vencer}</small></div>
+          <div class="ms-kpi ${r.atrasados ? 'atraso' : ''}"><span>Em atraso</span><strong>${brl(r.valor_atrasado)}</strong><small>Alunos: ${r.atrasados}</small></div>`;
+        const n = f => dados.alunos.filter(x => f === 'todos' || x.status === f).length;
+        document.querySelectorAll('#filtros .ms-chip').forEach(b => { const q = n(b.dataset.f); b.innerHTML = b.textContent.replace(/\s*\d+$/, '') + (b.dataset.f !== 'todos' && q ? ` <b>${q}</b>` : ''); });
+        $('massa').hidden = !r.sem_plano;
+        $('massa-txt').textContent = r.sem_plano === 1 ? '1 aluno ainda sem mensalidade definida.' : `Alunos sem mensalidade definida: ${r.sem_plano}.`;
+      }
+
+      function status(x) {
+        if (x.status === 'pago') return `<span class="ms-st pago"><i class="fa-solid fa-circle-check"></i> Paga em ${ddmm(x.pagamento.pago_em)} · ${FORMAS[x.pagamento.forma] || ''}</span>`;
+        if (x.status === 'atrasado') return `<span class="ms-st atrasado"><i class="fa-solid fa-circle-exclamation"></i> ${x.dias === 1 ? 'Atrasada há 1 dia' : `Atrasada há ${x.dias} dias`}</span>`;
+        if (x.status === 'a_vencer') return `<span class="ms-st a_vencer"><i class="fa-regular fa-clock"></i> ${x.dias === 0 ? 'Vence hoje' : x.dias === 1 ? 'Vence amanhã' : `Vence em ${x.dias} dias`}</span>`;
+        if (x.status === 'inativo') return '<span class="ms-st cinza"><i class="fa-solid fa-pause"></i> Cobrança pausada</span>';
+        if (x.status === 'sem_cobranca') return '<span class="ms-st cinza">Começa depois</span>';
+        return '<span class="ms-st cinza">Sem mensalidade</span>';
+      }
+
+      function desenharLista() {
+        const ordem = { atrasado: 0, a_vencer: 1, pago: 2, sem_plano: 3, inativo: 4, sem_cobranca: 5 };
+        const lista = dados.alunos.filter(x => filtro === 'todos' || x.status === filtro)
+          .sort((a, b) => ordem[a.status] - ordem[b.status] || (a.vencimento || '').localeCompare(b.vencimento || '') || a.nome.localeCompare(b.nome));
+        if (!dados.alunos.length) { $('lista').innerHTML = '<div class="ms-vazio">Cadastre alunos no painel para controlar as mensalidades.</div>'; return; }
+        if (!lista.length) { $('lista').innerHTML = '<div class="ms-vazio">Nenhum aluno neste filtro.</div>'; return; }
+        $('lista').innerHTML = lista.map(x => {
+          const p = x.plano;
+          const acoes = [];
+          if (x.status === 'atrasado' || x.status === 'a_vencer') {
+            acoes.push(`<button class="ed-btn primary" onclick="abrirPagar(${x.id})"><i class="fa-solid fa-check"></i> Recebi</button>`);
+            acoes.push(`<button class="ms-ic whats" onclick="abrirCobranca(${x.id})" title="Cobrar no WhatsApp" aria-label="Cobrar ${esc(x.nome)} no WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>`);
+          }
+          if (x.status === 'pago') acoes.push(`<button class="ed-btn ghost" onclick="desfazer(${x.id})"><i class="fa-solid fa-rotate-left"></i> Desfazer</button>`);
+          if (x.status === 'sem_plano') acoes.push(`<button class="ed-btn" onclick="abrirPlano(${x.id})"><i class="fa-solid fa-plus"></i> Definir valor</button>`);
+          else acoes.push(`<button class="ms-ic" onclick="abrirPlano(${x.id})" title="Editar mensalidade" aria-label="Editar mensalidade de ${esc(x.nome)}"><i class="fa-solid fa-pen"></i></button>`);
+          return `<div class="ms-row">
+            <div class="ms-nome"><span class="ms-av">${esc(x.nome.trim().charAt(0).toUpperCase())}</span>
+              <div style="min-width:0"><strong>${esc(x.nome)}</strong><small>${p ? `Vence todo dia ${p.dia}` : 'Sem valor definido'}</small></div></div>
+            <div class="ms-valor">${x.pagamento ? brl(x.pagamento.valor) : p ? brl(p.valor) : '–'}</div>
+            <div class="ms-st-wrap">${status(x)}</div>
+            <div class="ms-acoes">${acoes.join('')}</div>
+          </div>`;
+        }).join('');
+      }
+
+      $('filtros').addEventListener('click', e => {
+        const b = e.target.closest('.ms-chip'); if (!b) return;
+        filtro = b.dataset.f;
+        document.querySelectorAll('#filtros .ms-chip').forEach(x => x.classList.toggle('on', x === b));
+        desenharLista();
+      });
+
+      function desenharGrafico() {
+        grafico?.destroy();
+        const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+        const h = dados.historico;
+        grafico = new Chart($('g-hist'), {
+          type: 'bar',
+          data: { labels: h.map(x => nomeMes(x.mes).slice(0, 3)), datasets: [
+            { label: 'Previsto', data: h.map(x => x.previsto), backgroundColor: css('--app-line'), borderRadius: 5 },
+            { label: 'Recebido', data: h.map(x => x.recebido), backgroundColor: css('--app-success'), borderRadius: 5 },
+          ] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: css('--app-muted'), boxWidth: 10, font: { size: 11 } } },
+              tooltip: { callbacks: { label: i => `${i.dataset.label}: ${brl(i.parsed.y)}` } } },
+            scales: { x: { ticks: { color: css('--app-muted'), font: { size: 11 } }, grid: { display: false } },
+                      y: { ticks: { color: css('--app-muted'), font: { size: 11 }, callback: v => brl(v).replace(/,00$/, '') }, grid: { color: css('--app-line') } } } },
+        });
+      }
+
+      // ---------- Plano ----------
+      function abrirPlano(id) {
+        editando = id;
+        const x = id ? dados.alunos.find(a => a.id === id) : null;
+        $('plano-titulo').textContent = x ? 'Mensalidade' : 'Mensalidade para todos sem valor';
+        $('plano-sub').textContent = x ? x.nome : `Vale para os ${dados.resumo.sem_plano} alunos que ainda não têm mensalidade. Depois dá para mudar um por um.`;
+        $('pl-valor').value = x?.plano?.valor ?? '';
+        $('pl-dia').value = String(x?.plano?.dia ?? 10);
+        $('pl-ativo').checked = x?.plano ? x.plano.ativo : true;
+        $('pl-ativo-box').hidden = !x?.plano;
+        abrir('modal-plano');
+        setTimeout(() => $('pl-valor').focus(), 50);
+      }
+      async function salvarPlano() {
+        const corpo = { valor: $('pl-valor').value, dia: $('pl-dia').value, ativo: $('pl-ativo').checked, inicio: mes };
+        if (editando) corpo.aluno_id = editando; else corpo.alunos = dados.alunos.filter(x => x.status === 'sem_plano').map(x => x.id);
+        await enviar('/api/mensalidades/plano', corpo, 'pl-btn', 'modal-plano', 'Mensalidade salva.');
+      }
+
+      // ---------- Pagamento ----------
+      function abrirPagar(id) {
+        pagando = dados.alunos.find(a => a.id === id);
+        $('pg-sub').textContent = `${pagando.nome} · ${nomeMes(mes)}`;
+        $('pg-valor').value = pagando.plano?.valor ?? '';
+        $('pg-data').value = hojeIso();
+        $('pg-forma').value = 'pix';
+        abrir('modal-pagar');
+      }
+      async function confirmarPagamento() {
+        await enviar('/api/mensalidades/pagar', { aluno_id: pagando.id, mes, valor: $('pg-valor').value, data: $('pg-data').value, forma: $('pg-forma').value },
+          'pg-btn', 'modal-pagar', 'Pagamento registrado e lançado no Financeiro.');
+      }
+      async function desfazer(id) {
+        const x = dados.alunos.find(a => a.id === id);
+        if (!(await appConfirmar('A receita lançada no Financeiro também sai.', { titulo: `Desfazer o pagamento de ${x.nome}?`, icone: 'fa-rotate-left', tom: 'aviso', ok: 'Desfazer', perigo: true }))) return;
+        await enviar('/api/mensalidades/desfazer', { aluno_id: id, mes }, null, null, 'Pagamento desfeito.');
+      }
+
+      async function enviar(url, corpo, btnId, modal, ok) {
+        const btn = btnId && $(btnId), orig = btn?.innerHTML;
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>'; }
+        try {
+          const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.erro || 'Não foi possível salvar. Tente de novo.');
+          if (modal) fechar(modal);
+          appToast(ok, 'success');
+          await carregar();
+        } catch (e) { alert(e.message); }
+        finally { if (btn) { btn.disabled = false; btn.innerHTML = orig; } }
+      }
+
+      // ---------- Cobrança ----------
+      let cobrando = null;
+      function abrirCobranca(id) {
+        cobrando = dados.alunos.find(a => a.id === id);
+        const x = cobrando, nome = x.nome.split(' ')[0], pix = dados.chave_pix;
+        const valores = { nome, mes: nomeMes(mes), valor: brl(x.plano.valor), venc: ddmm(x.vencimento), pix: pix ? (window.t ? window.t('Chave Pix: {0}.') : 'Chave Pix: {0}.').replace('{0}', pix) : '' };
+        const modelo = x.status === 'atrasado'
+          ? 'Oi, {nome}! Tudo bem? Passando para lembrar da mensalidade de {mes} ({valor}), que venceu dia {venc}. {pix} Qualquer coisa, me chama!'
+          : 'Oi, {nome}! Lembrete: a mensalidade de {mes} ({valor}) vence dia {venc}. {pix} Obrigado!';
+        $('cb-texto').value = (window.t ? window.t(modelo) : modelo).replace(/\{(\w+)\}/g, (_, k) => valores[k] ?? '').replace(/\s+/g, ' ').trim();
+        $('cb-sub').textContent = x.nome;
+        linkWhats();
+        abrir('modal-cobrar');
+      }
+      function linkWhats() {
+        const tel = cobrando?.whatsapp, a = $('cb-whats');
+        a.hidden = !tel;
+        if (tel) a.href = `https://wa.me/${tel}?text=${encodeURIComponent($('cb-texto').value)}`;
+        $('cb-dica').textContent = tel ? 'Abre o WhatsApp com a mensagem pronta. Você confere e envia de lá.'
+          : 'O aluno não tem telefone na anamnese. Copie a mensagem ou cadastre o telefone para abrir direto no WhatsApp.';
+        if (!dados.chave_pix) $('cb-dica').textContent += ' Cadastre sua chave Pix ao lado para ela ir junto.';
+      }
+      function copiarCobranca() { navigator.clipboard.writeText($('cb-texto').value).then(() => appToast('Mensagem copiada!', 'success')); }
+
+      async function salvarPix() {
+        try {
+          const r = await fetch('/api/mensalidades/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave_pix: $('chave-pix').value }) });
+          if (!r.ok) throw 0;
+          dados.chave_pix = $('chave-pix').value.trim();
+          appToast('Chave Pix salva.', 'success');
+        } catch { alert('Não foi possível salvar. Tente de novo.'); }
+      }
+
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modal-plano', 'modal-pagar', 'modal-cobrar'].forEach(fechar); });
+      carregar();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>

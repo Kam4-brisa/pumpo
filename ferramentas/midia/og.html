@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>OG</title>
+<!-- Imagem de compartilhamento (static/icones/og.jpg, 1200×630), montada pelo prints.js com o print do app do aluno -->
+<link rel="stylesheet" href=".work/cdn/node_modules/@phosphor-icons/web/src/fill/style.css" />
+<style>
+  @font-face { font-family: 'Onest'; font-weight: 500; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Onest'; font-weight: 800; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Onest'; font-weight: 800; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-ext-800-normal.woff2) format('woff2'); unicode-range: U+0100-024F; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #0a0b0d; font-family: 'Onest', sans-serif; color: #eeeff1; position: relative; }
+  .brilho { position: absolute; inset: 0; background: radial-gradient(700px 520px at 88% 30%, rgb(198 244 50 / .12), transparent 60%), radial-gradient(600px 500px at 0% 100%, rgb(198 244 50 / .05), transparent 60%); }
+  .txt { position: absolute; left: 72px; top: 64px; width: 640px; }
+  .logo { display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+  .marca { width: 52px; height: 52px; border-radius: 14px; background: #c6f432; color: #0b1324; display: grid; place-items: center; font-size: 34px; }
+  h1 { margin-top: 64px; font-size: 64px; line-height: 1.04; letter-spacing: -.035em; font-weight: 800; }
+  h1 em { font-style: normal; color: #c6f432; }
+  p { margin-top: 26px; font-size: 25px; line-height: 1.4; color: #c9ccd1; font-weight: 500; max-width: 560px; }
+  .botao { display: inline-block; margin-top: 34px; background: #c6f432; color: #0b1324; font-weight: 800; font-size: 23px; padding: 16px 28px; border-radius: 999px; }
+  .celular { position: absolute; left: 800px; top: 56px; width: 330px; height: 690px; border-radius: 52px; padding: 11px; background: #1a1c20;
+    box-shadow: 0 0 0 2px #2b2f36, 0 40px 90px -20px rgb(0 0 0 / .85); transform: rotate(4deg); transform-origin: 50% 0; }
+  .tela { width: 100%; height: 100%; border-radius: 42px; overflow: hidden; background: #0b0c0f; }
+  .tela img { width: 100%; display: block; }
+</style>
+</head>
+<body>
+  <div class="brilho"></div>
+  <div class="txt">
+    <div class="logo"><span class="marca"><i class="ph-fill ph-barbell"></i></span>Pumpo</div>
+    <h1>Dieta e treino no <em>celular</em> do seu aluno.</h1>
+    <p>Prescreva em minutos e saiba quem parou de treinar antes de perder o aluno.</p>
+    <span class="botao">Grátis para até 5 alunos</span>
+  </div>
+  <div class="celular"><div class="tela"><img id="app" alt="" /></div></div>
+  <script>document.getElementById('app').src = new URLSearchParams(location.search).get('img');</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pumpo | Agenda</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: "Onest", sans-serif; }
+    body { margin: 0; }
+    .ag-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 18px 0; }
+    .ag-nav { display: flex; gap: 8px; align-items: center; }
+    .ag-nav button, .ag-btn { font: inherit; font-weight: 700; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+    .ag-nav strong { min-width: 180px; text-align: center; color: var(--app-ink); }
+    .ag-btn.primary { background: var(--app-accent); color: #fff; border-color: transparent; }
+    .ag-filtro { display: flex; gap: 8px; align-items: center; font-size: .88rem; color: var(--app-ink-2); }
+    .ag-resumo { display: flex; gap: 18px; flex-wrap: wrap; font-size: .85rem; color: var(--app-muted); margin-bottom: 14px; }
+    .ag-resumo b { color: var(--app-ink); font-size: 1rem; }
+    .ag-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+    .ag-dia { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; min-height: 180px; display: flex; flex-direction: column; }
+    .ag-dia.hoje { border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-accent-soft); }
+    .ag-dia-h { padding: 10px 12px; border-bottom: 1px solid var(--app-line); display: flex; justify-content: space-between; align-items: baseline; }
+    .ag-dia-h span { font-size: .78rem; font-weight: 700; color: var(--app-muted); text-transform: capitalize; }
+    .ag-dia-h b { font-size: 1.05rem; color: var(--app-ink); }
+    .ag-lista { padding: 8px; display: grid; gap: 6px; align-content: start; flex: 1; }
+    .ag-vazio { font-size: .78rem; color: var(--app-muted); text-align: center; padding: 14px 4px; }
+    .aula { text-align: left; font: inherit; border: 1px solid var(--app-line); border-left: 4px solid var(--app-accent); background: var(--app-surface-2); border-radius: 10px; padding: 7px 9px; cursor: pointer; display: grid; gap: 1px; color: var(--app-ink); }
+    .aula:hover { border-color: var(--app-muted); }
+    .aula .h { font-weight: 800; font-size: .82rem; font-variant-numeric: tabular-nums; }
+    .aula .n { font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .aula .p { font-size: .72rem; color: var(--app-muted); }
+    .aula.feita { border-left-color: var(--app-success); }
+    .aula.falta { border-left-color: var(--app-danger); background: var(--app-danger-soft); }
+    .aula.cancelada { border-left-color: var(--app-muted); opacity: .55; }
+    .aula.cancelada .n { text-decoration: line-through; }
+    @media (max-width: 1000px) {
+      .ag-semana { grid-template-columns: 1fr; }
+      .ag-dia { min-height: 0; }
+      .ag-dia.passado:not(.tem) { display: none; }
+    }
+    /* modais */
+    .ag-modal { position: fixed; inset: 0; background: rgb(11 19 36 / .45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 900; }
+    .ag-modal.on { display: flex; }
+    .ag-card { background: var(--app-surface); border-radius: 18px; width: 100%; max-width: 460px; padding: 22px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
+    .ag-card h3 { margin: 0 0 4px; color: var(--app-ink); }
+    .ag-card p.sub { margin: 0 0 16px; color: var(--app-muted); font-size: .9rem; }
+    .campo { display: grid; gap: 6px; margin-bottom: 12px; }
+    .campo label { font-size: .82rem; font-weight: 700; color: var(--app-ink-2); }
+    .campo input, .campo select { padding: 11px 12px; border: 1px solid var(--app-line); border-radius: 10px; font: inherit; background: var(--app-surface); color: var(--app-ink); }
+    .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .acoes .ag-btn { display: flex; gap: 6px; align-items: center; justify-content: center; }
+    .ag-btn.ok { background: var(--app-success-soft); color: var(--app-success); border-color: transparent; }
+    .ag-btn.bad { background: var(--app-danger-soft); color: var(--app-danger); border-color: transparent; }
+    .fechar { float: right; background: none; border: 0; font-size: 1.3rem; color: var(--app-muted); cursor: pointer; }
+    .ag-err { color: var(--app-danger); font-size: .85rem; min-height: 1em; }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body class="app">
+  {% set ativo = 'agenda' %}{% include '_sidebar.html' %}
+
+  <main class="main">
+    <h1 style="margin-top:0">Agenda</h1>
+    <p style="color:var(--app-muted)">Aulas presenciais da semana. Marque presença e falta, reagende e cadastre horários fixos.</p>
+
+    <div class="ag-top">
+      <div class="ag-nav">
+        <button type="button" onclick="mudarSemana(-1)" aria-label="Semana anterior"><i class="fa-solid fa-chevron-left"></i></button>
+        <strong id="ag-titulo"></strong>
+        <button type="button" onclick="mudarSemana(1)" aria-label="Próxima semana"><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" onclick="irHoje()">Hoje</button>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+        {% if role == 'funcionario' or role == 'organizacao' %}<label class="ag-filtro"><input type="checkbox" id="so-minhas" onchange="carregar()"> Só as minhas</label>{% endif %}
+        <button type="button" class="ag-btn primary" onclick="abrirNova()"><i class="fa-solid fa-plus"></i> Nova aula</button>
+      </div>
+    </div>
+    <div class="ag-resumo" id="ag-resumo"></div>
+    <div class="ag-semana" id="ag-semana"></div>
+  </main>
+
+  <!-- Nova aula -->
+  <div class="ag-modal" id="m-nova" role="dialog" aria-modal="true" aria-labelledby="m-nova-t">
+    <div class="ag-card">
+      <button class="fechar" onclick="fechar('m-nova')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      <h3 id="m-nova-t">Nova aula</h3>
+      <p class="sub">Para horário fixo, escolha repetir toda semana.</p>
+      <div class="campo"><label for="n-aluno">Aluno</label><select data-seletor id="n-aluno"></select></div>
+      <div class="linha">
+        <div class="campo"><label for="n-data">Data</label><input type="date" id="n-data"></div>
+        <div class="campo"><label for="n-hora">Horário</label><input type="time" id="n-hora" value="07:00"></div>
+      </div>
+      <div class="linha">
+        <div class="campo"><label for="n-dur">Duração</label>
+          <select data-seletor id="n-dur"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1h</option><option value="90">1h30</option></select></div>
+        <div class="campo"><label for="n-rep">Repetir</label>
+          <select data-seletor id="n-rep"><option value="0">Só esta vez</option><option value="3">Toda semana, 1 mês</option><option value="11">Toda semana, 3 meses</option><option value="25">Toda semana, 6 meses</option></select></div>
+      </div>
+      <div class="campo" id="campo-prof" hidden><label for="n-prof">Profissional</label><select data-seletor id="n-prof"></select></div>
+      <p class="ag-err" id="n-err"></p>
+      <button type="button" class="ag-btn primary" style="width:100%" onclick="salvarNova()"><i class="fa-solid fa-check"></i> Agendar</button>
+    </div>
+  </div>
+
+  <!-- Detalhe da aula -->
+  <div class="ag-modal" id="m-aula" role="dialog" aria-modal="true" aria-labelledby="m-aula-t">
+    <div class="ag-card">
+      <button class="fechar" onclick="fechar('m-aula')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      <h3 id="m-aula-t"></h3>
+      <p class="sub" id="m-aula-sub"></p>
+      <div class="acoes">
+        <button type="button" class="ag-btn ok" onclick="status('feita')"><i class="fa-solid fa-check"></i> Aconteceu</button>
+        <button type="button" class="ag-btn bad" onclick="status('falta')"><i class="fa-solid fa-user-xmark"></i> Faltou</button>
+        <button type="button" class="ag-btn" onclick="status('cancelada')"><i class="fa-solid fa-ban"></i> Cancelar</button>
+        <button type="button" class="ag-btn" onclick="status('agendada')"><i class="fa-solid fa-rotate-left"></i> Voltar a agendada</button>
+      </div>
+      <h4 style="margin:18px 0 8px; color:var(--app-ink)">Reagendar</h4>
+      <div class="linha">
+        <div class="campo"><input type="date" id="r-data" aria-label="Nova data"></div>
+        <div class="campo"><input type="time" id="r-hora" aria-label="Novo horário"></div>
+      </div>
+      <button type="button" class="ag-btn" style="width:100%" onclick="reagendar()"><i class="fa-solid fa-calendar-days"></i> Mover para esta data</button>
+      <p class="ag-err" id="a-err"></p>
+      <div class="acoes" style="margin-top:14px">
+        <button type="button" class="ag-btn bad" onclick="excluir(false)"><i class="fa-solid fa-trash"></i> Excluir esta</button>
+        <button type="button" class="ag-btn bad" id="btn-exc-serie" onclick="excluir(true)"><i class="fa-solid fa-trash-can"></i> Esta e as próximas</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PODE_DISTRIBUIR = {{ (role == 'organizacao' or (painel and painel.funcao == 'recepcao'))|tojson }};
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const segunda = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    let inicioSemana = segunda(new Date()), aulas = [], aulaAtual = null;
+
+    async function carregar() {
+      const fim = new Date(inicioSemana); fim.setDate(fim.getDate() + 6);
+      const fmt = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+      document.getElementById('ag-titulo').textContent = `${fmt(inicioSemana)} a ${fmt(fim)}`;
+      const minhas = document.getElementById('so-minhas')?.checked ? '&meus=1' : '';
+      try {
+        const r = await fetch(`/api/agenda?inicio=${iso(inicioSemana)}&dias=7${minhas}`);
+        aulas = r.ok ? await r.json() : [];
+      } catch { aulas = []; }
+      desenhar();
+    }
+
+    function desenhar() {
+      const hoje = iso(new Date());
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(inicioSemana); d.setDate(d.getDate() + i);
+        const dia = iso(d), doDia = aulas.filter(a => a.data === dia);
+        html += `<section class="ag-dia ${dia === hoje ? 'hoje' : ''} ${dia < hoje ? 'passado' : ''} ${doDia.length ? 'tem' : ''}" aria-label="${d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}">
+          <div class="ag-dia-h"><span>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span><b>${d.getDate()}</b></div>
+          <div class="ag-lista">${doDia.length ? doDia.map(a => `
+            <button type="button" class="aula ${a.status}" onclick="abrirAula(${Number(a.id)})">
+              <span class="h">${esc(a.hora)}</span><span class="n">${esc(a.aluno)}</span>
+              ${PODE_DISTRIBUIR || document.getElementById('so-minhas') ? `<span class="p">${esc(a.profissional || '')}</span>` : ''}
+            </button>`).join('') : `<div class="ag-vazio">Livre</div>`}</div>
+        </section>`;
+      }
+      document.getElementById('ag-semana').innerHTML = html;
+      const cont = s => aulas.filter(a => a.status === s).length;
+      document.getElementById('ag-resumo').innerHTML = `<span><b>${aulas.filter(a => a.status !== 'cancelada').length}</b> aulas na semana</span>
+        <span><b>${cont('feita')}</b> aconteceram</span><span><b>${cont('falta')}</b> faltas</span><span><b>${cont('cancelada')}</b> canceladas</span>`;
+    }
+
+    function mudarSemana(n) { inicioSemana.setDate(inicioSemana.getDate() + 7 * n); carregar(); }
+    function irHoje() { inicioSemana = segunda(new Date()); carregar(); }
+    function abrir(id) { document.getElementById(id).classList.add('on'); }
+    function fechar(id) { document.getElementById(id).classList.remove('on'); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.ag-modal.on').forEach(m => m.classList.remove('on')); });
+
+    async function abrirNova() {
+      document.getElementById('n-err').textContent = '';
+      document.getElementById('n-data').value = iso(new Date() > inicioSemana ? new Date() : inicioSemana);
+      const sel = document.getElementById('n-aluno');
+      if (!sel.options.length) {
+        const r = await fetch('/api/org/listar_alunos');
+        const lista = r.ok ? await r.json() : [];
+        lista.sort((a, b) => a.nome.localeCompare(b.nome));
+        sel.innerHTML = lista.map(a => `<option value="${Number(a.id)}">${esc(a.nome)}</option>`).join('');
+      }
+      if (PODE_DISTRIBUIR) {
+        const r = await fetch('/api/org/listar_equipe');
+        const eq = r.ok ? (await r.json()).equipe || [] : [];
+        const campo = document.getElementById('campo-prof');
+        campo.hidden = !eq.length;
+        document.getElementById('n-prof').innerHTML = `<option value="">Eu mesmo</option>` + eq.map(e => `<option value="${Number(e.id)}">${esc(e.nome_completo || e.username)}</option>`).join('');
+      }
+      abrir('m-nova');
+    }
+
+    async function salvarNova() {
+      const corpo = { aluno_id: document.getElementById('n-aluno').value, data: document.getElementById('n-data').value,
+        hora: document.getElementById('n-hora').value, duracao: document.getElementById('n-dur').value,
+        repetir_semanas: document.getElementById('n-rep').value, profissional_id: document.getElementById('n-prof')?.value || null };
+      if (!corpo.aluno_id) return document.getElementById('n-err').textContent = 'Cadastre um aluno primeiro.';
+      const r = await fetch('/api/agenda', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return document.getElementById('n-err').textContent = d.erro || 'Não foi possível agendar.';
+      fechar('m-nova');
+      inicioSemana = segunda(new Date(corpo.data + 'T12:00'));
+      carregar();
+    }
+
+    function abrirAula(id) {
+      aulaAtual = aulas.find(a => a.id === id);
+      if (!aulaAtual) return;
+      const d = new Date(aulaAtual.data + 'T12:00');
+      document.getElementById('m-aula-t').textContent = aulaAtual.aluno;
+      const st = { agendada: 'Agendada', feita: 'Aconteceu', falta: 'Faltou', cancelada: 'Cancelada' }[aulaAtual.status];
+      document.getElementById('m-aula-sub').textContent = `${d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${aulaAtual.hora} (${aulaAtual.duracao} min). ${st}.${aulaAtual.serie_id ? ' Horário fixo semanal.' : ''}`;
+      document.getElementById('r-data').value = aulaAtual.data;
+      document.getElementById('r-hora').value = aulaAtual.hora;
+      document.getElementById('btn-exc-serie').hidden = !aulaAtual.serie_id;
+      document.getElementById('a-err').textContent = '';
+      abrir('m-aula');
+    }
+
+    async function alterar(corpo) {
+      const r = await fetch(`/api/agenda/${aulaAtual.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return document.getElementById('a-err').textContent = d.erro || 'Não foi possível salvar.';
+      fechar('m-aula'); carregar();
+    }
+    const status = s => alterar({ status: s });
+    const reagendar = () => alterar({ data: document.getElementById('r-data').value, hora: document.getElementById('r-hora').value });
+    async function excluir(serie) {
+      if (!confirm(serie ? 'Excluir esta aula e todas as próximas deste horário fixo?' : 'Excluir esta aula?')) return;
+      const r = await fetch(`/api/agenda/${aulaAtual.id}${serie ? '?serie=1' : ''}`, { method: 'DELETE' });
+      if (r.ok) { fechar('m-aula'); carregar(); }
+    }
+
+    carregar();
+  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

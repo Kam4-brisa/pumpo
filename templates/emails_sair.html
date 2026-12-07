@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>E-mails desativados | Pumpo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="{{ url_for('static', filename='icones/favicon.svg') }}" type="image/svg+xml" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  <main class="login">
+    <section class="cad-card login-card">
+      <h1 class="h-md">Pronto</h1>
+      <p class="muted">Você não vai mais receber estes e-mails do Pumpo.</p>
+      <a class="btn btn-primary cad-btn" href="/login">Voltar ao Pumpo</a>
+    </section>
+  </main>
+</body>
+</html>

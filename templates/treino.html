@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Prescrição de Treino</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+    <style>
+      * { box-sizing: border-box; }
+      .modal-overlay { position: fixed; inset: 0; display: none; justify-content: center; align-items: center; z-index: 2000; padding: 16px; }
+      .modal-content { background: var(--app-surface); padding: 24px; width: 100%; max-width: 520px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; }
+      .prog-modal { max-width: 920px; width: 100%; padding: 26px; }
+      .prog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; max-height: 32vh; overflow-y: auto; padding: 2px; }
+      .prog-card { text-align: left; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; padding: 14px; display: grid; gap: 4px; cursor: pointer; font: inherit; color: var(--app-ink); transition: border-color .15s, transform .15s; }
+      .prog-card:hover { transform: translateY(-1px); border-color: var(--app-muted); }
+      .prog-card.on { border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-accent-soft); }
+      .prog-nome { font-weight: 700; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .prog-carga { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+      .prog-carga small { font-size: .85rem; color: var(--app-muted); font-weight: 600; }
+      .prog-meta { font-size: .78rem; color: var(--app-muted); }
+      .prog-tag { font-size: .76rem; font-weight: 700; color: var(--app-muted); }
+      .prog-tag.up { color: var(--app-success); } .prog-tag.down { color: var(--app-danger); }
+      .prog-detalhe { margin-top: 18px; border-top: 1px solid var(--app-line); padding-top: 16px; }
+      .prog-detalhe h3 { margin: 0 0 10px; font-size: 1.05rem; color: var(--app-ink); }
+      .prog-chart { height: 240px; }
+      .carga-box { border: 1px solid var(--app-line); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+      .carga-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+      .carga-kpis div { display: grid; gap: 2px; }
+      .carga-kpis span { font-size: .75rem; color: var(--app-muted); font-weight: 700; }
+      .carga-kpis strong { font-size: 1.3rem; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .carga-status { font-size: .82rem; font-weight: 700; }
+      .carga-status.up { color: var(--app-success); } .carga-status.down { color: var(--app-danger); }
+      .carga-box .prog-chart { height: 180px; }
+      .prog-tab { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: .86rem; font-variant-numeric: tabular-nums; display: block; max-height: 180px; overflow-y: auto; }
+      .prog-tab th { text-align: left; color: var(--app-muted); font-weight: 700; font-size: .75rem; padding: 6px 8px; }
+      .prog-tab td { padding: 8px; border-top: 1px solid var(--app-line); color: var(--app-ink-2); }
+      .prog-vazio { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 40px 16px; color: var(--app-muted); }
+      .prog-vazio i { font-size: 2rem; color: var(--app-accent); }
+      .prog-vazio strong { color: var(--app-ink); }
+      .prog-skel { height: 74px; border-radius: 14px; margin-bottom: 10px; background: linear-gradient(90deg, var(--app-surface-2), var(--app-line), var(--app-surface-2)); background-size: 200% 100%; animation: prog-sh 1.2s infinite linear; }
+      @keyframes prog-sh { to { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) { .prog-skel { animation: none; } }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}" />
+  </head>
+  <body class="app">
+    <script src="{{ url_for('static', filename='js/busca.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/anamnese.js') }}"></script>
+    {% set ativo = 'treino' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <header class="ed-head">
+        <div>
+          <h1>Prescrição de treino</h1>
+          <p>Comece de um modelo ou monte do zero. <span class="ed-dirty" id="aviso-dirty" hidden>Alterações não salvas</span></p>
+        </div>
+        <div class="ed-head-actions">
+          <label class="ed-aluno" id="box-aluno">
+            <span class="ed-aluno-av" id="aluno-av"><i class="fa-solid fa-user"></i></span>
+            <span class="ed-aluno-txt">
+              <small>Aluno</small>
+              <select data-seletor id="cliente-selecionado" onchange="liberarBotoes()">
+                <option value="">Escolher aluno…</option>
+              </select>
+            </span>
+          </label>
+          <button class="ed-btn" id="btn-pdf" onclick="gerarPDFTreino()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+          <button class="ed-btn primary" id="btn-salvar" onclick="salvarTreinoBD()"><i class="fa-solid fa-paper-plane"></i> Salvar e enviar</button>
+        </div>
+      </header>
+
+      <div class="ed-toolbar">
+        <div class="ed-modelo">
+          <i class="fa-regular fa-bookmark" style="color: var(--app-muted); margin-left: 6px"></i>
+          <select data-seletor id="seletor-modelo-treino" onchange="carregarModeloTreino(this.value)" aria-label="Carregar modelo">
+            <option value="">Carregar um modelo…</option>
+          </select>
+          <button class="ed-btn ghost ed-icon danger" id="btn-del-modelo" onclick="deletarModeloSelecionado()" title="Excluir modelo selecionado" aria-label="Excluir modelo selecionado" hidden><i class="fa-regular fa-trash-can"></i></button>
+        </div>
+        <button class="ed-btn ghost" onclick="abrirModalSalvarModelo()"><i class="fa-regular fa-floppy-disk"></i> Salvar modelo</button>
+        <span class="sep"></span>
+        <button class="ed-btn ia" onclick="abrirIATreino()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar com IA</button>
+        <div class="push">
+          <button class="ed-btn ghost" id="btn-progressao" onclick="abrirProgressao()" disabled><i class="fa-solid fa-chart-line"></i> Progressão</button>
+          <a class="ed-btn ghost" id="btn-analise" href="/analise" hidden><i class="fa-solid fa-chart-area"></i> Análise</a>
+          <button class="ed-btn ghost" id="btn-semana-leve" onclick="semanaLeve()" disabled title="Uma semana com menos séries; depois a ficha volta sozinha"><i class="fa-solid fa-feather"></i> Semana leve</button>
+          <button class="ed-btn ghost" id="btn-historico" onclick="abrirHistorico()" disabled><i class="fa-solid fa-clock-rotate-left"></i> Versões</button>
+          <button class="ed-btn ghost danger" onclick="limparTudo()"><i class="fa-solid fa-eraser"></i> Limpar</button>
+        </div>
+      </div>
+
+      <div class="ana-aviso" id="ana-aviso" hidden></div>
+      <div class="tr-period" id="box-periodo" hidden>
+        <i class="fa-regular fa-calendar"></i>
+        <label>Vale de <input type="date" id="ficha-inicio"></label>
+        <label>até <input type="date" id="ficha-fim"></label>
+        <small>Em branco: vale já e sem prazo. Com data futura, o app do aluno troca de ficha sozinho no dia.</small>
+      </div>
+      <div class="sug-banner" id="sug-banner" hidden></div>
+      <div class="sug-banner leve" id="leve-banner" hidden></div>
+
+      <div id="lista-treinos"></div>
+      <div class="ed-empty" id="vazio-treinos" hidden>
+        <i class="fa-solid fa-dumbbell big"></i>
+        <strong>Ficha vazia</strong>
+        <span>Adicione um treino ou carregue um modelo pronto.</span>
+        <div class="row">
+          <button class="ed-btn primary" onclick="addTreino(); marcarDirty()"><i class="fa-solid fa-plus"></i> Adicionar treino</button>
+          <button class="ed-btn" onclick="document.getElementById('seletor-modelo-treino').focus()"><i class="fa-regular fa-bookmark"></i> Usar modelo</button>
+        </div>
+      </div>
+      <button class="ed-add big" id="btn-add-treino" onclick="addTreino(); marcarDirty()"><i class="fa-solid fa-plus"></i> Adicionar treino</button>
+    </main>
+
+    <div class="modal-overlay" id="modal-salvar-modelo" onclick="if (event.target === this) this.style.display = 'none'">
+      <div class="modal-content" style="max-width: 420px">
+        <div class="ed-modal-head">
+          <div>
+            <h2>Salvar como modelo</h2>
+            <p>Reaproveite esta ficha com outros alunos.</p>
+          </div>
+          <button class="ed-x" onclick="document.getElementById('modal-salvar-modelo').style.display = 'none'" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <label class="ed-field"><span>Nome do modelo</span><input class="ed-in" type="text" id="nome-modelo" placeholder="Ex: Hipertrofia iniciante ABC" onkeydown="if (event.key === 'Enter') salvarModeloBD()"></label>
+        <button class="ed-btn primary" style="width: 100%; margin-top: 16px" onclick="salvarModeloBD()"><i class="fa-regular fa-floppy-disk"></i> Salvar modelo</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-ia-treino" onclick="if (event.target === this) this.style.display = 'none'">
+      <div class="modal-content" style="max-width: 560px">
+        <div class="ed-modal-head">
+          <div>
+            <h2><i class="fa-solid fa-wand-magic-sparkles ia-cor"></i> Gerar ficha com IA</h2>
+            <p>A IA monta um rascunho com o catálogo de exercícios. Você revisa e ajusta antes de enviar.</p>
+          </div>
+          <button class="ed-x" onclick="document.getElementById('modal-ia-treino').style.display = 'none'" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="tr-ia-grid">
+          <label class="ed-field"><span>Objetivo</span>
+            <select class="ed-in" id="iat-obj" data-seletor>
+              <option>Hipertrofia</option><option>Emagrecimento</option><option>Força</option><option>Condicionamento</option><option>Saúde e iniciante</option>
+            </select></label>
+          <label class="ed-field"><span>Nível</span>
+            <select class="ed-in" id="iat-nivel" data-seletor>
+              <option>Iniciante</option><option selected>Intermediário</option><option>Avançado</option>
+            </select></label>
+          <label class="ed-field"><span>Dias por semana</span>
+            <select class="ed-in" id="iat-dias" data-seletor>
+              <option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option>
+            </select></label>
+          <label class="ed-field"><span>Duração do treino</span>
+            <select class="ed-in" id="iat-dur" data-seletor>
+              <option value="40">40 min</option><option value="60" selected>1 hora</option><option value="75">1h15</option><option value="90">1h30</option>
+            </select></label>
+          <label class="ed-field full"><span>Local</span>
+            <select class="ed-in" id="iat-local" data-seletor>
+              <option>Academia completa</option><option>Academia pequena (poucas máquinas)</option><option>Em casa com halteres e elásticos</option><option>Só peso corporal</option>
+            </select></label>
+          <label class="ed-field full"><span>Lesões ou restrições</span><input class="ed-in" id="iat-restr" placeholder="Ex: dor no joelho direito, hérnia lombar"></label>
+          <label class="ed-field full"><span>Observações</span><textarea class="ed-in" id="iat-pref" rows="2" placeholder="Ex: foco em glúteos, quer 20 min de cardio no fim"></textarea></label>
+        </div>
+        <p class="ia-dica" id="iat-ana" hidden><span class="ana-origem"><i class="fa-solid fa-notes-medical"></i> Campos preenchidos pela anamnese do aluno. Confira antes de gerar.</span></p>
+        <button class="ed-btn ia" id="iat-btn" style="width: 100%; margin-top: 16px" onclick="gerarTreinoIA()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar rascunho</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-progressao" onclick="if (event.target === this) fecharProgressao()">
+      <div class="modal-content prog-modal">
+        <div class="ed-modal-head">
+          <div>
+            <h2>Progressão de carga</h2>
+            <p id="prog-sub">Carga registrada pelo aluno em cada treino.</p>
+          </div>
+          <button onclick="fecharProgressao()" class="ed-x" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="prog-corpo"></div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-historico" onclick="if (event.target === this) this.style.display = 'none'">
+      <div class="modal-content">
+        <div class="ed-modal-head">
+          <div>
+            <h2>Versões enviadas</h2>
+            <p>Abra uma ficha anterior deste aluno para editar ou reenviar.</p>
+          </div>
+          <button class="ed-x" onclick="document.getElementById('modal-historico').style.display = 'none'" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="lista-historico"></div>
+      </div>
+    </div>
+
+    <script>
+      let historicoTreinosAluno = [];
+      let modelosTreinoSalvos = []; 
+
+      // ==========================================
+      // INICIALIZAÇÃO E LÓGICA DE ALUNOS
+      // ==========================================
+      let dirty = false;
+      function marcarDirty(v = true) {
+        dirty = v;
+        document.getElementById("aviso-dirty").hidden = !v;
+      }
+      document.addEventListener("DOMContentLoaded", () => appProtegerSaida(() => dirty));
+
+      function atualizarVazio() {
+        const cards = document.querySelectorAll(".workout-card");
+        document.getElementById("vazio-treinos").hidden = cards.length > 0;
+        document.getElementById("btn-add-treino").hidden = cards.length === 0;
+        cards.forEach((c, i) => {
+          const t = c.querySelector(".workout-title-input").value.trim();
+          const m = t.match(/^treino\s+([a-z0-9])\b/i);
+          c.querySelector(".tr-letter").textContent = m ? m[1].toUpperCase() : String.fromCharCode(65 + (i % 26));
+          const n = c.querySelectorAll(".exercise-item").length;
+          c.querySelector(".tr-count").textContent = `${n} ${n === 1 ? "exercício" : "exercícios"}`;
+        });
+      }
+
+      let itensExercicios = [];
+      let catalogoExercicios = {};
+      fetch("{{ url_for('static', filename='data/exercicios.json') }}").then(r => r.ok ? r.json() : {})
+        .then(d => { catalogoExercicios = d || {}; atualizarListaExercicios(); }).catch(() => {});
+
+      function atualizarListaExercicios() {
+        // chave sem maiúsculas/espaços extras: "Supino Reto com Barra" e "Supino reto com barra" são o mesmo
+        const mapa = new Map();
+        const add = (nome, grupo) => { const k = chaveEx(nome); if (nome && !mapa.has(k)) mapa.set(k, { nome: nome.trim(), grupo }); };
+        document.querySelectorAll(".ex-name").forEach(i => add(i.value, "Nesta ficha"));
+        Object.values(bibliotecaVideos).forEach(v => add(v.nome, "Com vídeo"));
+        modelosTreinoSalvos.forEach(m => (m.conteudo?.ficha || []).forEach(t => (t.exercicios || []).forEach(e => add(e.nome, "Dos seus modelos"))));
+        Object.entries(catalogoExercicios).forEach(([grupo, lista]) => lista.forEach(n => add(n, grupo)));
+        itensExercicios = [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map(e => ({
+          valor: e.nome, detalhe: e.grupo, cardio: e.grupo === "Cardio",
+          icone: bibliotecaVideos[chaveEx(e.nome)] ? "fa-brands fa-youtube" : e.grupo === "Cardio" ? "fa-solid fa-person-running" : "fa-solid fa-dumbbell",
+        }));
+      }
+
+      async function initTreino() {
+          await carregarModelosLista();
+          await carregarAlunosParaTreino();
+          if (!document.querySelector(".workout-card")) addTreino();
+          atualizarListaExercicios();
+          document.querySelector(".main").addEventListener("input", e => {
+            if (e.target.closest("#lista-treinos, #box-periodo")) marcarDirty();
+            if (e.target.matches(".workout-title-input")) atualizarVazio();
+          });
+          document.addEventListener("keydown", e => {
+            if (e.key === "Escape") document.querySelectorAll(".modal-overlay").forEach(m => (m.style.display = "none"));
+          });
+      }
+
+      let alunosTreino = [];
+      async function carregarAlunosParaTreino() {
+        try {
+          const res = await fetch("/api/org/listar_alunos");
+          if (res.ok) {
+            alunosTreino = await res.json();
+            const select = document.getElementById("cliente-selecionado");
+            select.innerHTML = '<option value="">Escolher aluno…</option>' +
+              alunosTreino.map(a => `<option value="${a.id}" data-nome="${esc(a.nome)}">${esc(a.nome)}</option>`).join("");
+            const alunoIdUrl = new URLSearchParams(window.location.search).get('aluno_id');
+            if (alunoIdUrl) {
+                select.value = alunoIdUrl;
+                await liberarBotoes(true);
+            }
+          }
+        } catch (error) {
+          console.error("Erro ao carregar alunos:", error);
+        }
+      }
+
+      async function liberarBotoes(semPerguntar = false) {
+        const select = document.getElementById("cliente-selecionado");
+        const aluno = alunosTreino.find(a => String(a.id) === select.value);
+        // ficha na tela sem salvar (montada à mão ou pela IA): levar para o aluno escolhido, abrir a dele ou cancelar
+        let manter = false;
+        const temFicha = document.querySelectorAll(".workout-card").length > 0;
+        if (!semPerguntar && dirty) {
+          const r = aluno && temFicha
+            ? await appDialogo({ titulo: `Levar a ficha da tela para ${aluno.nome}?`, texto: "Ela ainda não foi salva. Leve para este aluno ou abra a ficha que ele já tem (a da tela é descartada). Se ele já tiver uma, ela continua no histórico.",
+                icone: "fa-right-left", ok: `Levar para ${aluno.nome}`, outro: "Abrir a dele" })
+            : await appConfirmar("Trocar de aluno carrega a ficha dele no lugar e descarta o que não foi salvo.", { titulo: "Trocar de aluno sem salvar?", icone: "fa-triangle-exclamation", tom: "aviso", ok: "Trocar de aluno", perigo: true });
+          if (!r) { select.value = select.dataset.anterior || ""; return; }
+          manter = !!aluno && temFicha && r === true;
+        }
+        select.dataset.anterior = select.value;
+        document.getElementById("box-aluno").classList.toggle("tem", !!aluno);
+        document.getElementById("aluno-av").innerHTML = aluno ? esc(aluno.nome.trim().charAt(0).toUpperCase()) : '<i class="fa-solid fa-user"></i>';
+        document.getElementById("btn-historico").disabled = !aluno;
+        document.getElementById("btn-progressao").disabled = !aluno;
+        document.getElementById("btn-semana-leve").disabled = !aluno;
+        document.getElementById("btn-analise").hidden = !aluno;
+        if (aluno) document.getElementById("btn-analise").href = `/analise?aluno_id=${aluno.id}`;
+        document.getElementById("box-periodo").hidden = !aluno;
+        if (aluno) {
+          carregarSugestoes(select.value);
+          await Promise.all([carregarTreinoAutomatico(select.value, manter), Anamnese.carregar(select.value, "treino", document.getElementById("ana-aviso"))]);
+        } else {
+          document.getElementById("sug-banner").hidden = true;
+          await Anamnese.carregar("", "treino", document.getElementById("ana-aviso"));
+        }
+        marcarConflitos();
+        marcarDirty(false);
+      }
+
+      async function limparTudo() {
+        if (!document.querySelector(".workout-card")) return;
+        if (await appConfirmar("O que já foi enviado ao aluno não muda.", { titulo: "Apagar a ficha inteira da tela?", icone: "fa-eraser", tom: "perigo", ok: "Apagar", perigo: true })) {
+          document.getElementById("lista-treinos").innerHTML = "";
+          document.getElementById("seletor-modelo-treino").value = "";
+          document.getElementById("btn-del-modelo").hidden = true;
+          marcarDirty();
+          atualizarVazio();
+        }
+      }
+
+      // ==========================================
+      // LÓGICA DE TEMPLATES / MODELOS
+      // ==========================================
+      async function carregarModelosLista() {
+          try {
+              const res = await fetch("/api/modelos/listar/treino");
+              if(res.ok) {
+                  modelosTreinoSalvos = await res.json();
+                  
+                  // Injetar o Exemplo Padrão (Treino ABC) para ter sempre uma base inicial
+                  modelosTreinoSalvos.unshift({
+                      id: "exemplo_abc",
+                      nome: "Exemplo: Treino ABC (hipertrofia)",
+                      conteudo: {
+                          ficha: [
+                              {
+                                  titulo: "Treino A", foco: "Peito, Ombro e Tríceps",
+                                  exercicios: [
+                                      {nome: "Supino Reto com Barra", series: "4", reps: "8-10", rest: "60s", tech: "Focar na excêntrica"},
+                                      {nome: "Supino Inclinado Halteres", series: "3", reps: "10-12", rest: "60s", tech: ""},
+                                      {nome: "Desenvolvimento Halteres", series: "3", reps: "10-12", rest: "60s", tech: ""},
+                                      {nome: "Elevação Lateral", series: "4", reps: "12-15", rest: "45s", tech: "Pausa de 1s em cima"},
+                                      {nome: "Tríceps Corda Polia", series: "4", reps: "10-12", rest: "45s", tech: "Pico de contração"}
+                                  ]
+                              },
+                              {
+                                  titulo: "Treino B", foco: "Costas, Bíceps e Abdómen",
+                                  exercicios: [
+                                      {nome: "Puxada Frontal Polia", series: "4", reps: "10-12", rest: "60s", tech: "Adução de escápulas"},
+                                      {nome: "Remada Curvada Barra", series: "4", reps: "8-10", rest: "60s", tech: ""},
+                                      {nome: "Rosca Direta Barra W", series: "3", reps: "10-12", rest: "60s", tech: "Sem roubar com a lombar"},
+                                      {nome: "Rosca Martelo Halteres", series: "3", reps: "12", rest: "45s", tech: ""},
+                                      {nome: "Prancha Abdominal Solo", series: "4", reps: "15-20", rest: "45s", tech: "Respiração controlada"}
+                                  ]
+                              },
+                              {
+                                  titulo: "Treino C", foco: "Membros Inferiores (Pernas)",
+                                  exercicios: [
+                                      {nome: "Agachamento Livre", series: "4", reps: "8-10", rest: "90s", tech: "Amplitude máxima"},
+                                      {nome: "Leg Press 45º", series: "3", reps: "10-12", rest: "90s", tech: ""},
+                                      {nome: "Cadeira Extensora", series: "4", reps: "12-15", rest: "60s", tech: "Falha concêntrica"},
+                                      {nome: "Mesa Flexora", series: "4", reps: "10-12", rest: "60s", tech: "Movimento lento"},
+                                      {nome: "Panturrilha em Pé", series: "4", reps: "15-20", rest: "45s", tech: "Alongamento total embaixo"}
+                                  ]
+                              }
+                          ]
+                      }
+                  });
+
+                  const select = document.getElementById("seletor-modelo-treino");
+                  select.innerHTML = '<option value="">Carregar um modelo…</option>';
+                  document.getElementById("btn-del-modelo").hidden = true;
+                  modelosTreinoSalvos.forEach(m => {
+                      select.innerHTML += `<option value="${m.id}">${esc(m.nome)}</option>`;
+                  });
+              }
+          } catch(e) {
+              console.error("Erro ao carregar modelos:", e);
+          }
+      }
+
+      function abrirModalSalvarModelo() {
+          const blocos = document.querySelectorAll(".workout-card");
+          if (!temExercicio()) return alert("Adicione pelo menos um exercício antes de salvar um modelo.");
+          
+          document.getElementById('nome-modelo').value = '';
+          document.getElementById('modal-salvar-modelo').style.display = 'flex';
+          setTimeout(() => document.getElementById('nome-modelo').focus(), 30);
+      }
+
+      function pegarDadosTreinoDaTela() {
+          const treinoData = [];
+          document.querySelectorAll(".workout-card").forEach((bloco) => {
+            const exercicios = [];
+            bloco.querySelectorAll(".exercise-item").forEach((ex) => exercicios.push(lerExercicio(ex)));
+            treinoData.push({
+              titulo: bloco.querySelector(".workout-title-input").value,
+              foco: bloco.querySelector(".workout-focus-input").value,
+              exercicios: exercicios,
+            });
+          });
+          return treinoData;
+      }
+
+      async function salvarModeloBD() {
+          const nomeModelo = document.getElementById('nome-modelo').value.trim();
+          if(!nomeModelo) return alert("O nome do modelo é obrigatório.");
+
+          const conteudoDaTela = { ficha: pegarDadosTreinoDaTela() };
+          
+          try {
+              const res = await fetch("/api/modelos/salvar", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ tipo: "treino", nome: nomeModelo, conteudo: conteudoDaTela })
+              });
+              if(res.ok) {
+                  alert("Modelo salvo com sucesso na sua biblioteca!");
+                  document.getElementById('modal-salvar-modelo').style.display = 'none';
+                  await carregarModelosLista();
+              }
+          } catch(e) {
+              alert("Erro ao salvar modelo.");
+          }
+      }
+
+      function temExercicio() {
+          return [...document.querySelectorAll(".ex-name")].some(i => i.value.trim());
+      }
+
+      function montarFicha(ficha) {
+          document.getElementById("lista-treinos").innerHTML = "";
+          (ficha || []).forEach((blocoTreino) => {
+              const treinoId = addTreino(blocoTreino.titulo, blocoTreino.foco, true);
+              (blocoTreino.exercicios || []).forEach((ex) => addExercicio(treinoId, ex));
+          });
+          atualizarVazio();
+          atualizarListaExercicios();
+      }
+
+      async function carregarModeloTreino(idModelo) {
+          document.getElementById("btn-del-modelo").hidden = !idModelo || idModelo === "exemplo_abc";
+          if(!idModelo) return;
+          if (temExercicio() && !(await appConfirmar("A ficha que está na tela vai ser substituída pelo modelo.", { titulo: "Carregar o modelo?", icone: "fa-layer-group", ok: "Carregar modelo" }))) {
+              document.getElementById("seletor-modelo-treino").value = "";
+              document.getElementById("btn-del-modelo").hidden = true;
+              return;
+          }
+          const modelo = modelosTreinoSalvos.find(m => m.id == idModelo);
+          if(modelo && modelo.conteudo && modelo.conteudo.ficha) {
+              montarFicha(modelo.conteudo.ficha);
+              marcarDirty();
+              appToast(`Modelo "${modelo.nome}" carregado.`, "info");
+          }
+      }
+
+      async function deletarModeloSelecionado() {
+          const idModelo = document.getElementById("seletor-modelo-treino").value;
+          if(!idModelo) return;
+          if(idModelo === "exemplo_abc") return alert("Este modelo é um exemplo padrão do sistema e não pode ser excluído.");
+          
+          if (!(await appConfirmar("A ficha na tela não muda.", { titulo: "Excluir este modelo da biblioteca?", icone: "fa-trash-can", tom: "perigo", ok: "Excluir", perigo: true }))) return;
+
+          try {
+              const res = await fetch(`/api/modelos/deletar/${idModelo}`, { method: "DELETE" });
+              if(res.ok) {
+                  document.getElementById("seletor-modelo-treino").value = "";
+                  await carregarModelosLista();
+                  alert("Modelo excluído.");
+              } else {
+                alert((await res.json().catch(() => ({}))).erro || "Erro ao excluir o modelo.");
+              }
+          } catch(e) {
+              alert("Erro ao excluir o modelo.");
+          }
+      }
+
+      // ==========================================
+      // LÓGICA DE MONTAGEM DO TREINO
+      // ==========================================
+
+      function addTreino(titulo, foco = "", vazio = false) {
+        if (titulo === undefined) titulo = "Treino " + String.fromCharCode(65 + document.querySelectorAll(".workout-card").length % 26);
+        const treinoId = Date.now() + Math.floor(Math.random() * 100000);
+        const div = document.createElement("div");
+        div.className = "workout-card";
+        div.id = `treino-${treinoId}`;
+        div.innerHTML = `
+            <div class="workout-header">
+                <span class="tr-letter">A</span>
+                <div class="tr-titles">
+                    <input type="text" class="workout-title-input" placeholder="Nome do treino (ex: Treino A)" aria-label="Nome do treino">
+                    <input type="text" class="workout-focus-input" placeholder="Foco: ex. peito e tríceps" aria-label="Foco do treino">
+                </div>
+                <span class="tr-count"></span>
+                <button class="ed-btn ghost ed-icon" title="Duplicar treino" aria-label="Duplicar treino" onclick="duplicarTreino('${treinoId}')"><i class="fa-regular fa-copy"></i></button>
+                <button class="ed-btn ghost ed-icon danger" title="Remover treino" aria-label="Remover treino" onclick="removerTreino('${treinoId}')"><i class="fa-regular fa-trash-can"></i></button>
+            </div>
+            <div class="exercise-container" id="ex-list-${treinoId}">
+                <div class="tr-ex-head"><span></span><span>Exercício</span><span style="text-align:center">Séries</span><span style="text-align:center">Reps</span><span style="text-align:center">Descanso</span><span>Técnica / obs.</span><span></span></div>
+            </div>
+            <button class="ed-add" onclick="addExercicio('${treinoId}', {}, true); marcarDirty()"><i class="fa-solid fa-plus"></i> Exercício</button>`;
+        div.querySelector(".workout-title-input").value = titulo;
+        div.querySelector(".workout-focus-input").value = foco || "";
+        document.getElementById("lista-treinos").appendChild(div);
+        if (!vazio) addExercicio(treinoId);
+        atualizarVazio();
+        return treinoId;
+      }
+
+      async function removerTreino(treinoId) {
+        const card = document.getElementById(`treino-${treinoId}`);
+        const temNomes = [...card.querySelectorAll(".ex-name")].some(i => i.value.trim());
+        if (temNomes && !(await appConfirmar("Os exercícios dele saem junto.", { titulo: `Remover "${card.querySelector(".workout-title-input").value || "este treino"}"?`, icone: "fa-trash-can", tom: "perigo", ok: "Remover", perigo: true }))) return;
+        Mov.sumir(card, atualizarVazio);
+        marcarDirty();
+      }
+
+      function lerExercicio(ex) {
+        return {
+          nome: ex.querySelector(".ex-name").value, series: ex.querySelector(".ex-sets").value,
+          reps: ex.querySelector(".ex-reps").value, rest: ex.querySelector(".ex-rest").value,
+          tech: ex.querySelector(".ex-tech").value, tipo: ex.dataset.tipo || 'forca',
+          video: (ex.querySelector(".ex-video")?.value || '').trim(),
+          junto: ex.dataset.junto === '1', drop: parseInt(ex.dataset.drop) || 0,
+        };
+      }
+
+      function duplicarTreino(treinoId) {
+        const card = document.getElementById(`treino-${treinoId}`);
+        const novo = addTreino(card.querySelector(".workout-title-input").value + " (cópia)", card.querySelector(".workout-focus-input").value, true);
+        const novoCard = document.getElementById(`treino-${novo}`);
+        card.after(novoCard);
+        card.querySelectorAll(".exercise-item").forEach(ex => addExercicio(novo, lerExercicio(ex)));
+        marcarDirty();
+        atualizarVazio();
+        novoCard.querySelector(".workout-title-input").select();
+      }
+
+      // Biblioteca de vídeos da conta: nome do exercício -> link (preenche sozinho)
+      let bibliotecaVideos = {};
+      fetch('/api/org/exercicios_midia').then(r => r.ok ? r.json() : {}).then(d => { bibliotecaVideos = d || {}; atualizarListaExercicios(); }).catch(() => {});
+      const chaveEx = n => (n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const PH = {
+        forca:  { sets: 'Séries', reps: 'Reps (ex: 8-12)', rest: 'Descanso' },
+        cardio: { sets: 'Tempo (min)', reps: 'Distância (km)', rest: 'Intensidade (ex: Z2)' },
+        tempo:  { sets: 'Séries', reps: 'Segundos (ex: 30-45)', rest: 'Descanso' },
+      };
+      // Isometria do catálogo já entra como exercício por tempo
+      const ehIsometria = n => /prancha|isometr|wall sit|cadeirinha|hollow|dead hang|l-sit/i.test(n || '');
+      const TIPOS = {
+        forca:  { icone: 'fa-dumbbell', titulo: 'Força (clique para trocar para por tempo)' },
+        tempo:  { icone: 'fa-stopwatch', titulo: 'Por tempo, em segundos (clique para trocar para cardio)' },
+        cardio: { icone: 'fa-person-running', titulo: 'Cardio (clique para trocar para força)' },
+      };
+
+      function marcarVideo(item) {
+        item.classList.toggle('com-video', !!item.querySelector('.ex-video').value.trim() || item.classList.contains('video-aberto'));
+        item.querySelector('.ex-video-btn').classList.toggle('on', !!item.querySelector('.ex-video').value.trim());
+      }
+      function abrirVideo(btn) {
+        const item = btn.closest('.exercise-item');
+        item.classList.add('video-aberto');
+        marcarVideo(item);
+        item.querySelector('.ex-video').focus();
+      }
+
+      // Exercício que força uma lesão/limitação da anamnese ganha um aviso na própria linha
+      function marcarConflito(item) {
+        const c = Anamnese.conflito(item.querySelector('.ex-name').value);
+        const box = item.querySelector('.ex-ana');
+        item.classList.toggle('ana-alto', c?.nivel === 'alto');
+        box.hidden = !c;
+        box.className = 'ex-ana ' + (c ? c.nivel : '');
+        box.innerHTML = c ? `<i class="fa-solid fa-triangle-exclamation"></i> ${esc(c.motivo)}: confira ou troque o exercício` : '';
+      }
+      function marcarConflitos() { document.querySelectorAll('.exercise-item').forEach(marcarConflito); }
+
+      function moverExercicio(btn, dir) {
+        const item = btn.closest(".exercise-item");
+        const alvo = dir < 0 ? item.previousElementSibling : item.nextElementSibling;
+        if (!alvo || !alvo.classList.contains("exercise-item")) return;
+        Mov.trocar(item, () => dir < 0 ? alvo.before(item) : alvo.after(item));
+        btn.focus();
+        marcarDirty();
+      }
+
+      function addExercicio(treinoId, ex = {}, focar = false) {
+        if (typeof ex !== 'object' || ex === null) ex = { nome: ex || '' };
+        const container = document.getElementById(`ex-list-${treinoId}`);
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "exercise-item";
+        itemDiv.dataset.tipo = TIPOS[ex.tipo] ? ex.tipo : 'forca';
+        itemDiv.dataset.junto = ex.junto ? '1' : '';
+        itemDiv.dataset.drop = Math.max(0, Math.min(3, parseInt(ex.drop) || 0));
+        itemDiv.innerHTML = `
+            <span class="tr-num"></span>
+            <input type="text" placeholder="Nome do exercício" class="ex-name" aria-label="Exercício">
+            <input type="text" class="ex-sets" aria-label="Séries">
+            <input type="text" class="ex-reps" aria-label="Repetições">
+            <input type="text" class="ex-rest" aria-label="Descanso">
+            <input type="text" placeholder="Ex: falha na última" class="ex-tech" aria-label="Técnica ou observação">
+            <div class="ex-tools">
+              <button type="button" class="ex-tipo" onclick="alternarTipo(this.closest('.exercise-item'))"></button>
+              <button type="button" class="ed-btn ghost ed-icon ex-junto-btn" title="Bi-set: fazer em sequência com o próximo, sem descanso" aria-label="Bi-set: fazer em sequência com o próximo, sem descanso" aria-pressed="false" onclick="alternarJunto(this.closest('.exercise-item'))"><i class="fa-solid fa-link"></i></button>
+              <button type="button" class="ed-btn ghost ed-icon ex-drop-btn" title="Drop-set: quedas de carga depois de cada série" aria-label="Drop-set: quedas de carga depois de cada série" onclick="alternarDrop(this.closest('.exercise-item'))"><i class="fa-solid fa-arrow-trend-down"></i><b class="ex-drop-n"></b></button>
+              <button type="button" class="ed-btn ghost ed-icon ex-video-btn" title="Vídeo de execução" aria-label="Vídeo de execução" onclick="abrirVideo(this)"><i class="fa-brands fa-youtube"></i></button>
+              <button type="button" class="ed-btn ghost ed-icon" title="Subir" aria-label="Subir exercício" onclick="moverExercicio(this, -1)"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" class="ed-btn ghost ed-icon" title="Descer" aria-label="Descer exercício" onclick="moverExercicio(this, 1)"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" class="ed-btn ghost ed-icon danger" title="Remover" aria-label="Remover exercício" onclick="Mov.sumir(this.closest('.exercise-item'), atualizarVazio); marcarDirty();"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ex-ana" hidden></div>
+            <div class="ex-extra">
+              <label class="ex-video-wrap"><i class="fa-brands fa-youtube"></i><input type="url" class="ex-video" placeholder="Link do vídeo de execução (YouTube, Instagram...)"></label>
+            </div>`;
+        // valores via propriedade, nunca montados no HTML
+        itemDiv.querySelector('.ex-name').value = ex.nome || '';
+        itemDiv.querySelector('.ex-sets').value = ex.series || '';
+        itemDiv.querySelector('.ex-reps').value = ex.reps || '';
+        itemDiv.querySelector('.ex-rest').value = ex.rest || '';
+        itemDiv.querySelector('.ex-tech').value = ex.tech || ex.tecnica || '';
+        itemDiv.querySelector('.ex-video').value = ex.video || '';
+        itemDiv.querySelector('.ex-name').addEventListener('change', e => {
+          const v = itemDiv.querySelector('.ex-video');
+          const lib = bibliotecaVideos[chaveEx(e.target.value)];
+          if (!v.value && lib) { v.value = lib.video; marcarVideo(itemDiv); }
+        });
+        itemDiv.querySelector('.ex-video').addEventListener('input', () => marcarVideo(itemDiv));
+        itemDiv.querySelector('.ex-name').addEventListener('input', () => marcarConflito(itemDiv));
+        Busca.ligar(itemDiv.querySelector('.ex-name'), {
+          itens: () => itensExercicios,
+          aoEscolher: it => {
+            const v = itemDiv.querySelector('.ex-video'), lib = bibliotecaVideos[chaveEx(it.valor)];
+            if (!v.value && lib) { v.value = lib.video; marcarVideo(itemDiv); }
+            const tipo = it.cardio ? 'cardio' : ehIsometria(it.valor) ? 'tempo' : 'forca';
+            if (tipo !== itemDiv.dataset.tipo) { itemDiv.dataset.tipo = tipo; aplicarTipo(itemDiv); marcarDirty(); }
+            itemDiv.querySelector('.ex-sets').focus();
+          },
+        });
+        itemDiv.querySelector('.ex-video').addEventListener('blur', () => { itemDiv.classList.remove('video-aberto'); marcarVideo(itemDiv); });
+        itemDiv.querySelector('.ex-tech').addEventListener('keydown', e => {
+          if (e.key === 'Enter') { addExercicio(treinoId, {}, true); marcarDirty(); }
+        });
+        aplicarTipo(itemDiv);
+        marcarVideo(itemDiv);
+        marcarConflito(itemDiv);
+        container.appendChild(itemDiv);
+        if (focar) itemDiv.querySelector('.ex-name').focus();
+        atualizarVazio();
+      }
+      function aplicarTipo(item) {
+        const t = item.dataset.tipo, ph = PH[t];
+        item.querySelector('.ex-sets').placeholder = ph.sets;
+        item.querySelector('.ex-reps').placeholder = ph.reps;
+        item.querySelector('.ex-rest').placeholder = ph.rest;
+        const b = item.querySelector('.ex-tipo');
+        b.innerHTML = `<i class="fa-solid ${TIPOS[t].icone}"></i>`;
+        b.title = TIPOS[t].titulo;
+        b.setAttribute('aria-label', b.title);
+        item.classList.toggle('is-cardio', t === 'cardio');
+        item.classList.toggle('is-tempo', t === 'tempo');
+        if (t === 'cardio') item.dataset.junto = '';
+        if (t !== 'forca') item.dataset.drop = 0;
+        aplicarCombinacao(item);
+      }
+      // Bi-set e drop-set: o que o app do aluno conduz
+      function aplicarCombinacao(item) {
+        const junto = item.dataset.junto === '1', drop = parseInt(item.dataset.drop) || 0;
+        item.classList.toggle('junto', junto);
+        const jb = item.querySelector('.ex-junto-btn'), db = item.querySelector('.ex-drop-btn');
+        jb.hidden = item.dataset.tipo === 'cardio';
+        jb.classList.toggle('on', junto);
+        jb.setAttribute('aria-pressed', junto ? 'true' : 'false');
+        db.hidden = item.dataset.tipo !== 'forca';
+        db.classList.toggle('on', drop > 0);
+        db.querySelector('.ex-drop-n').textContent = drop || '';
+      }
+      function alternarJunto(item) {
+        item.dataset.junto = item.dataset.junto === '1' ? '' : '1';
+        aplicarCombinacao(item);
+        marcarDirty();
+      }
+      function alternarDrop(item) {
+        item.dataset.drop = ((parseInt(item.dataset.drop) || 0) + 1) % 4;
+        aplicarCombinacao(item);
+        marcarDirty();
+      }
+      function alternarTipo(item) {
+        item.dataset.tipo = { forca: 'tempo', tempo: 'cardio', cardio: 'forca' }[item.dataset.tipo] || 'forca';
+        aplicarTipo(item);
+        marcarDirty();
+      }
+
+      // --- SALVAR E CARREGAR NO BANCO ---
+      // manterTela: só busca o histórico do aluno; a ficha que está na tela fica (para ser salva para ele)
+      async function carregarTreinoAutomatico(alunoId, manterTela = false) {
+        const lista = document.getElementById("lista-treinos");
+        lista.classList.add("carregando");
+        let data = {};
+        try { data = await (await fetch(`/api/treino/carregar/${alunoId}`)).json(); }
+        catch { alert("Não foi possível carregar a ficha do aluno."); }
+        finally { lista.classList.remove("carregando"); }
+        historicoTreinosAluno = data.historico || [];
+        mostrarSemanaLeve();
+        if (manterTela) { marcarDirty(); return; }
+        document.getElementById("seletor-modelo-treino").value = "";
+        document.getElementById("btn-del-modelo").hidden = true;
+        if (historicoTreinosAluno.length > 0) {
+            const ultimaVersao = historicoTreinosAluno[historicoTreinosAluno.length - 1];
+            document.getElementById("ficha-inicio").value = ultimaVersao.inicio || '';
+            document.getElementById("ficha-fim").value = ultimaVersao.fim || '';
+            montarFicha(ultimaVersao.ficha);
+        } else {
+            document.getElementById("ficha-inicio").value = '';
+            document.getElementById("ficha-fim").value = '';
+            document.getElementById("lista-treinos").innerHTML = "";
+            atualizarVazio();
+        }
+      }
+
+      async function salvarTreinoBD() {
+        const select = document.getElementById("cliente-selecionado");
+        const alunoId = select.value;
+        if (!alunoId) {
+          select.focus();
+          return alert("Escolha o aluno que vai receber a ficha.");
+        }
+
+        const dataEnvio = {
+          data_salvo: new Date().toLocaleDateString("pt-BR") + " " + new Date().toLocaleTimeString("pt-BR"),
+          ficha: pegarDadosTreinoDaTela(),
+          inicio: document.getElementById("ficha-inicio").value || null,
+          fim: document.getElementById("ficha-fim").value || null,
+        };
+        if (dataEnvio.inicio && dataEnvio.fim && dataEnvio.fim < dataEnvio.inicio)
+          return alert("A data final precisa ser depois da data de início.");
+        if (!temExercicio())
+          return alert("Adicione pelo menos um exercício na ficha.");
+        const conflitos = [...document.querySelectorAll(".exercise-item")].map(i => [i.querySelector(".ex-name").value.trim(), Anamnese.conflito(i.querySelector(".ex-name").value)])
+          .filter(([, c]) => c && c.nivel === "alto");
+        if (conflitos.length && !(await appConfirmar(conflitos.map(([n, c]) => `- ${n} (${c.motivo})`).join("\n"), { titulo: "A anamnese do aluno pede atenção", icone: "fa-notes-medical", tom: "aviso", ok: "Enviar mesmo assim", cancelar: "Revisar" }))) return;
+
+        const btn = document.getElementById("btn-salvar");
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando…';
+        let ok = false;
+        try {
+          const res = await fetch("/api/treino/salvar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ aluno_id: parseInt(alunoId), conteudo: dataEnvio }),
+          });
+          ok = res.ok;
+        } catch {}
+
+        const hojeISO = new Date().toISOString().slice(0, 10);
+        if (ok) {
+          marcarDirty(false);
+          historicoTreinosAluno.push(dataEnvio);
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Enviada';
+          btn.classList.add("salvo-ok");
+          alert(dataEnvio.inicio && dataEnvio.inicio > hojeISO
+            ? `Ficha agendada! O app do aluno troca para ela em ${dataEnvio.inicio.split('-').reverse().join('/')}.`
+            : "Ficha salva e enviada para o app do aluno!");
+          setTimeout(() => { btn.innerHTML = orig; btn.classList.remove("salvo-ok"); btn.disabled = false; }, 1800);
+        } else {
+          btn.innerHTML = orig;
+          btn.disabled = false;
+          alert("Erro ao salvar o treino. Tente de novo.");
+        }
+      }
+
+      // ---------- Sugestões de carga ----------
+      let sugestoesAtuais = [];
+      async function carregarSugestoes(alunoId) {
+        const banner = document.getElementById('sug-banner');
+        try {
+          const r = await fetch(`/api/org/sugestoes_carga/${alunoId}`);
+          sugestoesAtuais = r.ok ? await r.json() : [];
+        } catch { sugestoesAtuais = []; }
+        banner.hidden = !sugestoesAtuais.length;
+        const subir = sugestoesAtuais.filter(s => s.tipo !== 'reduzir'), reduzir = sugestoesAtuais.filter(s => s.tipo === 'reduzir');
+        const item = s => `<span title="${esc(s.motivo || '')}"><i class="fa-solid ${s.tipo === 'reduzir' ? 'fa-arrow-down' : 'fa-arrow-up'}"></i> ${esc(s.exercicio)}: ${s.carga_atual} → <b>${s.sugerida} kg</b></span>`;
+        banner.innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i><div><strong>Sugestões de carga</strong>
+          ${sugestoesAtuais.map(item).join('')}
+          ${subir.length ? `<small><i class="fa-solid fa-arrow-up"></i> Subir: o aluno fez o topo da faixa de repetições em todas as séries nos 2 últimos treinos, sem relatar dor. Volta para o início da faixa.</small>` : ''}
+          ${reduzir.length ? `<small><i class="fa-solid fa-arrow-down"></i> Reduzir: 3 treinos seguidos na mesma carga sem melhorar as repetições. Uns 10% a menos para reconstruir.</small>` : ''}</div>`;
+      }
+
+      // ---------- Semana leve ----------
+      const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      function mostrarSemanaLeve() {
+        const hoje = hojeLocal(), br = s => s.split('-').reverse().slice(0, 2).join('/');
+        const leve = historicoTreinosAluno.find(v => v.semana_leve && v.inicio <= hoje && hoje <= v.fim);
+        const banner = document.getElementById("leve-banner");
+        banner.hidden = !leve;
+        if (leve) banner.innerHTML = `<i class="fa-solid fa-feather"></i><div><strong>Semana leve até ${br(leve.fim)}</strong>
+          <small>O aluno está treinando com menos séries. A ficha abaixo é a que volta a valer no dia seguinte.</small></div>`;
+        document.getElementById("btn-semana-leve").disabled = !!leve || !document.getElementById("cliente-selecionado").value;
+      }
+      async function semanaLeve() {
+        const alunoId = document.getElementById("cliente-selecionado").value;
+        if (!alunoId) return;
+        if (dirty) return alert("Salve a ficha antes de criar a semana leve.");
+        const ok = await appConfirmar("Por 7 dias, a partir de hoje, o aluno treina a mesma ficha com cerca de 40% menos séries. No 8º dia a ficha atual volta sozinha.",
+          { titulo: "Criar uma semana leve?", icone: "fa-feather", ok: "Criar semana leve" });
+        if (!ok) return;
+        try {
+          const r = await fetch("/api/treino/semana_leve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aluno_id: +alunoId }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.erro || "Não foi possível criar a semana leve.");
+          appToast(`Semana leve criada até ${d.fim.split('-').reverse().slice(0, 2).join('/')}. Já aparece no app do aluno.`, "success", 6000);
+          carregarTreinoAutomatico(alunoId);
+        } catch (e) { alert(e.message); }
+      }
+
+      // ---------- Progressão de carga ----------
+      let progDados = [], progGrafico = null, cargaGrafico = null;
+      async function mostrarCarga(alunoId) {
+        const box = document.getElementById('carga-box');
+        let d = { dias: [] };
+        try { const r = await fetch(`/api/org/carga/${alunoId}`); if (r.ok) d = await r.json(); } catch {}
+        if (!box || d.dias.length < 7) { if (box) box.remove(); return; }
+        const u = d.atual;
+        box.innerHTML = `<div class="carga-kpis">
+            <div><span>Condicionamento</span><strong>${Math.round(u.condicionamento)}</strong></div>
+            <div><span>Fadiga</span><strong>${Math.round(u.fadiga)}</strong></div>
+            <div><span>Forma</span><strong>${u.forma > 0 ? '+' : ''}${Math.round(u.forma)}</strong></div></div>
+          <div class="carga-status ${d.status.nivel}">${esc(d.status.texto)}</div>
+          <div class="prog-chart"><canvas id="carga-canvas"></canvas></div>
+          <p class="prog-meta" style="margin:6px 0 0">Carga = minutos × esforço (PSE) do treino.${d.outras ? ' Inclui corridas e exercícios do relógio.' : ''}${d.sem_pse ? ` ${d.sem_pse} de ${d.sessoes} treinos sem esforço informado contam como 5/10.` : ''}</p>`;
+        if (cargaGrafico) cargaGrafico.destroy();
+        if (!window.Chart) return;
+        const cor = getComputedStyle(document.body).getPropertyValue('--app-accent').trim() || '#4d7c0f';
+        const tinta = getComputedStyle(document.body).getPropertyValue('--app-muted').trim() || '#64748b';
+        const perigo = getComputedStyle(document.body).getPropertyValue('--app-danger').trim() || '#dc2626';
+        cargaGrafico = new Chart(document.getElementById('carga-canvas'), {
+          data: { labels: d.dias.map(x => x.data.split('-').reverse().slice(0, 2).join('/')),
+            datasets: [
+              { type: 'line', label: 'Condicionamento', data: d.dias.map(x => x.condicionamento), borderColor: cor, backgroundColor: cor, pointRadius: 0, tension: .3, borderWidth: 2.5 },
+              { type: 'line', label: 'Fadiga', data: d.dias.map(x => x.fadiga), borderColor: perigo, backgroundColor: perigo, pointRadius: 0, tension: .3, borderWidth: 1.5 },
+              { type: 'bar', label: 'Forma', data: d.dias.map(x => x.forma), backgroundColor: 'rgba(148,163,184,.35)' }
+            ] },
+          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: tinta } } },
+            scales: { x: { grid: { display: false }, ticks: { color: tinta, maxTicksLimit: 8 } }, y: { ticks: { color: tinta }, grid: { color: 'rgba(148,163,184,.15)' } } } }
+        });
+      }
+      async function abrirProgressao() {
+        const alunoId = document.getElementById("cliente-selecionado").value;
+        const corpo = document.getElementById("prog-corpo");
+        corpo.innerHTML = '<div class="prog-skel"></div><div class="prog-skel"></div><div class="prog-skel"></div>';
+        document.getElementById("modal-progressao").style.display = "flex";
+        try {
+          const res = await fetch(`/api/org/progressao/${alunoId}`);
+          progDados = res.ok ? await res.json() : [];
+        } catch { progDados = []; }
+        if (!progDados.length) {
+          corpo.innerHTML = `<div class="prog-vazio"><i class="fa-solid fa-dumbbell"></i><strong>Ainda sem cargas registradas</strong>
+            <span>Quando o aluno marcar as séries com carga e repetições no app, a evolução de cada exercício aparece aqui.</span></div>`;
+          return;
+        }
+        corpo.innerHTML = `<div class="carga-box" id="carga-box"></div><div class="prog-grid">${progDados.map((e, i) => {
+          const sobe = e.evolucao_pct > 0, desce = e.evolucao_pct < 0;
+          if (e.tipo === 'cardio') return `<button class="prog-card" onclick="verExercicio(${i})" data-i="${i}">
+              <span class="prog-nome"><i class="fa-solid fa-person-running"></i> ${esc(e.exercicio)}</span>
+              <span class="prog-carga">${e.distancia_total} <small>km no total</small></span>
+              <span class="prog-meta">${e.treinos} ${e.treinos === 1 ? 'sessão' : 'sessões'}${e.melhor_pace ? ' · melhor ritmo ' + ritmo(e.melhor_pace) : ''}</span>
+            </button>`;
+          return `<button class="prog-card" onclick="verExercicio(${i})" data-i="${i}">
+              <span class="prog-nome">${esc(e.exercicio)}</span>
+              <span class="prog-carga">${esc(String(e.carga_atual))} <small>kg</small></span>
+              <span class="prog-meta">Recorde ${esc(String(e.recorde))} kg · ${e.treinos} ${e.treinos === 1 ? 'treino' : 'treinos'}</span>
+              ${e.treinos > 1 ? `<span class="prog-tag ${sobe ? 'up' : desce ? 'down' : ''}"><i class="fa-solid fa-arrow-${sobe ? 'trend-up' : desce ? 'trend-down' : 'right'}"></i> ${sobe ? '+' : ''}${e.evolucao_pct}% força estimada</span>` : ''}
+            </button>`; }).join('')}</div>
+          <div class="prog-detalhe" id="prog-detalhe"></div>`;
+        verExercicio(0);
+        mostrarCarga(alunoId);
+      }
+      const ritmo = p => p ? `${Math.floor(p)}:${String(Math.round((p % 1) * 60)).padStart(2, '0')}/km` : '-';
+      function verExercicio(i) {
+        const e = progDados[i];
+        if (e.tipo === 'cardio') return verCardio(i);
+        document.querySelectorAll('.prog-card').forEach(c => c.classList.toggle('on', c.dataset.i == i));
+        const box = document.getElementById('prog-detalhe');
+        box.innerHTML = `<h3>${esc(e.exercicio)}</h3><div class="prog-chart"><canvas id="prog-canvas"></canvas></div>
+          <table class="prog-tab"><thead><tr><th>Data</th><th>Carga máx.</th><th>1RM estimado</th><th>Volume</th><th>Esforço</th></tr></thead><tbody>
+          ${e.sessoes.slice().reverse().map(x => `<tr><td>${x.data.split('-').reverse().join('/')}</td><td>${x.carga_max} kg</td><td>${x.rm_est} kg</td><td>${Math.round(x.volume)} kg</td><td>${x.pse ? x.pse + '/10' : '-'}</td></tr>`).join('')}
+          </tbody></table>`;
+        if (progGrafico) progGrafico.destroy();
+        if (!window.Chart) return;
+        const cor = getComputedStyle(document.body).getPropertyValue('--app-accent').trim() || '#4d7c0f';
+        const tinta = getComputedStyle(document.body).getPropertyValue('--app-muted').trim() || '#64748b';
+        progGrafico = new Chart(document.getElementById('prog-canvas'), {
+          type: 'line',
+          data: { labels: e.sessoes.map(x => x.data.split('-').reverse().slice(0, 2).join('/')),
+            datasets: [
+              { label: 'Carga máxima (kg)', data: e.sessoes.map(x => x.carga_max), borderColor: cor, backgroundColor: cor, tension: .3, pointRadius: 4, borderWidth: 2.5 },
+              { label: '1RM estimado (kg)', data: e.sessoes.map(x => x.rm_est), borderColor: tinta, borderDash: [5, 4], pointRadius: 0, tension: .3, borderWidth: 1.5 }
+            ] },
+          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: tinta } } },
+            scales: { x: { grid: { display: false }, ticks: { color: tinta } }, y: { ticks: { color: tinta }, grid: { color: 'rgba(148,163,184,.15)' } } } }
+        });
+      }
+      function verCardio(i) {
+        const e = progDados[i];
+        document.querySelectorAll('.prog-card').forEach(c => c.classList.toggle('on', c.dataset.i == i));
+        document.getElementById('prog-detalhe').innerHTML = `<h3>${esc(e.exercicio)}</h3><div class="prog-chart"><canvas id="prog-canvas"></canvas></div>
+          <table class="prog-tab"><thead><tr><th>Data</th><th>Tempo</th><th>Distância</th><th>Ritmo</th><th>FC média</th><th>Esforço</th></tr></thead><tbody>
+          ${e.sessoes.slice().reverse().map(x => `<tr><td>${x.data.split('-').reverse().join('/')}</td><td>${x.duracao ? Math.round(x.duracao) + ' min' : '-'}</td><td>${x.distancia ? x.distancia + ' km' : '-'}</td><td>${ritmo(x.pace)}</td><td>${x.fc ? x.fc + ' bpm' : '-'}</td><td>${x.pse ? x.pse + '/10' : '-'}</td></tr>`).join('')}
+          </tbody></table>`;
+        if (progGrafico) progGrafico.destroy();
+        if (!window.Chart) return;
+        const cor = getComputedStyle(document.body).getPropertyValue('--app-accent').trim() || '#4d7c0f';
+        const tinta = getComputedStyle(document.body).getPropertyValue('--app-muted').trim() || '#64748b';
+        progGrafico = new Chart(document.getElementById('prog-canvas'), {
+          type: 'line',
+          data: { labels: e.sessoes.map(x => x.data.split('-').reverse().slice(0, 2).join('/')),
+            datasets: [
+              { label: 'Distância (km)', data: e.sessoes.map(x => x.distancia), borderColor: cor, backgroundColor: cor, tension: .3, pointRadius: 4, borderWidth: 2.5, yAxisID: 'y' },
+              { label: 'Ritmo (min/km, menor é melhor)', data: e.sessoes.map(x => x.pace), borderColor: tinta, borderDash: [5, 4], pointRadius: 2, tension: .3, borderWidth: 1.5, yAxisID: 'y2' }
+            ] },
+          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: tinta } } },
+            scales: { x: { grid: { display: false }, ticks: { color: tinta } }, y: { ticks: { color: tinta } },
+                      y2: { position: 'right', reverse: true, grid: { display: false }, ticks: { color: tinta } } } }
+        });
+      }
+      function fecharProgressao() {
+        document.getElementById("modal-progressao").style.display = "none";
+        if (progGrafico) { progGrafico.destroy(); progGrafico = null; }
+        if (cargaGrafico) { cargaGrafico.destroy(); cargaGrafico = null; }
+      }
+
+      async function abrirHistorico() {
+        const alunoId = document.getElementById("cliente-selecionado").value;
+        const res = await fetch(`/api/treino/carregar/${alunoId}`);
+        const data = await res.json();
+
+        historicoTreinosAluno = data.historico || [];
+        const listaHtml = document.getElementById("lista-historico");
+        const hojeISO = new Date().toISOString().slice(0, 10);
+        const br = d => d ? d.split('-').reverse().join('/') : '';
+
+        if (historicoTreinosAluno.length === 0) {
+          listaHtml.innerHTML = `<div class="ed-empty" style="margin: 0"><i class="fa-solid fa-clock-rotate-left big"></i><strong>Nenhuma ficha enviada</strong><span>Quando você salvar a ficha deste aluno, ela aparece aqui.</span></div>`;
+        } else {
+          const ultimo = historicoTreinosAluno.length - 1;
+          listaHtml.innerHTML = historicoTreinosAluno.map((treinoBD, idx) => {
+              const resumo = treinoBD.ficha.map((t) => esc(t.titulo)).join(" · ");
+              const nEx = treinoBD.ficha.reduce((n, t) => n + (t.exercicios || []).length, 0);
+              let periodo = '';
+              if (treinoBD.inicio && treinoBD.inicio > hojeISO) periodo = `<span class="ed-pill ok">Agendada para ${br(treinoBD.inicio)}</span>`;
+              else if (treinoBD.fim && treinoBD.fim < hojeISO) periodo = `<span class="ed-pill">Venceu em ${br(treinoBD.fim)}</span>`;
+              else if (treinoBD.inicio || treinoBD.fim) periodo = `<span class="ed-pill">${treinoBD.inicio ? 'De ' + br(treinoBD.inicio) : ''}${treinoBD.fim ? ' até ' + br(treinoBD.fim) : ''}</span>`;
+              else if (idx === ultimo) periodo = '<span class="ed-pill ok">No app do aluno</span>';
+              return `<div class="ed-hist ${idx === ultimo ? 'atual' : ''}">
+                  <div class="ed-hist-txt">
+                    <strong>${esc(treinoBD.data_salvo)} ${periodo}</strong>
+                    <small>${resumo} · ${nEx} exercícios</small>
+                  </div>
+                  <button class="ed-btn sm" onclick="restaurarHistorico(${idx})"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</button>
+                </div>`;
+          }).reverse().join('');
+        }
+        document.getElementById("modal-historico").style.display = "flex";
+      }
+
+      async function restaurarHistorico(index) {
+        if (temExercicio() && dirty && !(await appConfirmar("A ficha que está na tela vai ser substituída por esta versão.", { titulo: "Abrir esta versão?", icone: "fa-clock-rotate-left", ok: "Abrir versão" }))) return;
+        const versao = historicoTreinosAluno[index];
+        document.getElementById("ficha-inicio").value = versao.inicio || '';
+        document.getElementById("ficha-fim").value = versao.fim || '';
+        montarFicha(versao.ficha);
+        marcarDirty(index !== historicoTreinosAluno.length - 1);
+        document.getElementById("modal-historico").style.display = "none";
+      }
+
+      // --- GERAÇÃO DE PDF DE TREINO BLINDADA ---
+      async function gerarPDFTreino() {
+        const btnExportar = document.getElementById('btn-pdf');
+        const textoOriginalBtn = btnExportar.innerHTML;
+        btnExportar.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processando...';
+        btnExportar.style.pointerEvents = 'none';
+
+        const select = document.getElementById("cliente-selecionado");
+        let nomeAluno = "Sem_Nome";
+        if (select && select.selectedIndex >= 0) {
+          nomeAluno = select.options[select.selectedIndex].getAttribute("data-nome") || "Sem_Nome";
+        }
+
+        const blocos = document.querySelectorAll(".workout-card");
+
+        if (blocos.length === 0) {
+            btnExportar.innerHTML = textoOriginalBtn;
+            btnExportar.style.pointerEvents = 'auto';
+            return alert("Adicione pelo menos um treino antes de exportar!");
+        }
+
+        let logoHtml = `<h1 style="color: #4d7c0f; margin: 0; font-size: 26px; text-transform: uppercase; letter-spacing: 1px;">Plano de Treinamento</h1>`;
+        let profHtml = ``;
+        let rodapeHtml = `Pumpo Software`;
+
+        try {
+          const resPerfil = await fetch("/api/perfil");
+          if (resPerfil.ok) {
+            const perfil = await resPerfil.json();
+            if (perfil.logo)
+              logoHtml = `<img src="${perfil.logo}" style="max-height: 80px; object-fit: contain; margin-bottom: 10px;">`;
+            if (perfil.nome_completo) {
+              const reg = perfil.registro_profissional ? ` - ${esc(perfil.registro_profissional)}` : "";
+              profHtml = `<h3 style="color: #64748b; margin: 5px 0 15px 0; font-size: 14px;">${esc(perfil.nome_completo)}${reg}</h3>`;
+              rodapeHtml = perfil.nome_completo;
+            }
+          }
+        } catch (e) {
+          console.error("Erro ao buscar perfil", e);
+        }
+
+        let htmlDoc = `
+            <div style="width: 800px; padding: 40px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; background: white;">
+                <div style="text-align: center; border-bottom: 2px solid #4d7c0f; padding-bottom: 20px; margin-bottom: 30px;">
+                    ${logoHtml}
+                    ${profHtml}
+                    <h2 style="color: #1e293b; margin: 10px 0 5px 0; font-size: 18px;">Aluno(a): ${esc(nomeAluno)}</h2>
+                    <p style="font-size: 12px; color: #64748b; margin: 0;">Prescrito em: ${new Date().toLocaleDateString("pt-BR")}</p>
+                </div>
+        `;
+
+        blocos.forEach((treino) => {
+          const titulo = treino.querySelector(".workout-title-input").value || "Treino";
+          const foco = treino.querySelector(".workout-focus-input").value || "";
+
+          htmlDoc += `
+                <div style="margin-bottom: 30px; break-inside: avoid; page-break-inside: avoid;">
+                    <div style="background: #1e293b; color: white; padding: 12px 15px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                        <h3 style="margin: 0; font-size: 16px;">${esc(titulo.toUpperCase())}</h3>
+                        <span style="font-size: 13px; font-style: italic; color: #cbd5e1;">${esc(foco)}</span>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-top: none;">
+                        <thead>
+                            <tr style="background: #f8fafc; font-size: 12px; color: #64748b; text-transform: uppercase;">
+                                <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e2e8f0;">Exercício</th>
+                                <th style="padding: 10px; text-align: center; border-bottom: 2px solid #e2e8f0;">Séries</th>
+                                <th style="padding: 10px; text-align: center; border-bottom: 2px solid #e2e8f0;">Repetições</th>
+                                <th style="padding: 10px; text-align: center; border-bottom: 2px solid #e2e8f0;">Descanso</th>
+                                <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e2e8f0;">Técnica/Obs</th>
+                                <th style="padding: 10px; text-align: center; border-bottom: 2px solid #e2e8f0; width: 60px;">Carga</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+          const exercicios = treino.querySelectorAll(".exercise-item");
+          exercicios.forEach((ex, index) => {
+            const bg = index % 2 === 0 ? "#ffffff" : "#f8fafc";
+            htmlDoc += `
+                    <tr style="background: ${bg}; font-size: 13px;">
+                        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; font-weight: bold; color: #0f172a;">${esc(ex.querySelector(".ex-name").value) || "-"}</td>
+                        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${esc(ex.querySelector(".ex-sets").value) || "-"}</td>
+                        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${esc(ex.querySelector(".ex-reps").value) || "-"}</td>
+                        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${esc(ex.querySelector(".ex-rest").value) || "-"}</td>
+                        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; color: #64748b;">${esc(ex.querySelector(".ex-tech").value)}</td>
+                        <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; border-left: 2px dashed #cbd5e1;"></td>
+                    </tr>
+                `;
+          });
+          htmlDoc += `</tbody></table></div>`;
+        });
+
+        htmlDoc += `
+            <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8;">
+                Treino elaborado por <strong>${rodapeHtml}</strong>. Tenha um bom treino!
+            </div>
+        </div>`;
+
+        const currentScroll = window.scrollY;
+        window.scrollTo(0, 0);
+
+        const originalDisplay = document.body.style.display;
+        document.body.style.display = 'block';
+
+        const config = {
+          margin: [10, 0, 10, 0],
+          filename: `Ficha_Treino_${nomeAluno.replace(/\s+/g, "_")}.pdf`,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        };
+
+        html2pdf().set(config).from(htmlDoc).save().then(() => {
+            document.body.style.display = originalDisplay;
+            window.scrollTo(0, currentScroll);
+            btnExportar.innerHTML = textoOriginalBtn;
+            btnExportar.style.pointerEvents = 'auto';
+        }).catch(err => {
+            console.error("Erro ao gerar PDF:", err);
+            document.body.style.display = originalDisplay;
+            window.scrollTo(0, currentScroll);
+            btnExportar.innerHTML = textoOriginalBtn;
+            btnExportar.style.pointerEvents = 'auto';
+            alert("Ocorreu um erro ao gerar o PDF. Tente novamente.");
+        });
+      }
+
+      // ---------- IA: rascunho de ficha ----------
+      function abrirIATreino() {
+        const veio = Anamnese.preencher({ objetivo: "iat-obj", nivel: "iat-nivel", dias: "iat-dias", duracao: "iat-dur", local: "iat-local", restricoes: "iat-restr", preferencias: "iat-pref" });
+        document.getElementById("iat-ana").hidden = !Anamnese.estado.tem;
+        document.getElementById("modal-ia-treino").style.display = "flex";
+      }
+
+      async function gerarTreinoIA() {
+        if (temExercicio() && !(await appConfirmar("A ficha que está na tela vai ser substituída pelo rascunho da IA.", { titulo: "Gerar um novo rascunho?", icone: "fa-wand-magic-sparkles", ok: "Gerar rascunho" }))) return;
+        const val = id => document.getElementById(id).value;
+        const btn = document.getElementById("iat-btn"), orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Gerando…';
+        try {
+          const d = await appGerarAoVivo("/api/ia/treino/rascunho", { objetivo: val("iat-obj"), nivel: val("iat-nivel"), dias: val("iat-dias"), duracao: val("iat-dur"),
+            local: val("iat-local"), restricoes: val("iat-restr"), preferencias: val("iat-pref"), aluno_id: val("cliente-selecionado") || null }, btn);
+          montarFicha(d.ficha);
+          marcarDirty();
+          document.getElementById("modal-ia-treino").style.display = "none";
+          appToast("Rascunho pronto. Revise séries, cargas e exercícios antes de enviar." + (d.observacoes ? " " + d.observacoes : ""), "success", 7000);
+        } catch (e) {
+          if (e.dados?.limite_ia) { document.getElementById("modal-ia-treino").style.display = "none"; appLimiteIA(e.dados.limite_ia, e.dados.gratis); }
+          else alert(e.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+
+      initTreino();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

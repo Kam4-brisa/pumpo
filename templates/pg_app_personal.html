@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App para personal trainer: treino e dieta no celular do aluno | Pumpo</title>
+  {% set seo_titulo = "App para personal trainer: treino e dieta no celular do aluno" %}{% set seo_desc = "Monte fichas de treino, acompanhe quem parou de treinar e entregue tudo num app no celular do aluno. Grátis até 5 alunos, sem cartão." %}{% set seo_faq = false %}{% include '_seo.html' %}
+  <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+    {"@type": "Question", "name": "O Pumpo é grátis para personal trainer?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, até 5 alunos, sem prazo e sem cartão de crédito. Depois, os planos começam em R$ 59/mês para 10 alunos, sem fidelidade."}},
+    {"@type": "Question", "name": "Meu aluno precisa instalar alguma coisa?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O aluno recebe um link com o código de acesso, toca e o app abre no celular, em iPhone ou Android. Depois disso ele fica conectado."}},
+    {"@type": "Question", "name": "Dá para acompanhar se o aluno está treinando?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O aluno registra o treino no app, com carga, esforço e se sentiu dor. O painel mostra quem parou de treinar, quem relatou dor e quem está com fadiga alta."}},
+    {"@type": "Question", "name": "Serve para consultoria online?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O aluno segue o treino pelo app de qualquer lugar e você acompanha tudo pelo painel. Também serve para aula presencial, com agenda de horários fixos."}}
+  ]} | tojson }}</script>
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  {% set ativo = '' %}{% include '_site_topo.html' %}
+
+  <main class="pg">
+    <div class="wrap">
+      <span class="kicker">Para personal trainer</span>
+      <h1 class="h-lg">App para personal trainer: treino e dieta no celular do aluno</h1>
+      <p class="pg-intro">Monte a ficha em minutos, entregue num app com a sua marca e saiba quem está treinando e quem sumiu, antes de perder o aluno.</p>
+      <div class="hero-ctas" style="margin-top: 22px">
+        <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+        <a href="/tour" class="btn btn-ghost">Ver o tour</a>
+      </div>
+
+      <h2>O que muda no seu dia</h2>
+      <ul class="pg-lista">
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Sem planilha e sem PDF perdido na conversa.</strong> Mudou a ficha, o aluno já vê a versão nova no app.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Você sabe quem parou.</strong> O painel avisa quem não treina há dias, quem relatou dor e quem está com fadiga alta, com mensagem pronta para o WhatsApp.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Menos dúvida fora de hora.</strong> O aluno tem tudo no app e um assistente que responde as dúvidas simples.</span></li>
+      </ul>
+
+      <h2>O que você faz no painel</h2>
+      <div class="pg-grade">
+        <div class="pg-card"><i class="ph ph-barbell ico"></i><h3>Ficha de treino</h3><p>Séries, repetições, carga, descanso e vídeo de cada exercício. Rodízio A/B/C, bi-set, drop-set e exercício por tempo. Modelos para reaproveitar.</p></div>
+        <div class="pg-card"><i class="ph ph-trend-up ico"></i><h3>Progressão de carga</h3><p>O Pumpo sugere quando subir ou reduzir a carga de cada exercício, pelo que o aluno registrou nos últimos treinos.</p></div>
+        <div class="pg-card"><i class="ph ph-chart-line ico"></i><h3>Análise de treino</h3><p>Condicionamento, fadiga e forma, 1RM estimado, recordes e um mapa muscular com a recuperação de cada grupo.</p></div>
+        <div class="pg-card"><i class="ph ph-person-simple-run ico"></i><h3>Corrida</h3><p>Planilha semanal, previsão de provas, ritmos de treino e corridas importadas do relógio do aluno.</p></div>
+        <div class="pg-card"><i class="ph ph-watch ico"></i><h3>Dados do relógio</h3><p>Passos, calorias, exercícios e batimentos do aluno (Health Connect, no Android) entram na carga de treino.</p></div>
+        <div class="pg-card"><i class="ph ph-calendar-check ico"></i><h3>Agenda e mensalidades</h3><p>Aulas presenciais com horário fixo, controle de quem pagou e PDF com a sua marca.</p></div>
+      </div>
+
+      <h2>O que o aluno recebe</h2>
+      <p>Um app no celular, com a sua marca no topo: o treino do dia com registro de carga e cronômetro de descanso, a evolução com gráfico e fotos, e a dieta quando houver nutricionista na equipe. Ele entra com um código de acesso, sem instalar nada.</p>
+      <div class="pg-aviso"><i class="ph ph-scales"></i><span>No Pumpo, a dieta é prescrita pelo nutricionista e o treino pelo profissional de educação física, cada um na sua área. O que muda é que o aluno recebe os dois no mesmo app.</span></div>
+
+      <h2>Quanto custa</h2>
+      <p>Grátis até 5 alunos, sem prazo e sem cartão de crédito. Depois, planos a partir de R$ 59/mês para 10 alunos, sem fidelidade. <a href="/#planos">Ver todos os planos</a>.</p>
+
+      <h2>Perguntas frequentes</h2>
+      <div class="faq-list">
+        <details><summary>O Pumpo é grátis para personal trainer?<i class="ph ph-plus"></i></summary><p>Sim, até 5 alunos, sem prazo e sem cartão de crédito. Depois, os planos começam em R$ 59/mês para 10 alunos, sem fidelidade.</p></details>
+        <details><summary>Meu aluno precisa instalar alguma coisa?<i class="ph ph-plus"></i></summary><p>Não. O aluno recebe um link com o código de acesso, toca e o app abre no celular, em iPhone ou Android. Depois disso ele fica conectado.</p></details>
+        <details><summary>Dá para acompanhar se o aluno está treinando?<i class="ph ph-plus"></i></summary><p>Sim. O aluno registra o treino no app, com carga, esforço e se sentiu dor. O painel mostra quem parou de treinar, quem relatou dor e quem está com fadiga alta.</p></details>
+        <details><summary>Serve para consultoria online?<i class="ph ph-plus"></i></summary><p>Sim. O aluno segue o treino pelo app de qualquer lugar e você acompanha tudo pelo painel. Também serve para aula presencial, com agenda de horários fixos.</p></details>
+      </div>
+
+      <div class="pg-cta">
+        <h2>Teste o Pumpo com seus alunos</h2>
+        <p>Até 5 alunos grátis, sem cartão de crédito.</p>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+      </div>
+      <p class="pg-links">Comparações: <a href="/comparar/mfit">Pumpo ou MFIT Personal</a> · <a href="/comparar/tecnofit">Pumpo ou Tecnofit Personal</a> · <a href="/app-para-nutricionista">App para nutricionista</a></p>
+    </div>
+  </main>
+
+  {% include '_site_rodape.html' %}
+</body>
+</html>

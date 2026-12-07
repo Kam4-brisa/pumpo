@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Admin Financeiro & Growth</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        --primary: #4d7c0f; --dark: #0f172a; --bg: #f1f5f9; --text: #1e293b;
+        --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --purple: #8b5cf6;
+      }
+      * { box-sizing: border-box; font-family: "Onest", sans-serif; }
+      body { background: var(--bg); margin: 0; display: flex; color: var(--text); }
+
+      .sidebar { width: 260px; background: #020617; height: 100vh; color: white; padding: 30px 20px; position: fixed; overflow-y: auto; }
+      .logo { font-size: 1.5rem; font-weight: 800; color: white; margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
+      .logo i { color: var(--primary); }
+      .nav-btn { width: 100%; padding: 12px; border: none; background: none; color: #94a3b8; text-align: left; cursor: pointer; border-radius: 10px; margin-bottom: 5px; font-weight: 600; display: flex; align-items: center; gap: 12px; text-decoration: none; transition: 0.2s; }
+      .nav-btn:hover, .nav-btn.active { background: var(--primary); color: white; }
+
+      .main { margin-left: 260px; padding: 40px; width: calc(100% - 260px); }
+      .header { margin-bottom: 30px; }
+      .header h1 { margin: 0 0 5px 0; font-size: 2rem; }
+      .header p { margin: 0; color: #64748b; }
+
+      /* A Grande Meta do Cofre */
+      .cofre-card { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 25px 30px; border-radius: 20px; box-shadow: 0 15px 30px -10px rgba(0,0,0,0.2); margin-bottom: 30px; border: 1px solid #334155; }
+      .cofre-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+      .cofre-header h3 { margin: 0; color: #fde047; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+      .cofre-header span { font-size: 1.1rem; font-weight: 800; color: white; }
+      .cofre-bar-bg { background: rgba(0,0,0,0.4); height: 24px; border-radius: 15px; overflow: hidden; margin-bottom: 10px; border: 1px solid #334155; }
+      .cofre-bar-fill { background: linear-gradient(90deg, #f59e0b 0%, #fcd34d 100%); height: 100%; transition: width 1s ease-in-out; position: relative; }
+      .cofre-bar-fill::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); animation: shine 2s infinite; }
+      @keyframes shine { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+      .tabs { display: flex; gap: 10px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 25px; }
+      .tab-btn { background: none; border: none; font-size: 1rem; font-weight: bold; color: #64748b; cursor: pointer; padding: 10px 20px; border-radius: 10px; transition: 0.2s; }
+      .tab-btn.active { background: white; color: var(--primary); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+      .view-section { display: none; animation: fadeIn 0.4s ease; }
+      .view-section.active { display: block; }
+
+      .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+      .kpi-card { background: white; padding: 25px; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+      .kpi-card h4 { margin: 0; font-size: 0.8rem; color: #64748b; text-transform: uppercase; font-weight: 800; display: flex; justify-content: space-between;}
+      .kpi-card h2 { margin: 10px 0 0; font-size: 2rem; color: var(--dark); font-weight: 800; }
+
+      .content-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+      .card { background: white; padding: 25px; border-radius: 16px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+      .card h3 { margin: 0 0 20px 0; color: var(--dark); font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center; }
+
+      .form-group { margin-bottom: 15px; }
+      .form-group label { display: block; font-size: 0.85rem; font-weight: bold; color: #64748b; margin-bottom: 5px; }
+      .form-control { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem; outline: none; background: #f8fafc; font-weight: bold; color: var(--dark);}
+      .form-control:focus { border-color: var(--primary); background: white;}
+      .btn { padding: 12px 20px; border: none; border-radius: 10px; font-weight: bold; color: white; cursor: pointer; transition: 0.2s; text-align: center; }
+      .btn-primary { background: var(--primary); }
+      .btn-primary:hover { background: #4d7c0f; }
+
+      table { width: 100%; border-collapse: collapse; }
+      th { text-align: left; padding: 10px; font-size: 0.8rem; color: #64748b; border-bottom: 2px solid #f1f5f9; text-transform: uppercase; }
+      td { padding: 15px 10px; border-bottom: 1px solid #f1f5f9; font-size: 0.95rem; }
+      .badge { padding: 5px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: bold; }
+      .badge-in { background: #dcfce7; color: #166534; }
+      .badge-out { background: #fee2e2; color: #991b1b; }
+      
+      /* Ads Calculator Grid */
+      .ads-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+      .ads-result-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+      .ads-result-box span { font-size: 0.75rem; color: #64748b; font-weight: 800; text-transform: uppercase; margin-bottom: 5px; }
+      .ads-result-box strong { font-size: 1.5rem; color: var(--dark); font-weight: 800; }
+      .ads-result-box.highlight { background: #eff6ff; border-color: #bfdbfe; }
+      .ads-result-box.highlight strong { color: var(--primary); font-size: 1.8rem; }
+
+      /* =========================================
+         SIMULADOR EXPONENCIAL MENSAL E ANUAL
+         ========================================= */
+      .simulator-container { background: white; border-radius: 16px; border: 1px solid #e2e8f0; margin-top: 20px; overflow: hidden; }
+      .sim-header { background: var(--dark); color: white; padding: 15px 25px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+      .sim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; padding: 25px; border-bottom: 1px solid #e2e8f0; }
+      .sim-col h4 { margin: 0 0 15px 0; color: var(--dark); font-size: 0.95rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; }
+      
+      .sim-row-split { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+      .sim-row-split label { font-size: 0.8rem; color: #475569; font-weight: 700; }
+      .sim-inputs { display: flex; gap: 5px; }
+      .sim-inputs input { width: 70px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; font-weight: bold; outline: none; font-size: 0.8rem; }
+      .sim-inputs input:focus { border-color: var(--primary); }
+      .sim-header-small { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 5px; font-size: 0.7rem; color: #94a3b8; font-weight: bold; text-transform: uppercase; }
+      .sim-header-small span { width: 70px; text-align: center; }
+
+      .sim-input-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+      .sim-input-row label { font-size: 0.85rem; color: #475569; font-weight: 600; }
+      .sim-input-row input { width: 100px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: right; font-weight: bold; outline: none; }
+      
+      .sim-results { display: grid; grid-template-columns: 320px 1fr; gap: 25px; padding: 25px; background: #f8fafc; }
+      .sim-kpi-box { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; text-align: center; }
+      .sim-kpi-box span { display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; text-transform: uppercase; }
+      .sim-kpi-box strong { display: block; font-size: 1.5rem; color: var(--success); font-weight: 800; margin-top: 5px; }
+
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+      @media (max-width: 1100px) {
+        body { display: block; }
+        .sidebar { position: relative; width: 100%; height: auto; padding: 15px; display: flex; flex-wrap: wrap; gap: 10px; }
+        .main { margin-left: 0; width: 100%; padding: 15px; }
+        .ads-grid, .content-grid, .sim-grid, .sim-results { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <aside class="sidebar">
+      <div class="logo">Pumpo <span style="color: var(--primary)">Master</span></div>
+      <a href="/admin_panel" class="nav-btn" style="text-decoration: none;"><i class="fa-solid fa-building-circle-check"></i> Organizações</a>
+      <a href="/admin_panel" class="nav-btn" style="text-decoration: none;"><i class="fa-solid fa-earth-americas"></i> Alimentos Globais</a>
+      <div style="margin: 20px 0; border-bottom: 1px solid #334155"></div>
+      <a href="/admin_financeiro" class="nav-btn active" style="text-decoration: none;"><i class="fa-solid fa-chart-pie"></i> Finanças & Growth</a>
+      <a href="/logout" class="nav-btn" style="color: #fb7185; margin-top: 30px; text-decoration: none;"><i class="fa-solid fa-right-from-bracket"></i> Sair do Painel</a>
+    </aside>
+
+    <main class="main">
+      <div class="header">
+        <h1>Centro de Comando (SaaS)</h1>
+        <p>Acompanhe o caixa, preveja lucros e defina o ritmo rumo aos 200 mil reais.</p>
+      </div>
+
+      <div class="cofre-card">
+          <div class="cofre-header">
+              <h3><i class="fa-solid fa-vault"></i> Projeto R$ 200K (Cofre)</h3>
+              <span id="cofre-text">R$ 0,00 / R$ 200.000</span>
+          </div>
+          <div class="cofre-bar-bg">
+              <div class="cofre-bar-fill" id="cofre-bar" style="width: 0%;"></div>
+          </div>
+          <p style="margin: 0; font-size: 0.85rem; color: #94a3b8; text-align: right;" id="cofre-perc">0% Concluído</p>
+      </div>
+
+      <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('financeiro', this)"><i class="fa-solid fa-wallet"></i> Financeiro & Caixa</button>
+          <button class="tab-btn" onclick="switchTab('growth', this)"><i class="fa-solid fa-rocket"></i> Marketing & Growth</button>
+          <button class="tab-btn" onclick="switchTab('simulador', this)"><i class="fa-solid fa-chart-line"></i> Simulador R$ 200k</button>
+      </div>
+
+      <div id="tab-financeiro" class="view-section active">
+          <div class="kpi-grid">
+            <div class="kpi-card" style="border-left: 5px solid var(--success);">
+              <h4>MRR Atual (Mensal) <i class="fa-solid fa-arrow-trend-up" style="color:var(--success)"></i></h4>
+              <h2 id="kpi-mrr">R$ 0,00</h2>
+            </div>
+            <div class="kpi-card" style="border-left: 5px solid var(--danger);">
+              <h4>Gastos do Mês <i class="fa-solid fa-arrow-trend-down" style="color:var(--danger)"></i></h4>
+              <h2 id="kpi-gastos">R$ 0,00</h2>
+            </div>
+            <div class="kpi-card" style="border-left: 5px solid var(--primary);">
+              <h4>Lucro Líquido <i class="fa-solid fa-sack-dollar" style="color:var(--primary)"></i></h4>
+              <h2 id="kpi-lucro">R$ 0,00</h2>
+            </div>
+            <div class="kpi-card" style="border-left: 5px solid #f59e0b;">
+              <h4 title="Receita Recorrente Anual">ARR (Proj. Anual) <i class="fa-solid fa-calendar-check" style="color:#f59e0b"></i></h4>
+              <h2 id="kpi-arr">R$ 0,00</h2>
+            </div>
+          </div>
+
+          <div class="content-grid">
+            <div>
+              <div class="card">
+                <h3>Fluxo de Caixa (Desempenho)</h3>
+                <canvas id="financeChart" height="100"></canvas>
+              </div>
+              <div class="card">
+                <h3>Histórico de Lançamentos</h3>
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table>
+                      <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th style="text-align: right;">Valor</th><th></th></tr></thead>
+                      <tbody id="table-transactions"></tbody>
+                    </table>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="card">
+                <h3><i class="fa-solid fa-plus"></i> Novo Lançamento</h3>
+                <div class="form-group">
+                  <label>Tipo de Transação</label>
+                  <select id="t-tipo" class="form-control">
+                    <option value="receita">Nova Assinatura (Receita)</option>
+                    <option value="despesa">Gasto (Anúncios, Servidor...)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Descrição (Ex: Plano Iniciante)</label>
+                  <input type="text" id="t-desc" class="form-control" placeholder="Descrição do lançamento...">
+                </div>
+                <div class="form-group">
+                  <label>Valor (R$)</label>
+                  <input type="number" id="t-valor" class="form-control" placeholder="0.00">
+                </div>
+                <button class="btn btn-primary" style="width: 100%;" onclick="addTransacao()">Registrar Transação</button>
+              </div>
+            </div>
+          </div>
+      </div>
+
+      <div id="tab-growth" class="view-section">
+          
+          <div class="kpi-grid">
+              <div class="kpi-card" style="border-left: 5px solid var(--primary);">
+                  <h4>Ticket Médio (ARPU) <i class="fa-solid fa-ticket" style="color:var(--primary)"></i></h4>
+                  <h2 id="kpi-ticket-medio">R$ 0,00</h2>
+              </div>
+              <div class="kpi-card" style="border-left: 5px solid var(--danger);">
+                  <h4 title="Custo de Aquisição de Clientes">Custo P/ Cliente (CAC) <i class="fa-solid fa-magnet" style="color:var(--danger)"></i></h4>
+                  <h2 id="kpi-cac">R$ 0,00</h2>
+              </div>
+              <div class="kpi-card" style="border-left: 5px solid var(--warning);">
+                  <h4 title="Tempo para pagar o anúncio">Payback do CAC <i class="fa-solid fa-rotate-left" style="color:var(--warning)"></i></h4>
+                  <h2 id="kpi-payback">0 Meses</h2>
+              </div>
+              <div class="kpi-card" style="border-left: 5px solid var(--success);">
+                  <h4 title="Lifetime Value (Valor do cliente na vida útil)">LTV Projetado <i class="fa-solid fa-gem" style="color:var(--success)"></i></h4>
+                  <h2 id="kpi-ltv">R$ 0,00</h2>
+              </div>
+          </div>
+
+          <div class="ads-grid">
+              <div class="card">
+                  <h3><i class="fa-solid fa-filter-circle-dollar" style="color:var(--primary)"></i> Calculadora de Tráfego Pago (Ads)</h3>
+                  <p style="font-size: 0.85rem; color: #64748b; margin-top:-15px; margin-bottom: 20px;">Insira os dados das suas campanhas para descobrir o gargalo do funil.</p>
+                  
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                      <div class="form-group"><label>Gasto Total Ads (R$)</label><input type="number" id="ads-spend" class="form-control" value="1000" oninput="calcularAds()"></div>
+                      <div class="form-group"><label>Ticket Médio (R$)</label><input type="number" id="ads-ticket" class="form-control" value="50" oninput="calcularAds()"></div>
+                      <div class="form-group"><label>Impressões (Views)</label><input type="number" id="ads-views" class="form-control" value="50000" oninput="calcularAds()"></div>
+                      <div class="form-group"><label>Cliques no Link</label><input type="number" id="ads-clicks" class="form-control" value="600" oninput="calcularAds()"></div>
+                      <div class="form-group"><label>Leads (Cadastros)</label><input type="number" id="ads-leads" class="form-control" value="60" oninput="calcularAds()"></div>
+                      <div class="form-group"><label>Vendas Fechadas</label><input type="number" id="ads-sales" class="form-control" value="6" oninput="calcularAds()"></div>
+                  </div>
+              </div>
+
+              <div class="card" style="background: #f8fafc; border: 2px dashed #cbd5e1;">
+                  <h3 style="justify-content: center; color: var(--dark);">Diagnóstico do Funil</h3>
+                  
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                      <div class="ads-result-box"><span>Custo Por Clique</span><strong id="res-cpc">R$ 0,00</strong></div>
+                      <div class="ads-result-box"><span>Custo Por Lead</span><strong id="res-cpl">R$ 0,00</strong></div>
+                      <div class="ads-result-box"><span>Taxa de Clique (CTR)</span><strong id="res-ctr">0%</strong></div>
+                      <div class="ads-result-box"><span>Conversão de Vendas</span><strong id="res-conv">0%</strong></div>
+                  </div>
+
+                  <div class="ads-result-box highlight" style="margin-bottom: 15px;">
+                      <span>Custo P/ Adquirir 1 Cliente (CAC)</span>
+                      <strong id="res-cac">R$ 0,00</strong>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                      <div class="ads-result-box highlight" style="background: var(--dark); border-color: var(--dark);">
+                          <span style="color: #94a3b8;">Retorno de Ads (ROAS)</span>
+                          <strong id="res-roas" style="color: white;">0.0x</strong>
+                      </div>
+                      <div class="ads-result-box highlight" style="background: var(--success); border-color: var(--success);" id="box-lucro-ads">
+                          <span style="color: #dcfce7;">Faturamento Imediato</span>
+                          <strong id="res-fat" style="color: white;">R$ 0,00</strong>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+
+      <div id="tab-simulador" class="view-section">
+          <div class="simulator-container" style="margin-top: 0;">
+              <div class="sim-header">
+                  <i class="fa-solid fa-rocket"></i> Simulador de Precificação e Projeção de Caixa
+              </div>
+              
+              <div class="sim-grid">
+                  <div class="sim-col">
+                      <h4>1. Tabela de Planos (R$)</h4>
+                      <div class="sim-header-small"><span>Mensal</span><span>Anual</span></div>
+                      <div class="sim-row-split"><label title="10 Alunos">Iniciante (10)</label><div class="sim-inputs"><input type="number" id="sim-t-p1-m" value="25" oninput="runSimulation()"><input type="number" id="sim-t-p1-a" value="300" oninput="runSimulation()"></div></div>
+                      <div class="sim-row-split"><label title="20 Alunos">Consolidado (20)</label><div class="sim-inputs"><input type="number" id="sim-t-p2-m" value="50" oninput="runSimulation()"><input type="number" id="sim-t-p2-a" value="600" oninput="runSimulation()"></div></div>
+                      <div class="sim-row-split"><label title="40 Alunos">Premium (40)</label><div class="sim-inputs"><input type="number" id="sim-t-p3-m" value="100" oninput="runSimulation()"><input type="number" id="sim-t-p3-a" value="1200" oninput="runSimulation()"></div></div>
+                      <div class="sim-row-split"><label title="60 Alunos">Sob medida (60)</label><div class="sim-inputs"><input type="number" id="sim-t-p4-m" value="150" oninput="runSimulation()"><input type="number" id="sim-t-p4-a" value="1800" oninput="runSimulation()"></div></div>
+                  </div>
+
+                  <div class="sim-col">
+                      <h4>2. Vendas (Projeção / Mês)</h4>
+                      <div class="sim-header-small"><span>Mensal</span><span>Anual</span></div>
+                      <div class="sim-row-split"><label>Iniciante</label><div class="sim-inputs"><input type="number" id="sim-v-p1-m" value="10" oninput="runSimulation()"><input type="number" id="sim-v-p1-a" value="2" oninput="runSimulation()"></div></div>
+                      <div class="sim-row-split"><label>Consolidado</label><div class="sim-inputs"><input type="number" id="sim-v-p2-m" value="5" oninput="runSimulation()"><input type="number" id="sim-v-p2-a" value="1" oninput="runSimulation()"></div></div>
+                      <div class="sim-row-split"><label>Premium</label><div class="sim-inputs"><input type="number" id="sim-v-p3-m" value="2" oninput="runSimulation()"><input type="number" id="sim-v-p3-a" value="0" oninput="runSimulation()"></div></div>
+                      <div class="sim-row-split"><label>Sob medida</label><div class="sim-inputs"><input type="number" id="sim-v-p4-m" value="1" oninput="runSimulation()"><input type="number" id="sim-v-p4-a" value="0" oninput="runSimulation()"></div></div>
+                  </div>
+
+                  <div class="sim-col">
+                      <h4>3. Variáveis Globais</h4>
+                      <div class="sim-input-row"><label title="Quantos % a mais você vende a cada mês">Crescimento de Vendas</label><input type="number" id="sim-growth" value="5" oninput="runSimulation()"><span style="font-weight:bold; color:#64748b;">%</span></div>
+                      <div class="sim-input-row"><label title="Taxa de cancelamento de clientes por mês">Churn Rate Mensal</label><input type="number" id="sim-churn" value="5" oninput="runSimulation()"><span style="font-weight:bold; color:#64748b;">%</span></div>
+                      <div class="sim-input-row"><label>Custo Fixo (Servidor/Ads)</label><span style="font-weight:bold; color:#64748b; margin-right:5px;">R$</span><input type="number" id="sim-custo" value="500" oninput="runSimulation()"></div>
+                      
+                      <div style="background: #fee2e2; border: 1px solid #fca5a5; padding: 12px; border-radius: 8px; margin-top: 15px;">
+                          <span style="font-size: 0.75rem; color: #991b1b; font-weight: bold; text-transform: uppercase;">Custo do Churn no Mês Atual</span>
+                          <strong id="sim-custo-churn" style="display: block; color: #b91c1c; font-size: 1.2rem; margin-top: 5px;">R$ 0,00</strong>
+                      </div>
+                  </div>
+              </div>
+
+              <div class="sim-results">
+                  <div style="display: flex; flex-direction: column; gap: 15px;">
+                      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                          <div class="sim-kpi-box">
+                              <span>MRR Projetado (Mês 12)</span>
+                              <strong id="sim-mrr-final">R$ 0</strong>
+                          </div>
+                          <div class="sim-kpi-box" style="border-color: var(--primary);">
+                              <span style="color: var(--primary);">Caixa Projetado (Mês 12)</span>
+                              <strong id="sim-caixa-final" style="color: var(--primary);">R$ 0</strong>
+                          </div>
+                      </div>
+
+                      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px;">
+                          <span style="display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; text-transform: uppercase; margin-bottom: 12px;"><i class="fa-solid fa-piggy-bank"></i> Acumulado em 1 Ano (12 Meses)</span>
+                          <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #e2e8f0; padding-bottom: 8px; margin-bottom: 8px;">
+                              <span style="font-size: 0.9rem; color: #475569;">Faturamento Total:</span>
+                              <strong style="color: var(--dark);" id="sim-acumulado-receita">R$ 0</strong>
+                          </div>
+                          <div style="display: flex; justify-content: space-between;">
+                              <span style="font-size: 0.9rem; color: #475569;">Lucro Líquido Acum.:</span>
+                              <strong style="color: var(--success);" id="sim-acumulado-lucro">R$ 0</strong>
+                          </div>
+                      </div>
+
+                      <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 15px; text-align: center;">
+                          <span style="display: block; font-size: 0.8rem; color: #b45309; font-weight: 800; text-transform: uppercase;"><i class="fa-solid fa-vault"></i> Tempo para juntar R$ 200K</span>
+                          <strong style="display: block; font-size: 2rem; color: #d97706; line-height: 1.2; margin-top: 5px;" id="sim-tempo-meta">--</strong>
+                      </div>
+                  </div>
+                  
+                  <div style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px;">
+                      <p style="font-size: 0.75rem; color: #64748b; text-align: center; margin: 0 0 10px 0;">O <strong>Caixa Total Acumulado</strong> dita quando você atinge o objetivo do cofre.</p>
+                      <canvas id="simChart" style="max-height: 230px;"></canvas>
+                  </div>
+              </div>
+          </div>
+      </div>
+
+    </main>
+
+    <script>
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+      let transactions = [];
+      let chartInstance = null;
+      let simChartInstance = null;
+      let currentRealMRR = 0;
+      let currentRealSaldo = 0;
+
+      function switchTab(id, btn) {
+          document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+          document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+          document.getElementById('tab-' + id).classList.add('active');
+          btn.classList.add('active');
+      }
+
+      function formatMoney(value) { return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+      async function carregarDadosDoBanco() {
+        try {
+            const res = await fetch('/api/admin/financas');
+            const data = await res.json();
+            transactions = data.transacoes || [];
+            updateDashboard();
+        } catch (e) { console.error("Erro Finanças", e); }
+      }
+
+      function updateDashboard() {
+        let totalReceitas = 0, totalDespesas = 0, totalAds = 0, clientesTotais = 0;
+        const tbody = document.getElementById('table-transactions');
+        tbody.innerHTML = '';
+
+        transactions.slice().reverse().forEach((t) => {
+            const isReceita = t.tipo === 'receita';
+            if (isReceita) { totalReceitas += t.valor; clientesTotais++; }
+            else {
+                totalDespesas += t.valor;
+                if (t.descricao.toLowerCase().match(/ads|anúncio|facebook|instagram|google/)) totalAds += t.valor;
+            }
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${esc(t.data)}</td>
+                    <td><span class="badge ${isReceita ? 'badge-in' : 'badge-out'}">${isReceita ? 'RECEITA' : 'DESPESA'}</span></td>
+                    <td><strong>${esc(t.descricao)}</strong></td>
+                    <td style="text-align: right; font-weight: bold; color: ${isReceita ? 'var(--success)' : 'var(--danger)'}">
+                        ${isReceita ? '+' : '-'}${formatMoney(t.valor)}
+                    </td>
+                    <td style="text-align: right;"><button class="btn" style="background:none; color:#cbd5e1; padding:0; width:auto;" onclick="deletarTransacao(${t.id})"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`;
+        });
+
+        if(transactions.length === 0) tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding: 20px;">Sem lançamentos registrados.</td></tr>`;
+
+        currentRealMRR = totalReceitas;
+        currentRealSaldo = totalReceitas - totalDespesas;
+        let saldoVisual = currentRealSaldo < 0 ? 0 : currentRealSaldo;
+
+        document.getElementById('kpi-mrr').innerText = formatMoney(totalReceitas);
+        document.getElementById('kpi-gastos').innerText = formatMoney(totalDespesas);
+        document.getElementById('kpi-lucro').innerText = formatMoney(currentRealSaldo);
+        document.getElementById('kpi-arr').innerText = formatMoney(totalReceitas * 12);
+
+        // Preenchimento do Cofre 200k
+        const META_COFRE = 200000;
+        let percCofre = (saldoVisual / META_COFRE) * 100;
+        if(percCofre > 100) percCofre = 100;
+        
+        document.getElementById('cofre-bar').style.width = `${percCofre}%`;
+        document.getElementById('cofre-text').innerText = `${formatMoney(saldoVisual)} / ${formatMoney(META_COFRE)}`;
+        document.getElementById('cofre-perc').innerText = `${percCofre.toFixed(1)}% Concluído`;
+
+        // Preenchimento de Growth KPIs
+        const ticketMedio = clientesTotais > 0 ? (totalReceitas / clientesTotais) : 0;
+        const cac = clientesTotais > 0 ? (totalAds / clientesTotais) : 0;
+        const churnEstimado = 0.05; // 5% base
+        const ltv = ticketMedio > 0 ? (ticketMedio / churnEstimado) : 0;
+        const payback = (cac > 0 && ticketMedio > 0) ? (cac / ticketMedio).toFixed(1) : 0;
+
+        document.getElementById('kpi-ticket-medio').innerText = formatMoney(ticketMedio);
+        document.getElementById('kpi-cac').innerText = formatMoney(cac);
+        document.getElementById('kpi-ltv').innerText = formatMoney(ltv);
+        document.getElementById('kpi-payback').innerText = payback + " Meses";
+
+        if(payback <= 3 && payback > 0) document.getElementById('kpi-payback').style.color = "var(--success)";
+        else if (payback > 3 && payback < 6) document.getElementById('kpi-payback').style.color = "var(--warning)";
+        else if (payback >= 6) document.getElementById('kpi-payback').style.color = "var(--danger)";
+
+        // Autopreencher Calculadora de Ads
+        if (totalAds > 0) {
+            document.getElementById('ads-spend').value = totalAds;
+            document.getElementById('ads-sales').value = clientesTotais;
+            if(ticketMedio > 0) document.getElementById('ads-ticket').value = ticketMedio.toFixed(2);
+        }
+
+        updateChart(totalReceitas, totalDespesas);
+        calcularAds();
+        runSimulation();
+      }
+
+      async function addTransacao() {
+        const desc = document.getElementById('t-desc').value;
+        const valor = parseFloat(document.getElementById('t-valor').value);
+        if(!desc || isNaN(valor) || valor <= 0) return alert('Preencha descrição e valor válido.');
+
+        const payload = { data: new Date().toLocaleDateString('pt-BR'), tipo: document.getElementById('t-tipo').value, desc: desc, valor: valor };
+        const res = await fetch('/api/admin/financas/transacao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.ok) { document.getElementById('t-desc').value = ''; document.getElementById('t-valor').value = ''; carregarDadosDoBanco(); }
+      }
+
+      async function deletarTransacao(id) {
+        if(!confirm('Deletar lançamento?')) return;
+        const res = await fetch(`/api/admin/financas/transacao/${id}`, { method: 'DELETE' });
+        if (res.ok) carregarDadosDoBanco();
+      }
+
+      function updateChart(receitas, despesas) {
+        const ctx = document.getElementById('financeChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Mês Atual'],
+                datasets: [
+                    { label: 'Receitas', data: [receitas], backgroundColor: '#10b981', borderRadius: 8 },
+                    { label: 'Despesas', data: [despesas], backgroundColor: '#ef4444', borderRadius: 8 }
+                ]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true } } }
+        });
+      }
+
+      // --- CALCULADORA DE TRÁFEGO PAGO (ADS) ---
+      function calcularAds() {
+          const spend = parseFloat(document.getElementById('ads-spend').value) || 0;
+          const ticket = parseFloat(document.getElementById('ads-ticket').value) || 0;
+          const views = parseFloat(document.getElementById('ads-views').value) || 0;
+          const clicks = parseFloat(document.getElementById('ads-clicks').value) || 0;
+          const leads = parseFloat(document.getElementById('ads-leads').value) || 0;
+          const sales = parseFloat(document.getElementById('ads-sales').value) || 0;
+
+          const cpc = clicks > 0 ? (spend / clicks) : 0;
+          const cpl = leads > 0 ? (spend / leads) : 0;
+          const cac = sales > 0 ? (spend / sales) : 0;
+          const ctr = views > 0 ? ((clicks / views) * 100) : 0;
+          const conv = leads > 0 ? ((sales / leads) * 100) : 0;
+          
+          const fat = sales * ticket;
+          const roas = spend > 0 ? (fat / spend) : 0;
+
+          document.getElementById('res-cpc').innerText = formatMoney(cpc);
+          document.getElementById('res-cpl').innerText = formatMoney(cpl);
+          document.getElementById('res-cac').innerText = formatMoney(cac);
+          document.getElementById('res-ctr').innerText = ctr.toFixed(2) + '%';
+          document.getElementById('res-conv').innerText = conv.toFixed(1) + '%';
+          document.getElementById('res-fat').innerText = formatMoney(fat);
+          document.getElementById('res-roas').innerText = roas.toFixed(2) + 'x';
+
+          const boxLucro = document.getElementById('box-lucro-ads');
+          if (roas < 1) {
+              boxLucro.style.background = 'var(--danger)'; boxLucro.style.borderColor = 'var(--danger)';
+          } else if (roas < 2) {
+              boxLucro.style.background = 'var(--warning)'; boxLucro.style.borderColor = 'var(--warning)';
+          } else {
+              boxLucro.style.background = 'var(--success)'; boxLucro.style.borderColor = 'var(--success)';
+          }
+      }
+
+      // --- SIMULADOR DE PLANOS E CRESCIMENTO ---
+      function runSimulation() {
+          // Preços Novos
+          const tP1M = parseFloat(document.getElementById('sim-t-p1-m').value) || 0;
+          const tP1A = parseFloat(document.getElementById('sim-t-p1-a').value) || 0;
+          const tP2M = parseFloat(document.getElementById('sim-t-p2-m').value) || 0;
+          const tP2A = parseFloat(document.getElementById('sim-t-p2-a').value) || 0;
+          const tP3M = parseFloat(document.getElementById('sim-t-p3-m').value) || 0;
+          const tP3A = parseFloat(document.getElementById('sim-t-p3-a').value) || 0;
+          const tP4M = parseFloat(document.getElementById('sim-t-p4-m').value) || 0;
+          const tP4A = parseFloat(document.getElementById('sim-t-p4-a').value) || 0;
+
+          // Vendas Mês 1
+          let vP1M = parseFloat(document.getElementById('sim-v-p1-m').value) || 0;
+          let vP1A = parseFloat(document.getElementById('sim-v-p1-a').value) || 0;
+          let vP2M = parseFloat(document.getElementById('sim-v-p2-m').value) || 0;
+          let vP2A = parseFloat(document.getElementById('sim-v-p2-a').value) || 0;
+          let vP3M = parseFloat(document.getElementById('sim-v-p3-m').value) || 0;
+          let vP3A = parseFloat(document.getElementById('sim-v-p3-a').value) || 0;
+          let vP4M = parseFloat(document.getElementById('sim-v-p4-m').value) || 0;
+          let vP4A = parseFloat(document.getElementById('sim-v-p4-a').value) || 0;
+
+          const growth = (parseFloat(document.getElementById('sim-growth').value) || 0) / 100;
+          const churn = (parseFloat(document.getElementById('sim-churn').value) || 0) / 100;
+          const custos = parseFloat(document.getElementById('sim-custo').value) || 0;
+
+          // Custo do Churn
+          document.getElementById('sim-custo-churn').innerText = formatMoney(currentRealMRR * churn);
+
+          let mrrLegado = currentRealMRR; 
+          let baseP1M = 0, baseP1A = 0, baseP2M = 0, baseP2A = 0, baseP3M = 0, baseP3A = 0, baseP4M = 0, baseP4A = 0;
+
+          let labels = [], lucroAcumuladoData = [];
+          let totalCaixaAno = 0, totalLucroAno = 0;
+          let saldoReal = currentRealSaldo > 0 ? currentRealSaldo : 0; // Começa com o que tem no cofre
+
+          // Simulação 12 meses
+          for (let i = 1; i <= 12; i++) {
+              labels.push('Mês ' + i);
+
+              mrrLegado *= (1 - churn);
+              baseP1M *= (1 - churn); baseP1A *= (1 - churn);
+              baseP2M *= (1 - churn); baseP2A *= (1 - churn);
+              baseP3M *= (1 - churn); baseP3A *= (1 - churn);
+              baseP4M *= (1 - churn); baseP4A *= (1 - churn);
+
+              baseP1M += vP1M; baseP1A += vP1A;
+              baseP2M += vP2M; baseP2A += vP2A;
+              baseP3M += vP3M; baseP3A += vP3A;
+              baseP4M += vP4M; baseP4A += vP4A;
+
+              // Mensalidades + Valor cheio de vendas anuais no mes
+              let caixaAtual = mrrLegado + 
+                               (baseP1M * tP1M) + (vP1A * tP1A) +
+                               (baseP2M * tP2M) + (vP2A * tP2A) +
+                               (baseP3M * tP3M) + (vP3A * tP3A) +
+                               (baseP4M * tP4M) + (vP4A * tP4A);
+
+              let lucroMensal = caixaAtual - custos;
+              saldoReal += lucroMensal;
+
+              lucroAcumuladoData.push(saldoReal);
+              totalCaixaAno += caixaAtual;
+              totalLucroAno += lucroMensal;
+
+              // Crescimento p próximo mês
+              vP1M *= (1 + growth); vP1A *= (1 + growth);
+              vP2M *= (1 + growth); vP2A *= (1 + growth);
+              vP3M *= (1 + growth); vP3A *= (1 + growth);
+              vP4M *= (1 + growth); vP4A *= (1 + growth);
+          }
+
+          // MRR no mes 12
+          let mrrFinal = mrrLegado + (baseP1M * tP1M) + (baseP1A * (tP1A/12)) + (baseP2M * tP2M) + (baseP2A * (tP2A/12)) + (baseP3M * tP3M) + (baseP3A * (tP3A/12)) + (baseP4M * tP4M) + (baseP4A * (tP4A/12));
+
+          document.getElementById('sim-mrr-final').innerText = formatMoney(mrrFinal);
+          document.getElementById('sim-caixa-final').innerText = formatMoney(lucroAcumuladoData[11] - (currentRealSaldo>0?currentRealSaldo:0));
+          document.getElementById('sim-acumulado-receita').innerText = formatMoney(totalCaixaAno);
+          document.getElementById('sim-acumulado-lucro').innerText = formatMoney(totalLucroAno);
+
+          // Descobrir em quanto tempo bate os R$ 200k de LUCRO ACUMULADO
+          const META_CAIXA = 200000;
+          let mesesMeta = 0;
+          let tempSaldo = currentRealSaldo > 0 ? currentRealSaldo : 0;
+          let tempMrrLegado = currentRealMRR;
+
+          let tbP1M = 0, tbP1A = 0, tbP2M = 0, tbP2A = 0, tbP3M = 0, tbP3A = 0, tbP4M = 0, tbP4A = 0;
+          
+          let tvP1M = parseFloat(document.getElementById('sim-v-p1-m').value) || 0;
+          let tvP1A = parseFloat(document.getElementById('sim-v-p1-a').value) || 0;
+          let tvP2M = parseFloat(document.getElementById('sim-v-p2-m').value) || 0;
+          let tvP2A = parseFloat(document.getElementById('sim-v-p2-a').value) || 0;
+          let tvP3M = parseFloat(document.getElementById('sim-v-p3-m').value) || 0;
+          let tvP3A = parseFloat(document.getElementById('sim-v-p3-a').value) || 0;
+          let tvP4M = parseFloat(document.getElementById('sim-v-p4-m').value) || 0;
+          let tvP4A = parseFloat(document.getElementById('sim-v-p4-a').value) || 0;
+
+          if (tempSaldo >= META_CAIXA) {
+              document.getElementById('sim-tempo-meta').innerText = "Meta já Atingida!";
+              document.getElementById('sim-tempo-meta').style.fontSize = "1.5rem";
+          } else {
+              let atingiu = false;
+              let limiteFuga = 0;
+              while (mesesMeta < 120 && limiteFuga < 1000) {
+                  limiteFuga++;
+                  mesesMeta++;
+                  tempMrrLegado *= (1 - churn);
+                  tbP1M *= (1 - churn); tbP1A *= (1 - churn);
+                  tbP2M *= (1 - churn); tbP2A *= (1 - churn);
+                  tbP3M *= (1 - churn); tbP3A *= (1 - churn);
+                  tbP4M *= (1 - churn); tbP4A *= (1 - churn);
+
+                  tbP1M += tvP1M; tbP1A += tvP1A;
+                  tbP2M += tvP2M; tbP2A += tvP2A;
+                  tbP3M += tvP3M; tbP3A += tvP3A;
+                  tbP4M += tvP4M; tbP4A += tvP4A;
+
+                  let cAtual = tempMrrLegado + 
+                               (tbP1M * tP1M) + (tvP1A * tP1A) +
+                               (tbP2M * tP2M) + (tvP2A * tP2A) +
+                               (tbP3M * tP3M) + (tvP3A * tP3A) +
+                               (tbP4M * tP4M) + (tvP4A * tP4A);
+
+                  tempSaldo += (cAtual - custos);
+
+                  if (tempSaldo >= META_CAIXA) {
+                      atingiu = true;
+                      break;
+                  }
+
+                  tvP1M *= (1 + growth); tvP1A *= (1 + growth);
+                  tvP2M *= (1 + growth); tvP2A *= (1 + growth);
+                  tvP3M *= (1 + growth); tvP3A *= (1 + growth);
+                  tvP4M *= (1 + growth); tvP4A *= (1 + growth);
+              }
+
+              if (atingiu) {
+                  let text = mesesMeta === 1 ? "1 Mês" : mesesMeta + " Meses";
+                  document.getElementById('sim-tempo-meta').innerText = text;
+                  document.getElementById('sim-tempo-meta').style.fontSize = "2rem";
+              } else {
+                  document.getElementById('sim-tempo-meta').innerText = "Improvável (+10 Anos)";
+                  document.getElementById('sim-tempo-meta').style.fontSize = "1.5rem";
+              }
+          }
+
+          const ctx = document.getElementById('simChart').getContext('2d');
+          if (simChartInstance) simChartInstance.destroy();
+          simChartInstance = new Chart(ctx, {
+              type: 'line',
+              data: {
+                  labels: labels,
+                  datasets: [
+                      { label: 'Lucro Total Acumulado (Rumo aos 200k)', data: lucroAcumuladoData, borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)', borderWidth: 4, fill: true, tension: 0.3 }
+                  ]
+              },
+              options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: false } } }
+          });
+      }
+
+      document.addEventListener("DOMContentLoaded", carregarDadosDoBanco);
+    </script>
+  </body>
+</html>

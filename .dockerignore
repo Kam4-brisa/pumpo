@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+_legado/
+.git
+.env
+*.db-journal
+uploads/
+ferramentas/midia/.work/
+.secret_key
+backups/

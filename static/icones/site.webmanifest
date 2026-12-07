@@ -1,0 +1,14 @@
+{
+  "name": "Pumpo",
+  "short_name": "Pumpo",
+  "description": "Dieta e treino no celular do seu aluno.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#141619",
+  "icons": [
+    { "src": "/static/icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/static/icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

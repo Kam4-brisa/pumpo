@@ -1,0 +1,59 @@
+{#- Metadados das páginas públicas (Google, IAs e prévia de link no WhatsApp/redes).
+    Antes do include, defina: seo_titulo, seo_desc e, opcionalmente, seo_faq (true na landing). -#}
+{%- set base = request.url_root.rstrip('/') -%}
+{%- set url = base ~ caminho_no_idioma(request.path, idioma_pagina) -%}
+  <meta name="description" content="{{ seo_desc }}" />
+  <link rel="canonical" href="{{ url }}" />
+{%- if pagina_traduzivel(request.path) %}
+{%- for l in idiomas_site %}
+  <link rel="alternate" hreflang="{{ l }}" href="{{ base ~ caminho_no_idioma(request.path, l) }}" />
+{%- endfor %}
+  <link rel="alternate" hreflang="x-default" href="{{ base ~ request.path }}" />
+{%- endif %}
+  <link rel="icon" href="{{ url_for('static', filename='icones/favicon.svg') }}" type="image/svg+xml" />
+  <link rel="icon" href="{{ url_for('static', filename='icones/favicon-48.png') }}" sizes="48x48" type="image/png" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icones/apple-touch-icon.png') }}" />
+  <link rel="manifest" href="{{ url_for('static', filename='icones/site.webmanifest') }}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Pumpo" />
+  <meta property="og:title" content="{{ seo_titulo }}" />
+  <meta property="og:description" content="{{ seo_desc }}" />
+  <meta property="og:url" content="{{ url }}" />
+  <meta property="og:image" content="{{ base }}{{ url_for('static', filename='icones/og.jpg') }}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Pumpo: dieta e treino no celular do seu aluno" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ seo_titulo }}" />
+  <meta name="twitter:description" content="{{ seo_desc }}" />
+  <meta name="twitter:image" content="{{ base }}{{ url_for('static', filename='icones/og.jpg') }}" />
+{%- if seo_faq %}
+  <script type="application/ld+json">
+  {{ {
+    "@context": "https://schema.org",
+    "@graph": [
+      {"@type": "Organization", "name": "Pumpo", "url": base ~ "/", "logo": base ~ url_for('static', filename='icones/icone-512.png')},
+      {"@type": "WebSite", "name": "Pumpo", "url": base ~ "/", "inLanguage": "pt-BR"},
+      {"@type": "SoftwareApplication", "name": "Pumpo", "applicationCategory": "HealthApplication", "operatingSystem": "Web, Android, iOS",
+       "description": seo_desc, "url": base ~ "/", "image": base ~ url_for('static', filename='icones/og.jpg'),
+       "offers": [
+         {"@type": "Offer", "name": "Grátis", "price": "0", "priceCurrency": "BRL", "description": "Até 5 alunos, para sempre"},
+         {"@type": "Offer", "name": "Essencial", "price": "59", "priceCurrency": "BRL", "description": "10 alunos, por mês"},
+         {"@type": "Offer", "name": "Iniciante", "price": "100", "priceCurrency": "BRL", "description": "20 alunos, por mês"},
+         {"@type": "Offer", "name": "Consolidado", "price": "200", "priceCurrency": "BRL", "description": "40 alunos, por mês"},
+         {"@type": "Offer", "name": "Premium", "price": "400", "priceCurrency": "BRL", "description": "80 alunos, por mês"}
+       ]},
+      {"@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": "Preciso de cartão de crédito para começar?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Você cria a conta só com nome, e-mail e WhatsApp e já pode cadastrar seus 5 primeiros alunos."}},
+        {"@type": "Question", "name": "Os dados dos meus alunos ficam seguros?", "acceptedAnswer": {"@type": "Answer", "text": "Só você e a sua equipe veem os dados dos seus alunos. Cada aluno entra no app com um código próprio, que você troca quando quiser, e o acesso antigo para de funcionar na hora."}},
+        {"@type": "Question", "name": "O plano grátis tem prazo?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Você usa com até 5 alunos pelo tempo que quiser. Só paga se quiser mais alunos ou IA sem limite."}},
+        {"@type": "Question", "name": "Como funciona o limite da IA no plano grátis?", "acceptedAnswer": {"@type": "Answer", "text": "No plano grátis, cada aluno pode analisar 3 refeições por foto e fazer 10 perguntas ao Nutri Virtual por dia. O contador volta a zero todo dia."}},
+        {"@type": "Question", "name": "Meu aluno precisa instalar alguma coisa?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O aluno recebe um link com o código de acesso, toca e o app abre no celular, em iPhone ou Android. Depois disso ele fica conectado."}},
+        {"@type": "Question", "name": "E quando eu passar de 5 alunos?", "acceptedAnswer": {"@type": "Answer", "text": "Você escolhe um plano pago e continua de onde parou. Nenhum aluno, dieta ou treino é perdido."}},
+        {"@type": "Question", "name": "Serve para nutricionista também?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O Pumpo tem ferramentas de dieta e de treino, e uma equipe pode reunir nutri e personal na mesma conta, cada um cuidando da sua parte."}}
+      ]}
+    ]
+  } | tojson }}
+  </script>
+{%- endif %}

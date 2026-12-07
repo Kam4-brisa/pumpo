@@ -1,0 +1,2593 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#141619" />
+  <title>Pumpo | Painel do Personal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── DESIGN TOKENS ── */
+    :root {
+      --primary: #4d7c0f; --primary-dark: #4d7c0f; --primary-soft: rgba(101, 163, 13,0.1);
+      --success: #22c55e; --success-soft: rgba(34,197,94,0.1);
+      --danger: #ef4444;  --danger-soft: rgba(239,68,68,0.1);
+      --warning: #f59e0b; --warning-soft: rgba(245,158,11,0.1);
+      --purple: #8b5cf6;  --purple-soft: rgba(139,92,246,0.1);
+      --pink: #ec4899;    --pink-soft: rgba(236,72,153,0.1);
+      --dark: #0f172a; --dark2: #1e293b;
+      --bg: #f1f5f9; --text: #1e293b; --muted: #64748b;
+      --border: var(--app-line); --border2: #f1f5f9;
+      --card-bg: #ffffff;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px -4px rgba(0,0,0,0.06);
+      --shadow-lg: 0 8px 32px -8px rgba(0,0,0,0.14);
+      --radius: 16px; --radius-sm: 10px; --radius-xs: 8px;
+      --transition: 0.18s cubic-bezier(0.4,0,0.2,1);
+      --sidebar-w: 252px;
+      --bottom-nav-h: 64px;
+    }
+
+    /* ── RESET & BASE ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); display: flex; color: var(--app-ink); min-height: 100vh; font-family: "Onest", sans-serif; line-height: 1.5; overflow-x: hidden; }
+    h1, h2, h3, h4 { font-family: "Onest", sans-serif; }
+    a { text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    input, select, textarea { font-family: inherit; }
+
+    /* ── SIDEBAR (desktop) ── */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--dark); height: 100vh;
+      color: white; position: fixed; left: 0; top: 0; z-index: 200;
+      display: flex; flex-direction: column; overflow-y: auto;
+      scrollbar-width: none; border-right: 1px solid rgba(255,255,255,0.04);
+      padding: 20px 12px 24px;
+    }
+    .sidebar::-webkit-scrollbar { display: none; }
+    .sidebar-logo {
+      font-size: 1.4rem; font-weight: 800; color: var(--primary);
+      letter-spacing: -0.5px; padding: 4px 8px 20px; display: flex;
+      align-items: center; gap: 8px;
+    }
+    .sidebar-logo .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.5; transform:scale(1.3)} }
+
+    .nav-group-label {
+      font-size: 0.62rem; font-weight: 800; color: var(--app-ink-2);
+      text-transform: uppercase; letter-spacing: 1.5px;
+      padding: 12px 8px 4px; display: block;
+    }
+    .nav-divider { border: none; border-top: 1px solid #1e293b; margin: 6px 0; }
+    .nav-btn {
+      width: 100%; padding: 10px 10px; border: none; background: none; color: var(--app-muted);
+      text-align: left; border-radius: var(--radius-xs); margin-bottom: 2px;
+      font-weight: 700; font-size: 0.855rem; display: flex; align-items: center; gap: 10px;
+      transition: var(--transition); text-decoration: none; position: relative;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.06); color: #cbd5e1; }
+    .nav-btn.active { background: rgba(101, 163, 13,0.16); color: var(--primary); }
+    .nav-btn .ni { width: 16px; text-align: center; flex-shrink: 0; font-size: 0.9rem; }
+    .nav-badge {
+      margin-left: auto; background: var(--danger); color: white;
+      font-size: 0.62rem; font-weight: 800; padding: 2px 6px;
+      border-radius: 20px; line-height: 1.5;
+    }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar-w); padding: 32px 32px; width: calc(100% - var(--sidebar-w)); min-height: 100vh; }
+
+    /* ── SECTION ── */
+    .section { display: none; animation: secIn 0.28s ease; }
+    .section.active { display: block; }
+    @keyframes secIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+    .page-header-text h1 { font-size: 1.5rem; font-weight: 800; color: var(--app-ink); letter-spacing: -0.5px; margin-bottom: 3px; }
+    .page-header-text p { color: var(--muted); font-size: 0.875rem; }
+
+    /* ── CARDS ── */
+    .card { background: var(--card-bg); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 18px; }
+    .card-sm { padding: 16px; }
+    .card-title { font-size: 0.92rem; font-weight: 800; color: var(--app-ink); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .card-title i { font-size: 0.85rem; }
+    .card-accent-top { border-top: 3px solid var(--primary); }
+    .card-accent-green { border-top: 3px solid var(--success); }
+
+    /* ── KPI GRID ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+    .kpi-card {
+      background: var(--card-bg); padding: 18px 18px 14px; border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      position: relative; overflow: hidden; transition: var(--transition);
+    }
+    .kpi-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+    .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+    .kpi-blue::before   { background: var(--primary); }
+    .kpi-green::before  { background: var(--success); }
+    .kpi-orange::before { background: var(--warning); }
+    .kpi-purple::before { background: var(--purple); }
+    .kpi-card h4 { font-size: 0.68rem; color: var(--app-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 800; margin-bottom: 8px; }
+    .kpi-card h2 { font-size: 1.75rem; font-weight: 800; color: var(--app-ink); letter-spacing: -0.5px; line-height: 1; }
+    .kpi-card .kpi-sub { font-size: 0.72rem; color: var(--muted); margin-top: 5px; font-weight: 600; }
+    .kpi-icon-bg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 2rem; opacity: 0.07; }
+
+    /* ── FORMS ── */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 13px; margin-bottom: 16px; }
+    .form-grid-2 { grid-template-columns: 1fr 1fr; }
+    .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .input-group label { font-size: 0.76rem; font-weight: 800; color: var(--muted); letter-spacing: 0.1px; }
+    .input-group label.req::after { content: ' *'; color: var(--danger); }
+    input, select, textarea {
+      padding: 10px 12px; border: 1.5px solid var(--app-line); border-radius: var(--radius-xs);
+      font-size: 0.875rem; outline: none; transition: border-color var(--transition), box-shadow var(--transition);
+      background: var(--app-surface-2); color: var(--app-ink); width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary); background: var(--app-surface);
+      box-shadow: 0 0 0 3px rgba(101, 163, 13,0.1);
+    }
+    input::placeholder, textarea::placeholder { color: #c0ccd8; }
+    select { cursor: pointer; }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* CHECKBOX GROUPS */
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .checkbox-pill {
+      display: flex; align-items: center; gap: 6px; padding: 7px 13px;
+      border: 1.5px solid var(--border); border-radius: 20px;
+      font-size: 0.8rem; font-weight: 700; color: var(--muted);
+      cursor: pointer; transition: var(--transition); user-select: none; background: var(--app-surface);
+    }
+    .checkbox-pill input[type="checkbox"] { display: none; }
+    .checkbox-pill:has(input:checked), .checkbox-pill.checked {
+      background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark);
+    }
+    .checkbox-pill .pill-check { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; transition: var(--transition); }
+    .checkbox-pill:has(input:checked) .pill-check, .checkbox-pill.checked .pill-check { background: var(--primary); border-color: var(--primary); color: white; }
+
+    /* STAR RATING */
+    .star-rating { display: flex; gap: 6px; margin-top: 4px; }
+    .star { font-size: 1.4rem; cursor: pointer; color: #e2e8f0; transition: color var(--transition); line-height: 1; }
+    .star.on { color: var(--warning); }
+
+    /* SCALE SLIDER */
+    .scale-wrap { display: flex; gap: 6px; margin-top: 4px; }
+    .scale-btn { flex: 1; padding: 8px 4px; border: 1.5px solid var(--border); border-radius: 8px; text-align: center; font-size: 0.8rem; font-weight: 800; color: var(--muted); cursor: pointer; transition: var(--transition); background: var(--app-surface); }
+    .scale-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      padding: 10px 18px; border-radius: var(--radius-xs); border: none;
+      font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+      gap: 7px; transition: var(--transition); font-family: inherit; font-size: 0.875rem;
+      letter-spacing: -0.1px; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+    .btn-full { width: 100%; }
+    .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 14px -4px rgba(101, 163, 13,0.4); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: white; box-shadow: 0 4px 14px -4px rgba(34,197,94,0.35); }
+    .btn-success:hover { filter: brightness(1.06); }
+    .btn-ghost { background: var(--app-surface-2); color: var(--app-ink-2); }
+    .btn-ghost:hover { background: var(--app-line); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--muted); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-sm { padding: 7px 13px; font-size: 0.8rem; }
+    .btn-xs { padding: 5px 10px; font-size: 0.75rem; }
+    .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: var(--radius-xs); }
+
+    /* ── SEARCH ── */
+    .search-row { display: flex; gap: 10px; margin-bottom: 18px; align-items: center; }
+    .search-wrap { flex: 1; position: relative; }
+    .search-wrap i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--app-muted); font-size: 0.875rem; }
+    .search-input { width: 100%; padding: 11px 13px 11px 38px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); font-size: 0.875rem; background: var(--app-surface); transition: var(--transition); color: var(--app-ink); outline: none; }
+    .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(101, 163, 13,0.1); }
+    .sort-select { padding: 11px 13px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); font-size: 0.84rem; font-weight: 700; color: var(--muted); background: var(--app-surface); outline: none; cursor: pointer; }
+
+    /* ── ALERT ── */
+    .alert {
+      display: flex; align-items: flex-start; gap: 10px; padding: 13px 16px;
+      border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.875rem; font-weight: 700;
+    }
+    .alert-danger { background: linear-gradient(135deg, var(--tint-red), var(--tint-red)); border: 1px solid var(--tint-red-line); color: var(--tint-red-ink); }
+    .alert i { margin-top: 1px; flex-shrink: 0; }
+
+    /* ── BADGES ── */
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.2px; }
+    .badge-blue    { background: var(--primary-soft); color: var(--primary-dark); }
+    .badge-green   { background: var(--success-soft); color: var(--tint-green-ink); }
+    .badge-yellow  { background: var(--warning-soft); color: var(--tint-yellow-ink); }
+    .badge-red     { background: var(--danger-soft); color: var(--tint-red-ink); }
+    .badge-dark    { background: rgba(15,23,42,0.1); color: var(--app-ink); }
+    .badge-solid-green { background: var(--success); color: white; }
+    .badge-solid-yellow { background: var(--warning); color: white; }
+    .badge-solid-dark { background: var(--dark2); color: var(--app-muted); }
+    .badge-solid-red { background: var(--danger); color: white; }
+    .badge-new { background: var(--success); color: white; }
+
+    /* ── STUDENT CARDS ── */
+    .students-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .student-card {
+      background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius);
+      display: flex; flex-direction: column; gap: 0; box-shadow: var(--shadow);
+      transition: var(--transition); overflow: hidden;
+    }
+    .student-card:hover { box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--app-accent) 40%, var(--app-line)); transform: translateY(-2px); }
+    .atencao { margin-bottom: 18px; }
+    .atencao-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .atencao-head h2 { font-size: 1.05rem; margin: 0; color: var(--app-ink); display: flex; gap: 8px; align-items: center; }
+    .atencao-head label { font-size: .85rem; color: var(--app-muted); }
+    .atencao-head select { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink); }
+    .atencao-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .at-card { background: var(--app-surface); border: 1px solid var(--app-line); border-left: 4px solid var(--app-muted); border-radius: 12px; padding: 12px 14px; }
+    .at-card.dor { border-left-color: var(--app-danger); } .at-card.carga { border-left-color: var(--app-accent); }
+    .at-card.parado { border-left-color: var(--app-warning); } .at-card.ficha { border-left-color: #8b5cf6; }
+    .at-t { font-weight: 800; font-size: .9rem; color: var(--app-ink); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+    .at-card.dor .at-t i { color: var(--app-danger); } .at-card.carga .at-t i { color: var(--app-accent-strong); } .at-card.parado .at-t i { color: var(--app-warning); }
+    .at-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .at-card li { display: grid; font-size: .86rem; }
+    .at-card li a { color: var(--app-ink); font-weight: 700; text-decoration: none; }
+    .at-card li a:hover { text-decoration: underline; }
+    .at-card li small { color: var(--app-muted); font-size: .78rem; }
+    .at-card details summary { font-size: .8rem; color: var(--app-accent-strong); cursor: pointer; margin-top: 6px; }
+    .log-fb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; align-items: center; font-size: .78rem; }
+    .pse-chip { padding: 2px 8px; border-radius: 99px; color: #fff; background: hsl(calc(110 - var(--n) * 12) 60% 40%); font-weight: 700; }
+    .dor-chip { padding: 2px 8px; border-radius: 99px; background: var(--app-danger-soft); color: var(--app-danger); font-weight: 700; }
+    .log-fb em { color: var(--app-muted); }
+    .sc-resp { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; font: inherit; font-size: .78rem; font-weight: 700; color: var(--app-ink-2); background: var(--app-surface-2); border: 1px solid var(--app-line); border-radius: 99px; padding: 4px 10px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .atencao-filtro .sl-btn { width: auto; min-width: 170px; padding: 8px 12px; font-size: .85rem; font-weight: 700; }
+    .lim-barra { height: 10px; border-radius: 99px; background: var(--app-surface-2); overflow: hidden; }
+    .lim-barra span { display: block; height: 100%; width: 100%; background: var(--app-warning); }
+    .lim-planos { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; }
+    .lim-planos > i { color: var(--app-muted); }
+    .lim-plano { flex: 1; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--app-line); background: var(--app-surface-2); }
+    .lim-plano.prox { border-color: var(--app-accent-strong); background: var(--app-accent-soft); }
+    .lim-plano small { display: block; font-size: .78rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .lim-plano b { font-size: 1.25rem; color: var(--app-ink); }
+    .lim-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: .92rem; color: var(--app-ink-2); }
+    .lim-lista li { display: flex; gap: 10px; align-items: center; }
+    .lim-lista i { color: var(--app-accent-strong); }
+    .lim-preco { margin: 16px 0 6px; font-size: .95rem; color: var(--app-ink); }
+    .lim-preco s { color: var(--app-muted); }
+    .lim-nota { margin: 0; font-size: .8rem; color: var(--app-muted); display: flex; gap: 8px; align-items: center; }
+    .ac-codigo { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px; border-radius: 16px; background: var(--app-surface-2); border: 1px dashed var(--app-line); }
+    .ac-codigo b { font-size: 2rem; font-weight: 800; letter-spacing: .14em; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+    .ac-copiar { border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink-2); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; font-size: 1rem; }
+    .ac-copiar:hover { color: var(--app-ink); border-color: var(--app-muted); }
+    .ac-info { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: .84rem; color: var(--app-muted); margin: 12px 0 4px; }
+    .ac-passos { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: .88rem; color: var(--app-ink-2); }
+    .ac-passos li { display: flex; gap: 10px; align-items: flex-start; }
+    .ac-passos span { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; background: var(--app-accent-soft); color: var(--app-accent-strong); }
+    .ac-novo { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--app-line); display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .82rem; color: var(--app-muted); }
+    .ac-novo .btn.confirmar { background: var(--app-danger-soft); color: var(--app-danger); border-color: transparent; }
+    .passos { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 18px; padding: 20px 22px; margin-bottom: 22px; }
+    .passos-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .passos-head h2 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 200px; }
+    .passos-head small { display: block; font-size: .82rem; color: var(--app-muted); font-weight: 500; margin-top: 2px; }
+    .passos-bar { flex: 0 1 220px; height: 8px; border-radius: 99px; background: var(--app-surface-2); overflow: hidden; }
+    .passos-bar span { display: block; height: 100%; width: var(--p); background: var(--app-accent-strong); border-radius: 99px; transition: width .6s cubic-bezier(.16,1,.3,1); }
+    .passos-fechar { border: 0; background: none; color: var(--app-muted); cursor: pointer; font: inherit; font-size: .82rem; font-weight: 700; padding: 6px 8px; border-radius: 8px; }
+    .passos-fechar:hover { color: var(--app-ink); background: var(--app-surface-2); }
+    .passos-lista { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+    .passo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; }
+    .passo.atual { background: var(--app-surface-2); border-color: var(--app-line); }
+    .passo-marca { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; border: 2px solid var(--app-line); color: var(--app-muted); }
+    .passo.feito .passo-marca { background: var(--app-accent-strong); border-color: var(--app-accent-strong); color: #0b1324; }
+    .passo-txt { flex: 1; min-width: 0; }
+    .passo-txt b { display: block; font-size: .92rem; color: var(--app-ink); }
+    .passo.feito .passo-txt b { color: var(--app-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+    .passo-txt span { font-size: .8rem; color: var(--app-muted); }
+    .passo-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .passo-acoes .btn { padding: 8px 14px; font-size: .84rem; }
+    .passo.atual .passo-acoes .btn-ghost { background: var(--app-surface); border: 1px solid var(--app-line); }
+    .passo-marca svg { width: 14px; height: 14px; }
+    .passo-txt .passo-opcional { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--app-surface-2); color: var(--app-muted); font-size: .7rem; font-weight: 700; vertical-align: middle; }
+    @media (max-width: 600px) {
+      .passo { flex-wrap: wrap; }
+      .passo-acoes { width: 100%; padding-left: 38px; }
+    }
+    .passos.fim { text-align: center; padding: 26px; }
+    .passos.fim i { font-size: 2rem; color: var(--app-accent-strong); }
+    .sc-resp.vazio { color: var(--app-warning); border-style: dashed; }
+    /* Resumo do acompanhamento no card: situação do treino e curva de peso */
+    .sc-pulse { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--app-surface-2); border: 1px solid var(--app-line); }
+    .sc-status { display: flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 700; color: var(--app-ink); min-width: 0; }
+    .sc-status i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+    .sc-semana { grid-column: 1; font-size: .76rem; color: var(--app-muted); padding-left: 16px; }
+    .sc-semana b { color: var(--app-ink-2); }
+    .sc-peso { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .sc-peso svg { width: 76px; height: 26px; overflow: visible; }
+    .sc-peso small { font-size: .74rem; font-weight: 800; color: var(--app-muted); font-variant-numeric: tabular-nums; }
+    .sc-peso small.bom { color: var(--app-success); }
+    .sc-peso small.ruim { color: var(--app-warning); }
+    .eq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .eq-card { border: 1px solid var(--app-line); border-radius: 14px; padding: 14px 16px; background: var(--app-surface); }
+    .eq-card.off { opacity: .55; }
+    .eq-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+    .eq-top span { font-size: .78rem; color: var(--app-muted); }
+    .eq-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .eq-nums b { display: block; font-size: 1.3rem; font-weight: 800; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+    .eq-nums small { font-size: .72rem; color: var(--app-muted); line-height: 1.2; display: block; }
+    .eq-nums .alerta b { color: var(--app-warning); }
+    .eq-check { display: flex; gap: 8px; align-items: center; margin: 4px 0 16px; font-size: .88rem; color: var(--app-ink-2); flex-wrap: wrap; }
+    .eq-check small { color: var(--app-muted); }
+    .resp-lista { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
+    .resp-item { display: flex; gap: 12px; align-items: center; border: 1px solid var(--app-line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+    .resp-item:has(input:checked) { border-color: var(--app-accent); background: var(--app-accent-soft); }
+    .resp-item input { width: 18px; height: 18px; accent-color: var(--app-accent); }
+    .resp-item span { display: grid; }
+    .resp-item small { color: var(--app-muted); font-size: .78rem; }
+    .student-card-body { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 13px; flex: 1; }
+    .student-header { display: flex; align-items: center; gap: 12px; }
+    .student-avatar {
+      width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--primary-soft), #d9f99d);
+      color: var(--primary-dark); display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; font-weight: 800; text-transform: uppercase;
+    }
+    .student-name { font-size: 0.98rem; font-weight: 800; color: var(--app-ink); margin: 0; line-height: 1.2; }
+    .student-meta { font-size: 0.76rem; color: var(--app-muted); margin: 3px 0 0; font-weight: 600; }
+
+    .student-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .student-pill { display: flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: var(--app-surface-2); border: 1px solid var(--border); color: var(--muted); }
+
+    .student-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .btn-action {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 8px; border-radius: var(--radius-xs); font-size: 0.78rem; font-weight: 800;
+      cursor: pointer; transition: var(--transition); border: 1.5px solid; text-decoration: none;
+      font-family: inherit; text-align: center;
+    }
+    .btn-action:hover { filter: brightness(0.95); transform: translateY(-1px); }
+    .ba-blue    { background: var(--tint-blue); color: #4d7c0f; border-color: var(--tint-blue-line); }
+    .ba-blue:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .ba-green   { background: var(--tint-green); color: #16a34a; border-color: var(--tint-green-line); }
+    .ba-green:hover { background: var(--success); color: white; border-color: var(--success); }
+    .ba-yellow  { background: var(--tint-yellow); color: #d97706; border-color: var(--tint-yellow-line); }
+    .ba-yellow:hover { background: var(--warning); color: white; border-color: var(--warning); }
+    .ba-pink    { background: var(--tint-pink); color: #db2777; border-color: var(--tint-pink-line); }
+    .ba-pink:hover { background: var(--pink); color: white; border-color: var(--pink); }
+    .ba-purple  { background: var(--tint-purple); color: #7c3aed; border-color: var(--tint-purple-line); }
+    .ba-purple:hover { background: var(--purple); color: white; border-color: var(--purple); }
+    .ba-span2 { grid-column: span 2; }
+
+    .student-footer { padding: 11px 18px; background: var(--app-surface-2); border-top: 1px solid var(--border2); display: flex; justify-content: space-between; align-items: center; }
+    .action-icon { color: #cbd5e1; cursor: pointer; transition: var(--transition); background: none; border: none; font-size: 0.82rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 7px; font-family: inherit; }
+    .action-icon:hover { color: var(--primary); background: var(--primary-soft); }
+    .action-icon.danger:hover { color: var(--danger); background: var(--danger-soft); }
+
+    /* ── TABS INNER ── */
+    .tabs-inner { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 16px; scrollbar-width: none; }
+    .tabs-inner::-webkit-scrollbar { display: none; }
+    .tab-pill { flex: 0 0 auto; background: var(--app-surface); border: 1.5px solid var(--border); padding: 8px 15px; font-size: 0.82rem; font-weight: 800; color: var(--muted); border-radius: 20px; transition: var(--transition); cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; white-space: nowrap; }
+    .tab-pill.active { background: var(--dark); color: white; border-color: var(--dark); }
+
+    /* ── LOG LIST ── */
+    /* Atividade dos alunos */
+    .at-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 480px) { .at-kpi { padding: 12px; } .at-kpi strong { font-size: 1.3rem; } }
+    .at-kpi { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--app-shadow); }
+    .at-kpi span { display: block; font-size: .74rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .at-kpi strong { font-size: 1.55rem; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+    .at-kpi small { display: block; font-size: .78rem; color: var(--app-muted); font-weight: 600; }
+    .at-kpi small.up { color: var(--app-success); } .at-kpi small.down { color: var(--app-danger); }
+    .at-kpi.alerta strong { color: var(--app-danger); }
+    .at-freq-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+    .at-filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+    .at-chip { font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink-2); cursor: pointer; }
+    .at-chip:hover { border-color: var(--app-muted); }
+    .at-chip.on { background: var(--app-accent-soft); border-color: var(--app-accent); color: var(--app-accent-strong); }
+    .at-chip b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+    .at-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .76rem; color: var(--app-muted); margin-bottom: 10px; }
+    .at-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+    .at-lista { display: grid; }
+    .at-row { display: grid; grid-template-columns: minmax(150px, 1.2fr) auto minmax(150px, 1fr) auto; gap: 16px; align-items: center; padding: 12px 4px; border-top: 1px solid var(--app-line); }
+    .at-row:first-child { border-top: 0; }
+    .at-nome { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .at-av { width: 34px; height: 34px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 800; background: var(--app-accent-soft); color: var(--app-accent-strong); }
+    .at-nome strong { display: block; font-size: .92rem; color: var(--app-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .at-nome small { display: block; font-size: .76rem; color: var(--app-muted); }
+    .at-dias { display: grid; grid-template-columns: repeat(14, 14px); gap: 3px; }
+    .at-q { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--app-surface-2); border: 1px solid var(--app-line); box-sizing: border-box; }
+    .at-q.treino { background: var(--app-accent); border-color: transparent; }
+    .at-q.corrida { background: #0284c7; border-color: transparent; }
+    .at-q.exercicio { background: #7c3aed; border-color: transparent; }
+    .at-q.treino_corrida { background: linear-gradient(135deg, var(--app-accent) 50%, #0284c7 50%); border-color: transparent; }
+    .at-q.descanso { background: color-mix(in srgb, var(--app-muted) 35%, var(--app-surface)); border-color: transparent; }
+    .at-q.dor { box-shadow: 0 0 0 2px var(--app-danger); }
+    .at-q.hoje { outline: 2px solid var(--app-ink-2); outline-offset: 1px; }
+    .at-freq-info { font-size: .82rem; color: var(--app-ink-2); display: grid; gap: 4px; }
+    .at-barra { height: 7px; border-radius: 99px; background: var(--app-surface-2); border: 1px solid var(--app-line); overflow: hidden; }
+    .at-barra i { display: block; height: 100%; border-radius: 99px; background: var(--app-accent); }
+    .at-barra i.baixo { background: var(--app-warning); }
+    .at-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .at-tag { font-size: .74rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--app-surface-2); color: var(--app-ink-2); white-space: nowrap; }
+    .at-tag.dor { background: var(--app-danger-soft); color: var(--app-danger); }
+    .at-tag.parado { background: var(--app-warning-soft); color: var(--app-warning); }
+    .at-tag.ok { background: var(--app-success-soft); color: var(--app-success); }
+    .at-acoes { display: flex; gap: 6px; }
+    .at-acoes a, .at-acoes button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink-2); cursor: pointer; font: inherit; }
+    .at-acoes a:hover, .at-acoes button:hover { border-color: var(--app-accent); color: var(--app-accent-strong); }
+    .at-mais { width: 100%; margin-top: 12px; justify-content: center; }
+    .log-dia { font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--app-muted); margin: 14px 0 2px; }
+    .log-dia:first-child { margin-top: 0; }
+    .log-avatar.relogio { background: color-mix(in srgb, #7c3aed 15%, var(--app-surface)); color: #7c3aed; }
+    .log-avatar.corrida { background: color-mix(in srgb, #0284c7 15%, var(--app-surface)); color: #0284c7; }
+    @media (max-width: 900px) {
+      .at-row { grid-template-columns: 1fr auto; }
+      .at-dias { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(14, 1fr); }
+      .at-q { width: auto; aspect-ratio: 1; height: auto; }
+      .at-freq-info { grid-column: 1 / -1; }
+      .at-acoes { grid-row: 1; grid-column: 2; }
+    }
+    .msg-dica { margin: 8px 0 0; font-size: .8rem; color: var(--app-muted); }
+    .ana-pedir { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--app-accent-soft); margin-bottom: 16px; }
+    .ana-pedir > i { font-size: 1.3rem; color: var(--app-accent-strong); }
+    .ana-pedir > div { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+    .ana-pedir strong { color: var(--app-ink); font-size: .92rem; } .ana-pedir small { color: var(--app-ink-2); font-size: .8rem; }
+    .ana-parq-box .ana-block-title small { font-weight: 600; color: var(--app-muted); font-size: .78rem; margin-left: 6px; }
+    .ana-parq-lista { margin: 0; padding: 0 0 0 18px; display: grid; gap: 6px; font-size: .86rem; color: var(--app-ink-2); }
+    .ana-parq-lista li { padding: 4px 0; }
+    .ana-parq-lista li span { margin-right: 8px; }
+    .ana-parq-lista li b { color: var(--app-success); }
+    .ana-parq-lista li.sim b { color: var(--app-danger); }
+    .ana-parq-lista li.sim { color: var(--app-ink); font-weight: 600; }
+    .ana-parq-box .eq-check { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-weight: 700; color: var(--app-ink); }
+    .at-msg { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: 6px; border-radius: 8px; border: 1px solid var(--app-line); background: var(--app-surface); color: #16a34a; cursor: pointer; font-size: .85rem; vertical-align: middle; }
+    .at-msg:hover { border-color: #16a34a; background: color-mix(in srgb, #16a34a 10%, var(--app-surface)); }
+    .at-msg.leve { color: #0284c7; } .at-msg.leve:hover { border-color: #0284c7; background: color-mix(in srgb, #0284c7 10%, var(--app-surface)); }
+    .log-list { display: flex; flex-direction: column; gap: 10px; }
+    .log-item { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: var(--shadow); transition: var(--transition); }
+    .log-item:hover { border-color: color-mix(in srgb, var(--app-accent) 40%, var(--app-line)); }
+    .log-item-l { display: flex; align-items: center; gap: 13px; }
+    .log-avatar { width: 42px; height: 42px; border-radius: 12px; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-size: 1rem; color: var(--primary); flex-shrink: 0; }
+    .log-avatar.rest    { background: var(--app-surface-2); color: var(--app-muted); }
+    .log-avatar.partial { background: var(--warning-soft); color: var(--warning); }
+    .log-name { font-size: 0.92rem; font-weight: 800; color: var(--app-ink); display: block; }
+    .log-sub  { font-size: 0.78rem; color: var(--app-muted); }
+
+    /* ── CHECKIN CARDS ── */
+    .checkin-card { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .checkin-card.unread { border-color: var(--tint-green-line); background: linear-gradient(135deg, var(--tint-green) 0%, white 50%); }
+    .checkin-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .checkin-name { font-size: 0.98rem; font-weight: 800; }
+    .checkin-card.unread .checkin-name { color: #16a34a; }
+    .checkin-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cs { background: var(--app-surface-2); border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 10px 13px; flex: 1; min-width: 110px; }
+    .cs .cs-l { font-size: 0.66rem; color: var(--app-muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px; }
+    .cs .cs-v { font-size: 1.25rem; font-weight: 800; color: var(--primary); }
+    .cs.cs-full { flex: 99; min-width: 220px; }
+    .cs.cs-full .cs-v { font-size: 0.875rem; color: var(--app-ink-2); font-weight: 600; line-height: 1.5; white-space: pre-wrap; }
+
+    /* ── DIÁRIO ── */
+    .diario-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .diario-card { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+    .diario-img { width: 100%; height: 200px; object-fit: cover; display: block; }
+    .diario-body { padding: 14px; }
+    .diario-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .diario-aluno { font-size: 0.92rem; font-weight: 800; color: var(--app-ink); }
+    .diario-ia { background: linear-gradient(135deg,var(--tint-green),var(--tint-green)); padding: 12px; border-radius: var(--radius-xs); border: 1px solid var(--tint-green-line); font-size: 0.83rem; color: var(--tint-green-ink); line-height: 1.6; }
+    .diario-ia strong { display: flex; align-items: center; gap: 5px; font-size: 0.78rem; margin-bottom: 5px; }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { padding: 10px 14px; background: var(--app-surface-2); font-size: 0.67rem; color: var(--app-muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 800; text-align: left; border-bottom: 1px solid var(--border); }
+    tbody tr { transition: background var(--transition); }
+    tbody tr:hover { background: var(--app-surface-2); }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border2); font-size: 0.86rem; font-weight: 600; color: var(--app-ink-2); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ── MODAL ── */
+    .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(11,17,32,0.6); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; animation: fadeIn 0.2s ease; }
+    .modal-card { background: var(--app-surface); border-radius: 22px; width: 100%; max-width: 520px; padding: 0; box-shadow: 0 24px 60px -8px rgba(0,0,0,0.35); position: relative; max-height: 94vh; max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .modal-card.lg { max-width: 760px; }
+    .modal-card.xl { max-width: 920px; }
+    .modal-head { padding: 22px 24px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 1.05rem; font-weight: 800; color: var(--app-ink); }
+    .modal-subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .modal-body { padding: 22px 24px; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: #e2e8f0 transparent; }
+    .modal-body::-webkit-scrollbar { width: 4px; }
+    .modal-body::-webkit-scrollbar-track { background: transparent; }
+    .modal-body::-webkit-scrollbar-thumb { background: var(--app-line); border-radius: 4px; }
+    .modal-foot { padding: 16px 24px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; gap: 10px; }
+    .btn-close { width: 32px; height: 32px; border-radius: 9px; border: none; background: var(--app-surface-2); color: var(--app-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--transition); font-size: 0.9rem; }
+    .btn-close:hover { background: var(--danger-soft); color: var(--danger); }
+
+    /* ── ANAMNESE BLOCKS ── */
+    .ana-block { margin-bottom: 24px; }
+    .ana-block-title {
+      font-size: 0.78rem; font-weight: 800; color: var(--primary);
+      text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px;
+      padding-bottom: 8px; border-bottom: 2px solid var(--primary-soft);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .ana-mais { margin-top: 4px; }
+    .ana-mais summary { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--app-muted); cursor: pointer; padding: 6px 0; list-style: none; }
+    .ana-mais summary::-webkit-details-marker { display: none; }
+    .ana-mais summary::before { content: '+'; width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; background: var(--app-surface-2); color: var(--primary); font-weight: 800; }
+    .ana-mais[open] summary::before { content: '–'; }
+    .ana-mais[open] summary { margin-bottom: 10px; }
+    .ana-block-title .ana-num {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--primary);
+      color: white; display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; font-weight: 800; flex-shrink: 0;
+    }
+
+    /* CALCULATED FIELDS */
+    .calc-result {
+      background: linear-gradient(135deg, var(--tint-blue), var(--tint-blue));
+      border: 1px solid var(--tint-blue-line); border-radius: var(--radius-xs);
+      padding: 10px 14px; text-align: center;
+    }
+    .calc-result .cr-label { font-size: 0.68rem; font-weight: 800; color: var(--tint-blue-ink); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px; }
+    .calc-result .cr-value { font-size: 1.3rem; font-weight: 800; color: var(--primary); line-height: 1; }
+    .calc-result .cr-class { font-size: 0.72rem; font-weight: 700; color: var(--muted); margin-top: 2px; display: block; }
+
+    /* ── TOAST ── */
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 320px; }
+    .toast { background: var(--app-surface); border-radius: 12px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); display: flex; align-items: center; gap: 9px; border-left: 4px solid; animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards; font-weight: 700; font-size: 0.855rem; color: var(--app-ink); }
+    .toast.success { border-color: var(--success); }
+    .toast.error   { border-color: var(--danger); }
+    .toast.info    { border-color: var(--primary); }
+    .toast.leaving { animation: toastOut 0.22s ease-in forwards; }
+    @keyframes toastIn  { from { opacity:0; transform:translateY(-10px) scale(0.93); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @keyframes toastOut { from { opacity:1; } to { opacity:0; transform:translateY(-8px); } }
+
+    /* ── EMPTY STATE ── */
+    .empty { text-align: center; padding: 48px 24px; background: var(--card-bg); border-radius: var(--radius); border: 1.5px dashed var(--app-line); color: var(--app-muted); }
+    .empty i { font-size: 2.2rem; opacity: 0.28; margin-bottom: 12px; display: block; }
+    .empty p { font-size: 0.875rem; font-weight: 700; margin: 0; }
+
+    /* ── BOTTOM NAV (MOBILE ONLY) ── */
+    .bottom-nav { display: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 980px) {
+      body { flex-direction: column; padding-bottom: var(--bottom-nav-h); }
+      .sidebar { display: none; }
+      .main { margin-left: 0; width: 100%; padding: 16px 14px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .students-grid { grid-template-columns: 1fr; }
+      .diario-grid { grid-template-columns: 1fr; }
+      .form-grid-3 { grid-template-columns: 1fr 1fr; }
+      .form-grid-4 { grid-template-columns: 1fr 1fr; }
+      .page-header { flex-direction: column; align-items: flex-start; }
+      .modal-card.xl, .modal-card.lg { max-width: 100%; }
+
+      .bottom-nav {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        height: var(--bottom-nav-h); background: var(--dark);
+        border-top: 1px solid #1e293b; z-index: 500;
+        justify-content: space-around; align-items: center; padding: 0 4px;
+      }
+      .bn-item {
+        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 3px; padding: 6px 4px; cursor: pointer; position: relative;
+        border: none; background: none; color: var(--app-ink-2); transition: var(--transition);
+        font-family: inherit;
+      }
+      .bn-item.active { color: var(--primary); }
+      .bn-item i { font-size: 1.05rem; }
+      .bn-item span { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.2px; }
+      .bn-badge { position: absolute; top: 4px; right: calc(50% - 14px); background: var(--danger); color: white; font-size: 0.55rem; font-weight: 800; padding: 1px 5px; border-radius: 10px; }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .student-actions { grid-template-columns: 1fr; }
+      .ba-span2 { grid-column: span 1; }
+      .form-grid-3, .form-grid-4 { grid-template-columns: 1fr; }
+      .modal-body { padding: 16px; }
+      .modal-head { padding: 16px 16px 12px; }
+      .modal-foot { padding: 12px 16px; }
+      .checkin-stats { flex-direction: column; }
+    }
+
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fa-spin-custom { animation: spin 1s linear infinite; }
+    /* Resumo com IA */
+    .sc-menu .ia-item, .sc-menu .ia-item i { color: #7c3aed; }
+    @media (prefers-color-scheme: dark) { .sc-menu .ia-item, .sc-menu .ia-item i { color: #c4b5fd; } }
+    .ri-carregando { display: grid; gap: 10px; color: var(--app-muted); font-weight: 600; font-size: .9rem; }
+    .ri-carregando > i { color: #7c3aed; font-size: 1.3rem; animation: riPulse 1.2s ease-in-out infinite; }
+    .ri-skel { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--app-surface-2), var(--app-line), var(--app-surface-2)); background-size: 200% 100%; animation: riBrilho 1.2s linear infinite; }
+    .ri-skel.curto { width: 60%; }
+    @keyframes riBrilho { to { background-position: -200% 0; } }
+    @keyframes riPulse { 50% { opacity: .4; } }
+    @media (prefers-reduced-motion: reduce) { .ri-skel, .ri-carregando > i { animation: none; } }
+    .ri-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .ri-numeros div { background: var(--app-surface-2); border: 1px solid var(--app-line); border-radius: 12px; padding: 10px; text-align: center; }
+    .ri-numeros strong { display: block; font-size: 1rem; color: var(--app-ink); }
+    .ri-numeros span { font-size: .72rem; color: var(--app-muted); font-weight: 600; }
+    .ri-resumo { font-size: .95rem; line-height: 1.6; color: var(--app-ink-2); margin: 0 0 14px; }
+    .ri-bloco { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--app-line); }
+    .ri-bloco h4, .ri-msg h4 { margin: 0 0 6px; font-size: .88rem; }
+    .ri-bloco ul { margin: 0; padding-left: 18px; font-size: .9rem; line-height: 1.55; color: var(--app-ink-2); }
+    .ri-bloco.alerta { background: var(--tint-yellow); border-color: var(--tint-yellow-line); } .ri-bloco.alerta h4 { color: var(--tint-yellow-ink); }
+    .ri-bloco.ok { background: var(--tint-green); border-color: var(--tint-green-line); } .ri-bloco.ok h4 { color: var(--tint-green-ink); }
+    .ri-bloco.acao { background: var(--tint-blue); border-color: var(--tint-blue-line); } .ri-bloco.acao h4 { color: var(--tint-blue-ink); }
+    .ri-msg { border: 1px dashed var(--app-line); border-radius: 12px; padding: 12px 14px; margin-top: 4px; }
+    .ri-msg p { margin: 0 0 10px; font-size: .92rem; color: var(--app-ink-2); line-height: 1.5; }
+    .ri-nota { font-size: .75rem; color: var(--app-muted); margin: 14px 0 0; }
+    .ri-erro { color: var(--app-danger); font-weight: 600; padding: 12px 0; }
+    @media (max-width: 560px) { .ri-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body class="app">
+
+  <div id="toast-container"></div>
+
+  {% set ativo = 'alunos' %}{% include '_sidebar.html' %}
+
+  <main class="main">
+
+    <div id="section-alunos" class="section active">
+      <div class="page-header">
+        <div class="page-header-text">
+          <h1>Carteira de Alunos</h1>
+          <p>Prescreva, acompanhe e evolua os seus clientes.</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-alunos">
+        <div class="kpi-card kpi-blue">
+          <i class="kpi-icon-bg fa-solid fa-users"></i>
+          <h4>Alunos / Limite</h4>
+          <h2 id="kpi-total-alunos">— / —</h2>
+          <div class="kpi-sub" id="kpi-alunos-sub">Plano ativo</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <i class="kpi-icon-bg fa-solid fa-dumbbell"></i>
+          <h4>Treinos na semana</h4>
+          <h2 id="kpi-treinos">—</h2>
+          <div class="kpi-sub" id="kpi-treinos-sub">Últimos 7 dias</div>
+        </div>
+        <div class="kpi-card kpi-orange">
+          <i class="kpi-icon-bg fa-solid fa-inbox"></i>
+          <h4>Feedbacks Novos</h4>
+          <h2 id="kpi-feedbacks">—</h2>
+          <div class="kpi-sub">Por ler</div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <i class="kpi-icon-bg fa-solid fa-camera"></i>
+          <h4>Entradas no Diário</h4>
+          <h2 id="kpi-diario">—</h2>
+          <div class="kpi-sub">Total</div>
+        </div>
+      </div>
+
+      <div id="plan-banner" class="plan-banner" hidden></div>
+
+      <section class="passos" id="box-passos" hidden aria-labelledby="passos-t"></section>
+
+      <section class="atencao" id="box-atencao" hidden aria-labelledby="atencao-t">
+        <div class="atencao-head">
+          <h2 id="atencao-t"><i class="fa-solid fa-bell"></i> Precisa de atenção</h2>
+          <div class="atencao-filtro"><select data-seletor id="atencao-dias" aria-label="Considerar parado depois de" onchange="carregarAtencao()"><option value="5">Parado há 5 dias</option><option value="7" selected>Parado há 7 dias</option><option value="10">Parado há 10 dias</option><option value="14">Parado há 14 dias</option><option value="30">Parado há 30 dias</option></select></div>
+        </div>
+        <div class="atencao-grid" id="atencao-grid"></div>
+      </section>
+
+      <details class="card novo-aluno" id="box-novo-aluno">
+        <summary>
+          <div class="card-title"><i class="fa-solid fa-user-plus" style="color:var(--app-accent)"></i> Cadastrar novo aluno</div>
+          <span class="sum-hint">Abrir formulário <i class="fa-solid fa-chevron-down"></i></span>
+        </summary>
+
+        <div id="alerta-limite" class="alert alert-danger" style="display:none">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>Você usou todas as vagas de aluno do seu plano. <a href="/assinatura"><strong>Ver planos</strong></a></span>
+        </div>
+
+        <div class="form-grid form-grid-3">
+          <div class="input-group">
+            <label class="req">Nome do Aluno</label>
+            <input type="text" id="aluno-nome" placeholder="João Silva" />
+          </div>
+          <div class="input-group">
+            <label>Objetivo Principal</label>
+            <input type="text" id="aluno-obj" placeholder="Hipertrofia, emagrecimento..." />
+          </div>
+          <div class="input-group">
+            <label>Peso Atual (kg)</label>
+            <input type="number" id="aluno-peso" placeholder="75.0" step="0.1" />
+          </div>
+        </div>
+        <button class="btn btn-success" id="btn-salvar-aluno" onclick="salvarAluno()" style="padding:11px 22px;">
+          <i class="fa-solid fa-user-plus"></i> Cadastrar aluno
+        </button>
+      </details>
+
+      <div class="search-row">
+        <div class="search-wrap">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="search" class="search-input" id="search-aluno" placeholder="Pesquisar por nome ou objetivo..." onkeyup="filtrarAlunos()" autocomplete="off" />
+        </div>
+        <select data-seletor class="sort-select" id="sort-aluno" onchange="filtrarAlunos()">
+          <option value="nome">Nome A→Z</option>
+          <option value="nome_desc">Nome Z→A</option>
+          <option value="peso">Peso ↑</option>
+          <option value="parado">Mais tempo sem treinar</option>
+        </select>
+      </div>
+
+      <div id="grid-alunos" class="students-grid"></div>
+    </div>
+
+    <div id="section-treinos" class="section">
+      <div class="page-header">
+        <div class="page-header-text"><h1>Atividade dos alunos</h1><p>Quem está no ritmo da ficha, quem sumiu e quem sentiu dor, nos treinos e nas corridas.</p></div>
+      </div>
+
+      <div class="at-resumo" id="at-resumo"></div>
+
+      <div class="card at-freq">
+        <div class="at-freq-head">
+          <div class="card-title" style="margin:0"><i class="fa-solid fa-calendar-check" style="color:var(--app-accent)"></i> Frequência nos últimos 14 dias</div>
+          <div class="at-filtros" role="group" aria-label="Filtrar alunos" id="at-filtros">
+            <button class="at-chip on" data-f="todos">Todos</button>
+            <button class="at-chip" data-f="atencao">Precisa de atenção</button>
+            <button class="at-chip" data-f="dor">Com dor</button>
+            <button class="at-chip" data-f="parado">Parados</button>
+            <button class="at-chip" data-f="no_ritmo">No ritmo</button>
+          </div>
+        </div>
+        <div class="at-legenda">
+          <span><i class="at-q treino"></i>Treino</span><span><i class="at-q corrida"></i>Corrida</span><span><i class="at-q exercicio"></i>Outro exercício (relógio)</span><span><i class="at-q descanso"></i>Descanso</span><span><i class="at-q dor"></i>Relatou dor</span><span><i class="at-q"></i>Nada registrado</span>
+        </div>
+        <div id="at-lista" class="at-lista"></div>
+      </div>
+
+      <div class="card">
+        <div class="at-freq-head">
+          <div class="card-title" style="margin:0"><i class="fa-solid fa-list" style="color:var(--app-accent)"></i> Últimos registros</div>
+          <div class="at-filtros" role="group" aria-label="Filtrar registros" id="reg-filtros">
+            <button class="at-chip on" data-f="todos">Todos</button>
+            <button class="at-chip" data-f="treino">Treinos</button>
+            <button class="at-chip" data-f="corrida">Corridas</button>
+            <button class="at-chip" data-f="relogio">Relógio</button>
+            <button class="at-chip" data-f="dor">Com dor</button>
+            <button class="at-chip" data-f="comentario">Com comentário</button>
+          </div>
+        </div>
+        <div id="lista-treinos" class="log-list"></div>
+        <button class="btn btn-ghost at-mais" id="reg-mais" hidden onclick="carregarRegistros(true)">Carregar mais</button>
+      </div>
+    </div>
+
+    <div id="section-checkins" class="section">
+      <div class="page-header">
+        <div class="page-header-text"><h1>Feedbacks Semanais</h1><p>Avaliações e relatos enviados pelos alunos no app.</p></div>
+      </div>
+      <div id="lista-checkins" style="display:flex;flex-direction:column;gap:14px;"></div>
+    </div>
+
+    <div id="section-diario" class="section">
+      <div class="page-header">
+        <div class="page-header-text">
+          <h1>Diário Alimentar <span class="badge badge-solid-green" style="vertical-align:middle;font-size:0.62rem;">IA</span></h1>
+          <p>Fotos e análise automática de macros das refeições dos alunos.</p>
+        </div>
+      </div>
+      <div id="lista-diario" class="diario-grid"></div>
+    </div>
+
+    <div id="section-equipe" class="section">
+      <div class="page-header">
+        <div class="page-header-text"><h1>Equipe</h1><p>Quem atende cada aluno, o que cada pessoa pode mexer e como está a carteira de cada um.</p></div>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="kpi-card kpi-blue"><h4>Licenças Contratadas</h4><h2 id="kpi-limite">—</h2></div>
+        <div class="kpi-card kpi-green"><h4>Em Uso</h4><h2 id="kpi-usadas">—</h2></div>
+      </div>
+      <div class="card" id="box-resumo-equipe" hidden>
+        <div class="card-title"><i class="fa-solid fa-chart-simple" style="color:var(--primary)"></i> Carteira de cada profissional</div>
+        <div id="aviso-sem-resp" class="alert" style="display:none"></div>
+        <div class="eq-grid" id="grid-resumo-equipe"></div>
+      </div>
+      <div class="card card-accent-top" id="form-add-equipe">
+        <div class="card-title"><i class="fa-solid fa-user-plus" style="color:var(--primary)"></i> Adicionar Profissional</div>
+        <div id="erro-licenca" class="alert alert-danger" style="display:none"><i class="fa-solid fa-lock"></i><span>Limite atingido. Faça upgrade para adicionar mais.</span></div>
+        <div class="form-grid">
+          <div class="input-group"><label>Nome Completo</label><input type="text" id="func-nome" /></div>
+          <div class="input-group"><label class="req">Usuário</label><input type="text" id="func-user" autocomplete="new-password" /></div>
+          <div class="input-group"><label class="req">Senha</label><input type="password" id="func-pass" autocomplete="new-password" /></div>
+          <div class="input-group"><label>Função</label>
+            <select data-seletor id="func-funcao">
+              <option value="completo">Completo (dieta, treino e avaliação)</option>
+              <option value="nutricao">Nutrição (dieta e avaliação)</option>
+              <option value="treino">Treino (treino e avaliação)</option>
+              <option value="recepcao">Recepção (cadastra e distribui alunos)</option>
+            </select>
+          </div>
+        </div>
+        <label class="eq-check"><input type="checkbox" id="func-ve-todos" /> Pode ver todos os alunos da equipe <small>(desmarcado: vê só os alunos pelos quais é responsável)</small></label>
+        <button class="btn btn-primary" onclick="salvarFuncionario()" style="padding:11px 22px;"><i class="fa-solid fa-check"></i> Criar Acesso</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fa-solid fa-users" style="color:var(--primary)"></i> Equipe Ativa</div>
+        <div class="table-wrap"><table id="table-equipe"><thead><tr><th>Nome</th><th>Usuário</th><th>Função</th><th>Alunos</th><th style="text-align:right">Ações</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+
+  </main><nav class="bottom-nav">
+    <button class="bn-item active" id="bn-alunos" onclick="showSection('alunos',this,true)">
+      <i class="fa-solid fa-users"></i><span>Alunos</span>
+    </button>
+    <button class="bn-item" id="bn-treinos" onclick="showSection('treinos',this,true)">
+      <i class="fa-solid fa-chart-column"></i><span>Atividade</span>
+    </button>
+    <button class="bn-item" id="bn-checkins" onclick="showSection('checkins',this,true)">
+      <i class="fa-solid fa-inbox"></i><span>Feedbacks</span>
+      <span class="bn-badge" id="bn-badge" style="display:none"></span>
+    </button>
+    <button class="bn-item" id="bn-diario" onclick="showSection('diario',this,true)">
+      <i class="fa-solid fa-camera"></i><span>Diário</span>
+    </button>
+    {% if role == 'organizacao' %}
+    <button class="bn-item" id="bn-equipe" onclick="showSection('equipe',this,true)">
+      <i class="fa-solid fa-id-badge"></i><span>Equipe</span>
+    </button>
+    {% endif %}
+  </nav>
+
+  <div class="modal-overlay" id="modal-msg">
+    <div class="modal-card" style="max-width:500px">
+      <div class="modal-head">
+        <div class="modal-title"><i class="fa-brands fa-whatsapp" style="color:#16a34a"></i> <span id="msg-titulo">Mensagem</span></div>
+        <button class="btn-close" onclick="fecharModal('modal-msg')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="at-filtros" role="group" aria-label="Tipo de mensagem" id="msg-tipos" style="margin-bottom:12px"></div>
+        <textarea id="msg-texto" rows="6" style="width:100%; padding:12px; font: inherit; font-size:.92rem; line-height:1.5; resize:vertical" aria-label="Texto da mensagem"></textarea>
+        <p class="msg-dica" id="msg-dica"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1" onclick="copiarMensagem()"><i class="fa-regular fa-copy"></i> Copiar</button>
+        <a class="btn btn-primary" style="flex:2; justify-content:center; background:#16a34a" id="msg-whats" target="_blank" rel="noopener" onclick="setTimeout(() => fecharModal('modal-msg'), 300)"><i class="fa-brands fa-whatsapp"></i> Abrir no WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-resumo-ia">
+    <div class="modal-card lg flex-col">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title"><i class="fa-solid fa-wand-magic-sparkles" style="color:#7c3aed;margin-right:6px;"></i>Resumo da semana</div>
+          <div class="modal-subtitle">Últimos 14 dias de <strong id="resumo-nome"></strong></div>
+        </div>
+        <button class="btn-close" onclick="fecharModal('modal-resumo-ia')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="resumo-conteudo" class="modal-body" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-dossie">
+    <div class="modal-card lg flex-col">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title"><i class="fa-solid fa-folder-open" style="color:var(--primary);margin-right:6px;"></i>Dossiê do Aluno</div>
+          <div class="modal-subtitle">Paciente: <strong id="dossie-nome"></strong></div>
+        </div>
+        <button class="btn-close" onclick="fecharModal('modal-dossie')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div style="padding:0 24px 14px;flex-shrink:0;border-bottom:1px solid var(--border);">
+        <div class="tabs-inner">
+          <button class="tab-pill active" id="tab-btn-checkin" onclick="renderRelatorioTab('checkin')"><i class="fa-solid fa-clipboard-check"></i> Check-ins</button>
+          <button class="tab-pill" id="tab-btn-diario" onclick="renderRelatorioTab('diario')"><i class="fa-solid fa-camera"></i> Diário Alimentar</button>
+          <button class="tab-pill" id="tab-btn-treino" onclick="renderRelatorioTab('treino')"><i class="fa-solid fa-bolt"></i> Treinos</button>
+        </div>
+      </div>
+      <div id="dossie-content" class="modal-body" style="padding-top:18px;"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-anamnese">
+    <div class="modal-card xl">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title"><i class="fa-solid fa-notes-medical" style="color:var(--primary);margin-right:6px;"></i>Anamnese</div>
+          <div class="modal-subtitle" id="ana-subtitle">Paciente: —</div>
+        </div>
+        <button class="btn-close" onclick="fecharModal('modal-anamnese')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" id="modal-anamnese-body">
+        <div id="ana-aluno-info"></div>
+
+        <div class="ana-block">
+          <div class="ana-block-title"><div class="ana-num">1</div> Dados de Identificação</div>
+          <div class="form-grid form-grid-3">
+            <div class="input-group"><label>Data de Nascimento</label><input type="date" id="ana-nascimento" /></div>
+            <div class="input-group"><label>Sexo Biológico</label>
+              <select data-seletor id="ana-sexo"><option value="">Selecione...</option><option>Masculino</option><option>Feminino</option></select>
+            </div>
+            <div class="input-group"><label>Telefone / WhatsApp</label><input type="tel" id="ana-telefone" placeholder="(47) 99999-9999" /></div>
+          </div>
+          <details class="ana-mais"><summary>Mais detalhes (opcional)</summary>
+            <div class="form-grid form-grid-3">
+              <div class="input-group"><label>Estado Civil</label>
+                <select data-seletor id="ana-civil"><option value="">Selecione...</option><option>Solteiro(a)</option><option>Casado(a)</option><option>Divorciado(a)</option><option>Viúvo(a)</option></select>
+              </div>
+              <div class="input-group"><label>Profissão / Ocupação</label><input type="text" id="ana-profissao" placeholder="Ex: Professor, Analista..." /></div>
+              <div class="input-group"><label>Indicado por</label><input type="text" id="ana-indicacao" placeholder="Nome ou fonte" /></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ana-block">
+          <div class="ana-block-title"><div class="ana-num">2</div> Dados Antropométricos</div>
+          <div class="form-grid form-grid-3">
+            <div class="input-group">
+              <label>Peso (kg)</label>
+              <input type="number" id="ana-peso" step="0.1" placeholder="75.0" oninput="calcularAnaMedidas()" />
+            </div>
+            <div class="input-group">
+              <label>Altura (cm)</label>
+              <input type="number" id="ana-altura" step="0.1" placeholder="175" oninput="calcularAnaMedidas()" />
+            </div>
+            <div class="input-group">
+              <label>Meta de Peso (kg)</label>
+              <input type="number" id="ana-meta-peso" step="0.1" placeholder="70.0" />
+            </div>
+          </div>
+          <details class="ana-mais"><summary>Medidas e % de gordura (opcional)</summary>
+            <div class="form-grid form-grid-4">
+              <div class="input-group">
+                <label>Cintura (cm)</label>
+                <input type="number" id="ana-cintura" step="0.1" placeholder="82" oninput="calcularAnaMedidas()" />
+              </div>
+              <div class="input-group">
+                <label>Quadril (cm)</label>
+                <input type="number" id="ana-quadril" step="0.1" placeholder="96" oninput="calcularAnaMedidas()" />
+              </div>
+              <div class="input-group">
+                <label>Braço (cm)</label>
+                <input type="number" id="ana-braco" step="0.1" placeholder="34" />
+              </div>
+              <div class="input-group">
+                <label>Coxa (cm)</label>
+                <input type="number" id="ana-coxa" step="0.1" placeholder="56" />
+              </div>
+              <div class="input-group">
+                <label>% Gordura (BF)</label>
+                <input type="number" id="ana-bf" step="0.1" placeholder="18.5" />
+              </div>
+            </div>
+          </details>
+          <div class="form-grid form-grid-4" style="margin-top:12px; margin-bottom:0;">
+            <div class="calc-result">
+              <span class="cr-label">IMC</span>
+              <div class="cr-value" id="cr-imc">—</div>
+              <span class="cr-class" id="cr-imc-class">Preencha peso e altura</span>
+            </div>
+            <div class="calc-result" style="background:linear-gradient(135deg,var(--tint-green),var(--tint-green));border-color:var(--tint-green-line);">
+              <span class="cr-label" style="color:var(--tint-green-ink);">Meta de Água</span>
+              <div class="cr-value" id="cr-agua" style="color:var(--success)">—</div>
+              <span class="cr-class">35 ml × peso</span>
+            </div>
+            <div class="calc-result" style="background:linear-gradient(135deg,var(--tint-yellow),var(--tint-yellow));border-color:var(--tint-yellow-line);">
+              <span class="cr-label" style="color:var(--tint-yellow-ink);">TMB (Harris-Benedict)</span>
+              <div class="cr-value" id="cr-tmb" style="color:var(--warning)">—</div>
+              <span class="cr-class">kcal/dia em repouso</span>
+            </div>
+            <div class="calc-result" style="background:linear-gradient(135deg,var(--tint-purple),var(--tint-purple));border-color:var(--tint-purple-line);">
+              <span class="cr-label" style="color:var(--tint-purple-ink);">Relação C/Q</span>
+              <div class="cr-value" id="cr-rcq" style="color:var(--purple)">—</div>
+              <span class="cr-class" id="cr-rcq-class">Cintura ÷ Quadril</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ana-block">
+          <div class="ana-block-title"><div class="ana-num">3</div> Histórico Clínico</div>
+          <div class="form-grid form-grid-2">
+            <div class="input-group">
+              <label>Doenças Diagnosticadas</label>
+              <div class="checkbox-group" id="checkboxes-doencas">
+                <label class="checkbox-pill"><input type="checkbox" value="Diabetes"> <span class="pill-check">✓</span>Diabetes</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Hipertensão"> <span class="pill-check">✓</span>Hipertensão</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Cardiopatia"> <span class="pill-check">✓</span>Cardiopatia</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Hipotireoidismo"> <span class="pill-check">✓</span>Hipotireoidismo</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Hipertireoidismo"> <span class="pill-check">✓</span>Hipertireoidismo</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Osteoporose"> <span class="pill-check">✓</span>Osteoporose</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Ansiedade/Depressão"> <span class="pill-check">✓</span>Ansiedade/Depressão</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Nenhuma"> <span class="pill-check">✓</span>Nenhuma</label>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Intolerâncias e Alergias Alimentares</label>
+              <div class="checkbox-group" id="checkboxes-intol">
+                <label class="checkbox-pill"><input type="checkbox" value="Lactose"> <span class="pill-check">✓</span>Lactose</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Glúten"> <span class="pill-check">✓</span>Glúten</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Amendoim"> <span class="pill-check">✓</span>Amendoim</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Frutos do Mar"> <span class="pill-check">✓</span>Frutos do Mar</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Ovo"> <span class="pill-check">✓</span>Ovo</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Soja"> <span class="pill-check">✓</span>Soja</label>
+                <label class="checkbox-pill"><input type="checkbox" value="Nenhuma"> <span class="pill-check">✓</span>Nenhuma</label>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Medicamentos em Uso</label>
+              <input type="text" id="ana-medicamentos" placeholder="Ex: Metformina, Losartana..." />
+            </div>
+            <div class="input-group">
+              <label>Lesões ou Limitações Físicas</label>
+              <textarea id="ana-lesoes" rows="1" placeholder="Ex: dor lombar, lesão no joelho"></textarea>
+            </div>
+          </div>
+          <details class="ana-mais"><summary>Mais detalhes (opcional)</summary>
+            <div class="form-grid form-grid-2">
+              <div class="input-group">
+                <label>Cirurgias / Procedimentos Anteriores</label>
+                <input type="text" id="ana-cirurgias" placeholder="Ex: Hérnia, Joelho, Nenhuma" />
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ana-block">
+          <div class="ana-block-title"><div class="ana-num">4</div> Hábitos de Vida</div>
+          <div class="form-grid form-grid-2">
+            <div class="input-group">
+              <label>Qualidade do Sono</label>
+              <select data-seletor id="ana-sono"><option value="">Selecione...</option><option value="Ótimo">Ótimo (7h-8h contínuas)</option><option value="Bom">Bom (6h-7h)</option><option value="Regular">Regular (5h-6h)</option><option value="Ruim">Ruim — Insónia</option></select>
+            </div>
+            <div class="input-group">
+              <label>Nível de Stress (1 = baixo, 5 = muito alto)</label>
+              <div class="scale-wrap" id="scale-stress">
+                <button type="button" class="scale-btn" onclick="setScale('scale-stress','ana-stress',1,this)">1</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-stress','ana-stress',2,this)">2</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-stress','ana-stress',3,this)">3</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-stress','ana-stress',4,this)">4</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-stress','ana-stress',5,this)">5</button>
+              </div>
+              <input type="hidden" id="ana-stress" />
+            </div>
+          </div>
+          <details class="ana-mais"><summary>Mais detalhes (opcional)</summary>
+            <div class="form-grid form-grid-2">
+              <div class="input-group">
+                <label>Horas de Sono / Noite</label>
+                <input type="number" id="ana-horas-sono" min="2" max="14" step="0.5" placeholder="7" />
+              </div>
+              <div class="input-group">
+                <label>Tabagismo</label>
+                <select data-seletor id="ana-tabagismo"><option value="">Selecione...</option><option>Não fuma</option><option>Fumante</option><option>Ex-fumante</option></select>
+              </div>
+              <div class="input-group">
+                <label>Consumo de Álcool</label>
+                <select data-seletor id="ana-alcool"><option value="">Selecione...</option><option>Nunca</option><option>Raramente (1x/mês)</option><option>Social (fins de semana)</option><option>Frequente (3x+/semana)</option></select>
+              </div>
+              <div class="input-group">
+                <label>Funcionamento Intestinal</label>
+                <select data-seletor id="ana-intestino"><option value="">Selecione...</option><option value="Normal">Normal (diário)</option><option value="Constipado">Constipado / Preso</option><option value="Solto">Solto / Diarreia</option><option value="Irregular">Irregular</option></select>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ana-block">
+          <div class="ana-block-title"><div class="ana-num">5</div> Histórico de Atividade Física</div>
+          <div class="form-grid form-grid-3">
+            <div class="input-group">
+              <label>Frequência Semanal</label>
+              <select data-seletor id="ana-freq"><option value="">Selecione...</option><option>1×/semana</option><option>2×/semana</option><option>3×/semana</option><option>4×/semana</option><option>5×/semana</option><option>6×/semana</option><option>7×/semana</option></select>
+            </div>
+            <div class="input-group">
+              <label>Tempo disponível por sessão</label>
+              <select data-seletor id="ana-tempo-treino"><option value="">Selecione...</option><option>30 min</option><option>45 min</option><option>60 min</option><option>75 min</option><option>90 min</option><option>120+ min</option></select>
+            </div>
+            <div class="input-group">
+              <label>Local de Treino</label>
+              <select data-seletor id="ana-local"><option value="">Selecione...</option><option>Academia</option><option>Em casa</option><option>Ao ar livre</option><option>Variado</option></select>
+            </div>
+          </div>
+
+          <div class="input-group" style="margin-top:6px;">
+            <label>Nível de Condicionamento Físico Atual</label>
+            <div class="scale-wrap" id="scale-cond">
+              <button type="button" class="scale-btn" onclick="setScale('scale-cond','ana-cond',1,this)">1 — Iniciante</button>
+              <button type="button" class="scale-btn" onclick="setScale('scale-cond','ana-cond',2,this)">2 — Básico</button>
+              <button type="button" class="scale-btn" onclick="setScale('scale-cond','ana-cond',3,this)">3 — Intermediário</button>
+              <button type="button" class="scale-btn" onclick="setScale('scale-cond','ana-cond',4,this)">4 — Avançado</button>
+              <button type="button" class="scale-btn" onclick="setScale('scale-cond','ana-cond',5,this)">5 — Elite</button>
+            </div>
+            <input type="hidden" id="ana-cond" />
+          </div>
+          <details class="ana-mais"><summary>Mais detalhes (opcional)</summary>
+            <div class="form-grid form-grid-3">
+              <div class="input-group">
+                <label>Pratica atividade física atualmente?</label>
+                <select data-seletor id="ana-ativo"><option value="">Selecione...</option><option value="Sim">Sim</option><option value="Não">Não</option><option value="Às vezes">Às vezes</option></select>
+              </div>
+              <div class="input-group">
+                <label>Modalidades / Experiências Anteriores</label>
+                <input type="text" id="ana-modalidades" placeholder="Ex: musculação, crossfit, natação..." />
+              </div>
+              <div class="input-group">
+                <label>Tempo de Prática Atual</label>
+                <input type="text" id="ana-tempo-pratica" placeholder="Ex: 6 meses, 2 anos, iniciante" />
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ana-block">
+          <div class="ana-block-title"><div class="ana-num">6</div> Avaliação Alimentar</div>
+          <div class="form-grid form-grid-3">
+            <div class="input-group">
+              <label>Nº de Refeições por Dia</label>
+              <select data-seletor id="ana-refeicoes"><option value="">Selecione...</option><option>1-2</option><option>3</option><option>4</option><option>5</option><option>6+</option></select>
+            </div>
+            <div class="input-group">
+              <label>Restrições Alimentares</label>
+              <input type="text" id="ana-restricoes" placeholder="Ex: vegetariano, sem glúten..." />
+            </div>
+            <div class="input-group">
+              <label>Alimentos que Não Gosta</label>
+              <input type="text" id="ana-nao-gosta" placeholder="Ex: brócolis, fígado..." />
+            </div>
+          </div>
+          <details class="ana-mais"><summary>Mais detalhes (opcional)</summary>
+            <div class="form-grid form-grid-3">
+              <div class="input-group">
+                <label>Alimentos Favoritos</label>
+                <input type="text" id="ana-favoritos" placeholder="Ex: frango, arroz, banana..." />
+              </div>
+              <div class="input-group">
+                <label>Consome Suplementos?</label>
+                <select data-seletor id="ana-suplementos"><option value="">Selecione...</option><option>Não</option><option>Sim — Proteína</option><option>Sim — Creatina</option><option>Sim — Multivitamínico</option><option>Sim — Vários</option></select>
+              </div>
+              <div class="input-group">
+                <label>Hábito de Hidratação</label>
+                <select data-seletor id="ana-hidratacao"><option value="">Selecione...</option><option>Pouco (menos de 1L)</option><option>Regular (1-2L)</option><option>Bom (2-3L)</option><option>Ótimo (3L+)</option></select>
+              </div>
+              <div class="input-group" style="grid-column:1/-1">
+                <label>Quais Suplementos Usa?</label>
+                <input type="text" id="ana-lista-suplementos" placeholder="Ex: Whey 30g, Creatina 5g, Vitamina D..." />
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ana-block">
+          <div class="ana-block-title"><div class="ana-num">7</div> Objetivos e Motivação</div>
+          <div class="form-grid form-grid-2">
+            <div class="input-group">
+              <label>Objetivo Principal</label>
+              <select data-seletor id="ana-objetivo-principal">
+                <option value="">Selecione...</option>
+                <option>Emagrecimento / Perda de gordura</option>
+                <option>Hipertrofia / Ganho de massa</option>
+                <option>Definição muscular</option>
+                <option>Saúde e qualidade de vida</option>
+                <option>Performance esportiva</option>
+                <option>Reabilitação / Recuperação</option>
+                <option>Manutenção do peso</option>
+              </select>
+            </div>
+          </div>
+          <details class="ana-mais"><summary>Mais detalhes (opcional)</summary>
+            <div class="form-grid form-grid-2">
+              <div class="input-group">
+                <label>Prazo Desejado</label>
+                <select data-seletor id="ana-prazo"><option value="">Selecione...</option><option>1 mês</option><option>3 meses</option><option>6 meses</option><option>12 meses</option><option>Sem prazo definido</option></select>
+              </div>
+              <div class="input-group">
+                <label>Disponibilidade Financeira (suplementação)</label>
+                <select data-seletor id="ana-budget"><option value="">Selecione...</option><option>Baixa (apenas dieta)</option><option>Média (1-2 suplementos)</option><option>Alta (suplementação completa)</option></select>
+              </div>
+            </div>
+            <div class="input-group" style="margin-top:6px;">
+              <label>Comprometimento com o Processo (1 = baixo, 5 = total)</label>
+              <div class="scale-wrap" id="scale-comp">
+                <button type="button" class="scale-btn" onclick="setScale('scale-comp','ana-comp',1,this)">1</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-comp','ana-comp',2,this)">2</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-comp','ana-comp',3,this)">3</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-comp','ana-comp',4,this)">4</button>
+                <button type="button" class="scale-btn" onclick="setScale('scale-comp','ana-comp',5,this)">5</button>
+              </div>
+              <input type="hidden" id="ana-comp" />
+            </div>
+            <div class="input-group" style="margin-top:12px;">
+              <label>Motivação e Expectativas (texto livre)</label>
+              <textarea id="ana-motivacao" rows="2" placeholder="O que motivou buscar acompanhamento? Quais são as principais expectativas?"></textarea>
+            </div>
+          </details>
+        </div>
+
+        <div class="ana-block" style="margin-bottom:0;">
+          <div class="ana-block-title"><div class="ana-num">8</div> Observações Clínicas do Profissional</div>
+          <div class="input-group">
+            <label>Anotações e Recomendações Iniciais</label>
+            <textarea id="ana-obs" rows="4" placeholder="Registre impressões clínicas, alertas, estratégias iniciais e recomendações específicas para este paciente..."></textarea>
+          </div>
+        </div>
+
+      </div><div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1;" onclick="fecharModal('modal-anamnese')">Cancelar</button>
+        <button class="btn btn-primary" style="flex:3;" id="btn-salvar-ana" onclick="salvarAnamnese()">
+          <i class="fa-solid fa-save"></i> Salvar anamnese
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-avaliacao">
+    <div class="modal-card lg">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title"><i class="fa-solid fa-chart-line" style="color:var(--primary);margin-right:6px;"></i>Nova Avaliação Física</div>
+          <div class="modal-subtitle" id="avaliacao-subtitle">Paciente: —</div>
+        </div>
+        <button class="btn-close" onclick="fecharModal('modal-avaliacao')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="av-aluno-id" />
+        <div class="form-grid form-grid-3">
+          <div class="input-group"><label class="req">Data</label><input type="date" id="av-data" /></div>
+          <div class="input-group"><label class="req">Peso (kg)</label><input type="number" id="av-peso" step="0.1" placeholder="75.0" oninput="calcularAvIMC()" /></div>
+          <div class="input-group"><label>% Gordura (BF)</label><input type="number" id="av-bf" step="0.1" placeholder="18.5" /></div>
+          <div class="input-group"><label>Cintura (cm)</label><input type="number" id="av-cintura" step="0.1" placeholder="82" /></div>
+          <div class="input-group"><label>Braço (cm)</label><input type="number" id="av-braco" step="0.1" placeholder="34" /></div>
+          <div class="input-group"><label>Coxa (cm)</label><input type="number" id="av-coxa" step="0.1" placeholder="56" /></div>
+        </div>
+        <div id="av-imc-result" style="display:none" class="calc-result" style="margin-bottom:16px;">
+          <span class="cr-label">IMC Calculado</span>
+          <div class="cr-value" id="av-imc-val">—</div>
+          <span class="cr-class" id="av-imc-class">—</span>
+        </div>
+        <p style="font-size:0.8rem; color:var(--muted); font-weight:600; margin-bottom:10px;"><i class="fa-solid fa-camera" style="margin-right:5px;"></i>Fotos de Progresso (opcional)</p>
+        <div class="form-grid form-grid-3">
+          <div class="input-group">
+            <label>Foto de Frente</label>
+            <input type="file" id="av-foto-frente" accept="image/*" onchange="previewFoto(this,'prev-frente')" />
+            <img id="prev-frente" style="display:none;width:100%;height:100px;object-fit:cover;border-radius:8px;margin-top:6px;" />
+          </div>
+          <div class="input-group">
+            <label>Foto de Perfil</label>
+            <input type="file" id="av-foto-perfil" accept="image/*" onchange="previewFoto(this,'prev-perfil')" />
+            <img id="prev-perfil" style="display:none;width:100%;height:100px;object-fit:cover;border-radius:8px;margin-top:6px;" />
+          </div>
+          <div class="input-group">
+            <label>Foto de Costas</label>
+            <input type="file" id="av-foto-costas" accept="image/*" onchange="previewFoto(this,'prev-costas')" />
+            <img id="prev-costas" style="display:none;width:100%;height:100px;object-fit:cover;border-radius:8px;margin-top:6px;" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1;" onclick="fecharModal('modal-avaliacao')">Cancelar</button>
+        <button class="btn btn-primary" style="flex:2;" id="btn-salvar-av" onclick="salvarAvaliacao()">
+          <i class="fa-solid fa-save"></i> Salvar Avaliação
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-limite">
+    <div class="modal-card" style="max-width:480px">
+      <div class="modal-head">
+        <div class="modal-title" id="lim-titulo"></div>
+        <button class="btn-close" onclick="fecharModal('modal-limite')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="lim-barra"><span></span></div>
+        <div class="lim-planos">
+          <div class="lim-plano"><small id="lim-atual-nome"></small><b id="lim-atual-n"></b></div>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          <div class="lim-plano prox"><small id="lim-prox-nome"></small><b id="lim-prox-n"></b></div>
+        </div>
+        <ul class="lim-lista" id="lim-lista"></ul>
+        <p class="lim-preco" id="lim-preco"></p>
+        <p class="lim-nota"><i class="fa-solid fa-shield-halved"></i> Nada do que você montou se perde. Sem fidelidade: cancele direto no painel.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1;" onclick="fecharModal('modal-limite')">Agora não</button>
+        <a class="btn btn-primary" style="flex:2; justify-content:center" href="/assinatura" id="lim-cta"></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-acesso">
+    <div class="modal-card" style="max-width:460px">
+      <div class="modal-head">
+        <div class="modal-title">Acesso de <span id="ac-nome"></span></div>
+        <button class="btn-close" onclick="fecharModal('modal-acesso')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="ac-codigo"><b id="ac-codigo">····-····</b><button class="ac-copiar" type="button" onclick="copiarCodigoAcesso()" aria-label="Copiar código" title="Copiar código"><i class="fa-regular fa-copy"></i></button></div>
+        <div class="ac-info"><i class="fa-solid fa-mobile-screen"></i><span id="ac-aparelhos"></span></div>
+        <ol class="ac-passos">
+          <li><span>1</span>Envie a mensagem com o link para o aluno.</li>
+          <li><span>2</span>Ele toca no link e já entra. Se pedir, digita o código.</li>
+          <li><span>3</span>Depois disso o celular dele fica conectado.</li>
+        </ol>
+        <div class="ac-novo">
+          <span id="ac-novo-txt">Código vazou ou o aluno trocou de celular?</span>
+          <button class="btn btn-ghost" type="button" id="ac-novo-btn" onclick="gerarNovoAcesso()"><i class="fa-solid fa-rotate"></i> Gerar novo acesso</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1;" onclick="fecharModal('modal-acesso')">Fechar</button>
+        <button class="btn btn-primary" style="flex:2;" onclick="enviarMensagemAcesso()"><i class="fa-solid fa-paper-plane"></i> Enviar mensagem</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-editar-aluno">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Editar Aluno</div>
+        <button class="btn-close" onclick="fecharModal('modal-editar-aluno')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-aluno-id" />
+        <div class="form-grid" style="grid-template-columns:1fr;">
+          <div class="input-group"><label class="req">Nome</label><input type="text" id="edit-aluno-nome" /></div>
+          <div class="input-group"><label>Objetivo</label><input type="text" id="edit-aluno-obj" /></div>
+          <div class="input-group"><label>Peso (kg)</label><input type="number" id="edit-aluno-peso" step="0.1" /></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1;" onclick="fecharModal('modal-editar-aluno')">Cancelar</button>
+        <button class="btn btn-primary" style="flex:2;" onclick="salvarEdicaoAluno()"><i class="fa-solid fa-check"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-responsaveis">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Quem atende <span id="resp-aluno-nome"></span></div>
+        <button class="btn-close" onclick="fecharModal('modal-responsaveis')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--app-muted);font-size:.9rem;margin:0 0 12px">Marque os profissionais responsáveis. Quem vê só a própria carteira passa a ver esse aluno.</p>
+        <div id="resp-lista" class="resp-lista"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1;" onclick="fecharModal('modal-responsaveis')">Cancelar</button>
+        <button class="btn btn-primary" style="flex:2;" onclick="salvarResponsaveis()"><i class="fa-solid fa-check"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-editar-equipe">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Editar membro da equipe</div>
+        <button class="btn-close" onclick="fecharModal('modal-editar-equipe')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-func-id" />
+        <div class="form-grid" style="grid-template-columns:1fr;">
+          <div class="input-group"><label>Nome Completo</label><input type="text" id="edit-func-nome" autocomplete="new-password" /></div>
+          <div class="input-group"><label class="req">Usuário</label><input type="text" id="edit-func-user" autocomplete="new-password" /></div>
+          <div class="input-group"><label>Nova Senha (opcional)</label><input type="password" id="edit-func-pass" placeholder="Deixe em branco para manter" autocomplete="new-password" /></div>
+          <div class="input-group"><label>Função</label>
+            <select data-seletor id="edit-func-funcao">
+              <option value="completo">Completo (dieta, treino e avaliação)</option>
+              <option value="nutricao">Nutrição (dieta e avaliação)</option>
+              <option value="treino">Treino (treino e avaliação)</option>
+              <option value="recepcao">Recepção (cadastra e distribui alunos)</option>
+            </select>
+          </div>
+        </div>
+        <label class="eq-check"><input type="checkbox" id="edit-func-ve-todos" /> Pode ver todos os alunos da equipe</label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" style="flex:1;" onclick="fecharModal('modal-editar-equipe')">Cancelar</button>
+        <button class="btn btn-primary" style="flex:2;" onclick="salvarEdicaoEquipe()"><i class="fa-solid fa-check"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.PUMPO_PAINEL = true;
+    // Escapa texto vindo do banco antes de colocar no HTML (evita que um nome ou relato com <tags> vire código)
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    /* ── TOAST ── */
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      const icons = { success:'<i class="fa-solid fa-circle-check" style="color:var(--success)"></i>', error:'<i class="fa-solid fa-circle-exclamation" style="color:var(--danger)"></i>', info:'<i class="fa-solid fa-circle-info" style="color:var(--primary)"></i>' };
+      t.innerHTML = icons[type]||icons.info; const sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
+      c.appendChild(t);
+      setTimeout(() => { t.classList.add('leaving'); t.addEventListener('animationend',()=>t.remove(),{once:true}); }, 3300);
+    }
+
+    /* ── MODAL HELPERS ── */
+    function abrirModal(id) { document.getElementById(id).style.display='flex'; }
+
+    /* ── Resumo do aluno com IA ── */
+    async function abrirResumoIA(a) {
+      const box = document.getElementById('resumo-conteudo');
+      document.getElementById('resumo-nome').textContent = a.nome;
+      box.innerHTML = `<div class="ri-carregando"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Lendo treinos, check-ins e medições…</span>
+        <div class="ri-skel"></div><div class="ri-skel curto"></div><div class="ri-skel"></div></div>`;
+      abrirModal('modal-resumo-ia');
+      try {
+        const r = await fetch(`/api/ia/resumo_aluno/${a.id}`);
+        const d = await r.json().catch(() => ({}));
+        if (d.limite_ia) { fecharModal('modal-resumo-ia'); return appLimiteIA(d.limite_ia, d.gratis); }
+        if (!r.ok) throw new Error(d.erro || 'Não foi possível gerar o resumo agora.');
+        const n = d.numeros || {};
+        const br = s => s ? s.split('-').reverse().join('/') : 'nunca';
+        const lista = (titulo, itens, icone, cls) => itens && itens.length ? `<div class="ri-bloco ${cls}"><h4><i class="fa-solid ${icone}"></i> ${titulo}</h4><ul>${itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+        box.innerHTML = `
+          <div class="ri-numeros">
+            <div><strong>${n.treinos ?? 0}</strong><span>treinos</span></div>
+            <div><strong>${br(n.ultimo_treino)}</strong><span>último treino</span></div>
+            <div><strong>${n.checkins ?? 0}</strong><span>check-ins</span></div>
+            <div><strong>${n.fotos ?? 0}</strong><span>fotos de refeição</span></div>
+          </div>
+          <p class="ri-resumo">${esc(d.resumo)}</p>
+          ${lista('Atenção', d.alertas, 'fa-triangle-exclamation', 'alerta')}
+          ${lista('Destaques', d.destaques, 'fa-circle-check', 'ok')}
+          ${lista('Sugestões de ação', d.acoes, 'fa-list-check', 'acao')}
+          ${d.mensagem_aluno ? `<div class="ri-msg"><h4><i class="fa-brands fa-whatsapp"></i> Mensagem sugerida para o aluno</h4>
+            <p id="ri-msg-txt">${esc(d.mensagem_aluno)}</p>
+            <button class="btn btn-sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('ri-msg-txt').innerText).then(() => showToast('Mensagem copiada!'))"><i class="fa-regular fa-copy"></i> Copiar</button></div>` : ''}
+          <p class="ri-nota">Gerado por IA a partir dos registros do app. Confira antes de agir.</p>`;
+      } catch (e) {
+        box.innerHTML = `<div class="ri-erro"><i class="fa-solid fa-circle-exclamation"></i> ${esc(e.message)}</div>`;
+      }
+    }
+    function fecharModal(id) { document.getElementById(id).style.display='none'; }
+    document.addEventListener('click', e => { if(e.target.classList.contains('modal-overlay')) fecharModal(e.target.id); });
+
+    /* ── NAVIGATION ── */
+    const SECOES = ['alunos','treinos','checkins','diario','equipe'];
+    function showSection(id) {
+      if (!SECOES.includes(id) || !document.getElementById('section-'+id)) id = 'alunos';
+      document.querySelectorAll('.section').forEach(sec => sec.classList.toggle('active', sec.id === 'section-'+id));
+      document.querySelectorAll('.app-nav-link[data-section]').forEach(a => a.classList.toggle('active', a.dataset.section === id));
+      document.querySelectorAll('.bn-item').forEach(b => b.classList.toggle('active', b.id === 'bn-'+id));
+      history.replaceState(null, '', id === 'alunos' ? location.pathname : '#'+id);
+      window.scrollTo({ top: 0 });
+
+      if (id==='equipe')   carregarEquipe();
+      if (id==='alunos')   { carregarAlunos(); carregarLimitesAlunos(); }
+      if (id==='checkins') carregarCheckins();
+      if (id==='diario')   carregarDiario();
+      if (id==='treinos')  carregarTreinosLogs();
+    }
+    window.irParaSecao = showSection;
+    window.addEventListener('hashchange', () => showSection(location.hash.slice(1)));
+
+    /* ── SCALE / CHECKBOX PILLS ── */
+    function setScale(wrapId, inputId, val, btn) {
+      document.querySelectorAll(`#${wrapId} .scale-btn`).forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(inputId).value = val;
+    }
+
+    // Sync checkbox pill visual state
+    document.querySelectorAll('.checkbox-pill input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => cb.closest('.checkbox-pill').classList.toggle('checked', cb.checked));
+    });
+
+    /* ── KPIs ── */
+    async function carregarLimitesAlunos() {
+      try {
+        const [rP, rA, rC, rD] = await Promise.all([
+          fetch('/api/perfil'), fetch('/api/org/atividade'),
+          fetch('/api/org/checkins'), fetch('/api/org/diario')
+        ]);
+        const perfil = await rP.json();
+        const ativ = rA.ok ? await rA.json() : null;
+        const checkins = await rC.json();
+        const diario = await rD.json();
+        if (ativ) atividade = ativ;
+
+        const total = perfil.qtd_alunos_atual || 0;
+        const limite = perfil.limite_alunos || 5;
+        const unread = checkins.filter(c=>c.status_leitura===0).length;
+
+        document.getElementById('kpi-total-alunos').innerText = `${total} / ${limite}`;
+        if (ativ) {
+          const s = ativ.resumo, dif = s.sessoes_7d - s.sessoes_7d_anterior;
+          document.getElementById('kpi-treinos').innerText = s.sessoes_7d;
+          // duas frases em spans separados: cada uma tem a sua tradução (ver i18n.js)
+          const partes = [`${s.ativos_7d} de ${s.alunos} alunos ativos`].concat(dif ? [' · ', `${dif > 0 ? '+' : ''}${dif} vs. semana anterior`] : []);
+          document.getElementById('kpi-treinos-sub').replaceChildren(...partes.map(txt => Object.assign(document.createElement('span'), { textContent: txt })));
+        }
+        document.getElementById('kpi-feedbacks').innerText = unread;
+        document.getElementById('kpi-diario').innerText = diario.length;
+        const vagas = Math.max(0, limite-total);
+        document.getElementById('kpi-alunos-sub').innerText = total > limite
+          ? `${total-limite} acima do limite do plano`
+          : `${vagas} vaga${vagas!==1?'s':''} disponíve${vagas!==1?'is':'l'}`;
+
+        document.getElementById('kpi-total-alunos').style.color = total>=limite ? 'var(--danger)' : '';
+        document.getElementById('alerta-limite').style.display = total>=limite ? 'flex' : 'none';
+
+        // conta cheia: o botão continua ativo e o clique mostra o que o próximo plano libera
+        window.limiteAlunos = { cheio: total >= limite, limite, gratis: perfil.plano === 'free' };
+
+        // Badge bottom nav
+        const bnBadge = document.getElementById('bn-badge');
+        if (bnBadge) { bnBadge.style.display = unread>0 ? 'block' : 'none'; bnBadge.innerText = unread; }
+        window.atualizarSeloFeedback?.(unread);
+
+        // Faixa do plano: só aparece quando falta pouco ou acabou o espaço
+        const faixa = document.getElementById('plan-banner');
+        const livres = limite - total;
+        if (faixa) {
+          const planosPagos = '<a href="/assinatura">Ver planos pagos</a>';
+          if (livres <= 0) { faixa.className = 'plan-banner cheio'; faixa.innerHTML = `<i class="fa-solid fa-lock"></i><span>${livres < 0 ? `Sua conta tem ${total} alunos e o plano atual permite ${limite}. Os alunos continuam com acesso, mas não dá para cadastrar novos.` : `Você chegou ao limite de ${limite} alunos.`}</span>${planosPagos}`; faixa.hidden = false; }
+          else if (livres === 1) { faixa.className = 'plan-banner'; faixa.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>Resta 1 vaga de aluno no seu plano.</span>${planosPagos}`; faixa.hidden = false; }
+          else faixa.hidden = true;
+        }
+      } catch(e) { console.error(e); }
+    }
+
+    /* ── ALUNOS ── */
+    let todosAlunos = [];
+    // O que quem está logado pode fazer (o servidor confere de novo em cada rota)
+    const PODE = {
+      dieta: {{ (painel.pode_dieta if painel else true)|tojson }},
+      treino: {{ (painel.pode_treino if painel else true)|tojson }},
+      clinico: {{ (painel.pode_clinico if painel else true)|tojson }},
+      excluir: {{ (role in ['organizacao', 'comum'])|tojson }},
+      distribuir: {{ (role == 'organizacao' or (painel and painel.funcao == 'recepcao'))|tojson }},
+    };
+    let equipeCache = null;
+
+    async function carregarAlunos() {
+      const res = await fetch('/api/org/listar_alunos');
+      todosAlunos = await res.json();
+      filtrarAlunos();
+      if (typeof carregarPassos === 'function') carregarPassos();
+    }
+
+    function filtrarAlunos() {
+      const termo = (document.getElementById('search-aluno').value||'').toLowerCase();
+      const sort  = document.getElementById('sort-aluno').value;
+      let lista = todosAlunos.filter(a =>
+        a.nome.toLowerCase().includes(termo) ||
+        (a.objetivo||'').toLowerCase().includes(termo)
+      );
+      if (sort==='nome')      lista.sort((a,b)=>a.nome.localeCompare(b.nome));
+      if (sort==='nome_desc') lista.sort((a,b)=>b.nome.localeCompare(a.nome));
+      if (sort==='peso')      lista.sort((a,b)=>(a.peso_inicial||0)-(b.peso_inicial||0));
+      if (sort==='parado')    lista.sort((a,b)=>diasSemTreino(b)-diasSemTreino(a));
+      renderizarGrid(lista);
+    }
+
+
+    // dias desde o último treino (Infinity = nunca treinou)
+    function diasSemTreino(a) {
+      if (!a.ultimo_treino) return Infinity;
+      const d = new Date(a.ultimo_treino.replace(' ', 'T'));
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
+      return Math.max(0, Math.round((hoje - d) / 864e5));
+    }
+
+    function resumoAcompanhamento(a) {
+      const dias = diasSemTreino(a);
+      const cor = dias <= 3 ? 'var(--app-success)' : dias <= 7 ? 'var(--app-warning)' : 'var(--app-danger)';
+      const status = dias === Infinity ? 'Nunca registrou treino' : dias === 0 ? 'Treinou hoje' : dias === 1 ? 'Treinou ontem' : `Treinou há ${dias} dias`;
+      const n = a.treinos_semana || 0;
+      const semana = n === 0 ? 'Nenhum treino em 7 dias' : n === 1 ? `${n} treino em 7 dias` : `${n} treinos em 7 dias`;
+      let peso = '';
+      const p = a.pesos || [];
+      if (p.length >= 2) {
+        const min = Math.min(...p), max = Math.max(...p), faixa = max - min || 1;
+        const pts = p.map((v, i) => `${(i / (p.length - 1) * 76).toFixed(1)},${(24 - (v - min) / faixa * 22).toFixed(1)}`).join(' ');
+        const dif = p[p.length - 1] - p[0];
+        // se a mudança vai na direção do objetivo, verde; se vai contra, amarelo
+        const obj = (a.objetivo || '').toLowerCase();
+        const quer = /emagrec|perder|defini|cutting/.test(obj) ? -1 : /hipertrof|ganh|massa|bulking/.test(obj) ? 1 : 0;
+        const classe = !quer || Math.abs(dif) < .1 ? '' : Math.sign(dif) === quer ? 'bom' : 'ruim';
+        const [ux, uy] = pts.split(' ').pop().split(',');
+        peso = `<div class="sc-peso" title="Peso nas últimas avaliações">
+            <svg viewBox="0 0 76 26" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--app-accent-strong)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${ux}" cy="${uy}" r="2.6" fill="var(--app-accent-strong)"/></svg>
+            <small class="${classe}">${dif > 0 ? '+' : dif < 0 ? '−' : ''}${Math.abs(dif).toFixed(1)} kg</small>
+          </div>`;
+      }
+      return `<div class="sc-pulse"><div class="sc-status" style="--c:${cor}"><i></i>${status}</div>${peso}<div class="sc-semana">${semana}</div></div>`;
+    }
+
+    function renderizarGrid(lista) {
+      const c = document.getElementById('grid-alunos');
+      if (!todosAlunos.length) {
+        c.innerHTML = `<div class="empty" style="grid-column:1/-1"><i class="fa-solid fa-user-plus"></i><p>Nenhum aluno ainda. Cadastre o primeiro no formulário acima.</p></div>`;
+        document.getElementById('box-novo-aluno').open = true;
+        return;
+      }
+      if (!lista.length) {
+        c.innerHTML = `<div class="empty" style="grid-column:1/-1"><i class="fa-solid fa-magnifying-glass"></i><p>Nenhum aluno com esse nome ou objetivo.</p></div>`;
+        return;
+      }
+      c.innerHTML = lista.map(a => {
+        const id = Number(a.id);
+        const peso = a.peso_inicial ? `${esc(a.peso_inicial)} kg` : 'Peso não informado';
+        const resp = a.responsaveis || [];
+        const linhaResp = PODE.distribuir
+          ? `<button class="sc-resp ${resp.length ? '' : 'vazio'}" type="button" data-acao="responsaveis"><i class="fa-solid fa-user-group"></i>${resp.length ? esc(resp.map(r => r.nome.split(' ')[0]).join(', ')) : 'Sem responsável'}</button>`
+          : '';
+        return `
+          <article class="student-card" data-id="${id}">
+            <div class="student-card-body">
+              <div class="sc-top">
+                <div class="student-avatar">${esc(a.nome.charAt(0).toUpperCase())}</div>
+                <div style="min-width:0">
+                  <div class="sc-name" title="${esc(a.nome)}">${esc(a.nome)}</div>
+                  <div class="sc-meta">${esc(a.objetivo || 'Sem objetivo definido')} · ${peso}</div>
+                </div>
+                <div class="sc-menu-wrap">
+                  <button class="sc-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações para ${esc(a.nome)}" data-menu="${id}"><i class="fa-solid fa-ellipsis"></i></button>
+                  <div class="sc-menu" role="menu" hidden>
+                    ${PODE.clinico ? `<button role="menuitem" data-acao="resumo" class="ia-item"><i class="fa-solid fa-wand-magic-sparkles"></i> Resumo da semana (IA)</button>` : ''}
+                    ${PODE.treino ? `<a role="menuitem" href="/analise?aluno_id=${id}"><i class="fa-solid fa-chart-line"></i> Análise de treino</a>` : ''}
+                    <button role="menuitem" data-msg="${esc(JSON.stringify({ id: Number(id), sit: 'parabens' }))}"><i class="fa-brands fa-whatsapp"></i> Mandar mensagem</button>
+                    ${PODE.clinico || PODE.treino ? '<hr />' : ''}
+                    ${PODE.clinico ? `<button role="menuitem" data-acao="avaliacao"><i class="fa-solid fa-ruler-combined"></i> Nova avaliação física</button>
+                    <button role="menuitem" data-acao="anamnese"><i class="fa-solid fa-notes-medical"></i> Anamnese</button>
+                    <button role="menuitem" data-acao="dossie"><i class="fa-solid fa-folder-open"></i> Dossiê</button>
+                    <hr />` : ''}
+                    ${PODE.distribuir ? `<button role="menuitem" data-acao="responsaveis"><i class="fa-solid fa-user-group"></i> Responsáveis</button>` : ''}
+                    <button role="menuitem" data-acao="enviar"><i class="fa-solid fa-key"></i> Acesso ao app</button>
+                    <button role="menuitem" data-acao="editar"><i class="fa-solid fa-pen"></i> Editar dados</button>
+                    ${PODE.excluir ? `<button role="menuitem" data-acao="excluir" class="danger"><i class="fa-solid fa-trash"></i> Excluir aluno</button>` : ''}
+                  </div>
+                </div>
+              </div>
+              ${linhaResp}
+              ${resumoAcompanhamento(a)}
+              ${(PODE.treino || PODE.dieta || PODE.clinico) ? `<div class="sc-tools">
+                ${PODE.treino ? `<a href="/treino?aluno_id=${id}" class="sc-tool"><i class="fa-solid fa-dumbbell"></i>Treino</a>` : ''}
+                ${PODE.dieta ? `<a href="/app?aluno_id=${id}" class="sc-tool"><i class="fa-solid fa-apple-whole"></i>Dieta</a>` : ''}
+                ${PODE.clinico ? `<a href="/evolucao?aluno_id=${id}" class="sc-tool"><i class="fa-solid fa-chart-line"></i>Evolução</a>` : ''}
+              </div>` : ''}
+              <button class="btn btn-primary sc-send" type="button" data-acao="enviar"><i class="fa-solid fa-paper-plane"></i> Enviar app</button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    // Ações do card (sem montar onclick com o nome do aluno no meio do HTML)
+    function fecharMenusAluno(exceto) {
+      document.querySelectorAll('.sc-menu-btn[aria-expanded="true"]').forEach(b => {
+        if (b === exceto) return;
+        b.setAttribute('aria-expanded', 'false');
+        b.nextElementSibling.hidden = true;
+      });
+    }
+    document.addEventListener('click', e => {
+      const btnMenu = e.target.closest('.sc-menu-btn');
+      if (btnMenu) {
+        const aberto = btnMenu.getAttribute('aria-expanded') === 'true';
+        fecharMenusAluno(btnMenu);
+        btnMenu.setAttribute('aria-expanded', String(!aberto));
+        btnMenu.nextElementSibling.hidden = aberto;
+        if (!aberto) btnMenu.nextElementSibling.querySelector('button')?.focus();
+        return;
+      }
+      const alvo = e.target.closest('[data-acao]');
+      if (!e.target.closest('.sc-menu')) fecharMenusAluno();
+      if (!alvo) return;
+      const card = alvo.closest('.student-card');
+      const a = todosAlunos.find(x => Number(x.id) === Number(card?.dataset.id));
+      if (!a) return;
+      fecharMenusAluno();
+      const acoes = {
+        enviar:    () => compartilharAluno(a.id, a.nome),
+        avaliacao: () => abrirAvaliacao(a.id, a.nome),
+        anamnese:  () => abrirAnamnese(a.id, a.nome, a.peso_inicial || 0),
+        dossie:    () => abrirDossie(a.id, a.nome),
+        editar:    () => abrirEditarAluno(a.id, a.nome, a.objetivo || '', a.peso_inicial || 0),
+        excluir:   () => excluirAluno(a.id, a.nome),
+        responsaveis: () => abrirResponsaveis(a),
+        resumo:    () => abrirResumoIA(a),
+      };
+      acoes[alvo.dataset.acao]?.();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenusAluno(); });
+
+    async function salvarAluno() {
+      const payload = {
+        nome: document.getElementById('aluno-nome').value.trim(),
+        objetivo: document.getElementById('aluno-obj').value.trim(),
+        peso_inicial: parseFloat(document.getElementById('aluno-peso').value)||0
+      };
+      if (!payload.nome) return showToast('Nome é obrigatório.','error');
+      if (window.limiteAlunos?.cheio) return abrirLimite(window.limiteAlunos.limite, window.limiteAlunos.gratis);
+      const btn = document.getElementById('btn-salvar-aluno');
+      btn.innerHTML='<i class="fa-solid fa-spinner fa-spin-custom"></i> Salvando...'; btn.disabled=true;
+      try {
+        const res = await fetch('/api/org/add_aluno',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        if (res.ok) {
+          ['aluno-nome','aluno-obj','aluno-peso'].forEach(id=>document.getElementById(id).value='');
+          showToast(`${payload.nome} adicionado! ✅`,'success');
+          await carregarAlunos(); await carregarLimitesAlunos();
+        } else { const d=await res.json(); if (d.limite) abrirLimite(d.limite, d.gratis); else showToast(d.erro||'Erro ao adicionar.','error'); }
+      } catch(e){ showToast('Erro de conexão.','error'); }
+      btn.innerHTML='<i class="fa-solid fa-user-plus"></i> Cadastrar aluno'; btn.disabled=false;
+    }
+
+    async function excluirAluno(id, nome) {
+      if (!confirm(`Excluir ${nome} e todo o histórico? Irreversível.`)) return;
+      const res = await fetch(`/api/org/delete_aluno/${id}`,{method:'DELETE'});
+      if (res.ok) { showToast('Aluno excluído.','success'); await carregarAlunos(); await carregarLimitesAlunos(); }
+    }
+
+    // Envia o link do app: compartilhamento nativo no celular, senão copia a mensagem pronta
+    function copiarTexto(texto) {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto);
+      // Safari antigo: textarea fora da tela
+      const el = document.createElement('textarea');
+      el.value = texto;
+      el.setAttribute('readonly', '');
+      el.style.cssText = 'position:absolute;left:-9999px';
+      document.body.appendChild(el);
+      el.select();
+      const ok = document.execCommand('copy');
+      el.remove();
+      return ok ? Promise.resolve() : Promise.reject();
+    }
+    // Limite do plano: explica o que o próximo plano libera, com saída fácil ("Agora não")
+    function abrirLimite(limite, gratis) {
+      const prox = gratis ? { nome: 'Essencial', n: 10 } : limite < 20 ? { nome: 'Iniciante', n: 20 } : limite < 40 ? { nome: 'Consolidado', n: 40 } : limite < 80 ? { nome: 'Premium', n: 80 } : { nome: 'Sob medida', n: '+80' };
+      document.getElementById('lim-titulo').textContent = gratis ? `Você chegou aos ${limite} alunos do plano grátis` : `Você chegou ao limite de ${limite} alunos do seu plano`;
+      document.getElementById('lim-atual-nome').textContent = gratis ? 'Grátis' : 'Seu plano';
+      document.getElementById('lim-atual-n').textContent = `${limite} alunos`;
+      document.getElementById('lim-prox-nome').textContent = prox.nome;
+      document.getElementById('lim-prox-n').textContent = `${prox.n} alunos`;
+      const itens = gratis
+        ? ['Fotos de refeição com IA sem limite', 'PDFs com a sua logo', 'Diário do aluno']
+        : ['Mais alunos no mesmo painel', 'Tudo o que você já usa hoje', 'Suporte prioritário no Premium'];
+      document.getElementById('lim-lista').innerHTML = itens.map(t => `<li><i class="fa-solid fa-check"></i>${t}</li>`).join('');
+      document.getElementById('lim-preco').innerHTML = gratis
+        ? 'R$ 59/mês, sem fidelidade. Cancele quando quiser.'
+        : 'Troque de plano quando quiser, sem fidelidade.';
+      document.getElementById('lim-cta').innerHTML = `<i class="fa-solid fa-unlock"></i> ${gratis ? 'Liberar 10 alunos' : 'Ver planos maiores'}`;
+      abrirModal('modal-limite');
+    }
+
+    // Acesso do aluno: código que ele digita uma vez (ou link que já entra) e o aparelho fica conectado
+    let acessoAtual = null;
+    async function buscarAcesso(id, novo = false) {
+      const res = await fetch(`/api/org/acesso_aluno/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ novo }) });
+      if (!res.ok) throw new Error();
+      return res.json();
+    }
+    function mostrarAcesso() {
+      document.getElementById('ac-codigo').textContent = acessoAtual.codigo;
+      const n = acessoAtual.aparelhos;
+      document.getElementById('ac-aparelhos').textContent = n === 0 ? 'Nenhum aparelho conectado ainda' : n === 1 ? `${n} aparelho conectado` : `${n} aparelhos conectados`;
+      const btn = document.getElementById('ac-novo-btn');
+      btn.classList.remove('confirmar');
+      btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Gerar novo acesso';
+      document.getElementById('ac-novo-txt').textContent = 'Código vazou ou o aluno trocou de celular?';
+    }
+    async function compartilharAluno(id, nome) {
+      try { acessoAtual = { ...(await buscarAcesso(id)), id, nome }; }
+      catch { return showToast('Não foi possível gerar o acesso.', 'error'); }
+      carregarPassos();
+      document.getElementById('ac-nome').textContent = String(nome || '').trim().split(/\s+/)[0];
+      mostrarAcesso();
+      abrirModal('modal-acesso');
+    }
+    async function copiarCodigoAcesso() {
+      try { await copiarTexto(acessoAtual.codigo); showToast('Código copiado.', 'success'); }
+      catch { showToast('Não foi possível copiar.', 'error'); }
+    }
+    async function gerarNovoAcesso() {
+      const btn = document.getElementById('ac-novo-btn');
+      // primeiro clique pede confirmação no próprio botão
+      if (!btn.classList.contains('confirmar')) {
+        btn.classList.add('confirmar');
+        btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Confirmar';
+        document.getElementById('ac-novo-txt').textContent = 'O código e o link atuais param de funcionar e o aluno sai de todos os aparelhos.';
+        return;
+      }
+      btn.disabled = true;
+      try {
+        acessoAtual = { ...acessoAtual, ...(await buscarAcesso(acessoAtual.id, true)) };
+        mostrarAcesso();
+        showToast('Novo acesso gerado. Envie a mensagem de novo.', 'success');
+      } catch { showToast('Não foi possível gerar o novo acesso.', 'error'); }
+      btn.disabled = false;
+    }
+    async function enviarMensagemAcesso() {
+      const primeiro = String(acessoAtual.nome || '').trim().split(/\s+/)[0];
+      const texto = `Oi, ${primeiro}! Seu treino e sua dieta já estão no app.\n\n` +
+        `Toque para entrar: ${acessoAtual.link}\n\n` +
+        `Se pedir, seu código de acesso é ${acessoAtual.codigo}`;
+      if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+        try { await navigator.share({ title: 'Seu app de treino e dieta', text: texto }); return; }
+        catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      try {
+        await copiarTexto(texto);
+        showToast(`Mensagem para ${primeiro} copiada. É só colar no WhatsApp.`, 'success');
+      } catch { showToast('Não foi possível copiar. Código: ' + acessoAtual.codigo, 'error'); }
+    }
+    // ==============================================================================
+
+    function abrirEditarAluno(id,nome,obj,peso) {
+      document.getElementById('edit-aluno-id').value=id;
+      document.getElementById('edit-aluno-nome').value=nome;
+      document.getElementById('edit-aluno-obj').value=obj;
+      document.getElementById('edit-aluno-peso').value=peso||'';
+      abrirModal('modal-editar-aluno');
+    }
+    async function salvarEdicaoAluno() {
+      const id=document.getElementById('edit-aluno-id').value;
+      const payload={nome:document.getElementById('edit-aluno-nome').value,objetivo:document.getElementById('edit-aluno-obj').value,peso_inicial:parseFloat(document.getElementById('edit-aluno-peso').value)||0};
+      if(!payload.nome) return showToast('Nome obrigatório.','error');
+      const res=await fetch(`/api/org/edit_aluno/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      if(res.ok){fecharModal('modal-editar-aluno');await carregarAlunos();showToast('Dados atualizados!','success');}
+    }
+
+    /* ── DOSSIÊ ── */
+    async function abrirDossie(id, nome) {
+      document.getElementById('dossie-nome').innerText = nome;
+      abrirModal('modal-dossie');
+      document.getElementById('dossie-content').innerHTML=`<div style="text-align:center;padding:48px;"><i class="fa-solid fa-spinner fa-spin-custom" style="font-size:2rem;color:var(--primary);"></i><p style="margin-top:14px;color:var(--muted);font-weight:600;">Carregando...</p></div>`;
+      try {
+        const [rC,rD,rT]=await Promise.all([fetch('/api/org/checkins'),fetch('/api/org/diario'),fetch('/api/org/treinos_concluidos')]);
+        window.dC=(await rC.json()).filter(c=>c.aluno_id===id);
+        window.dD=(await rD.json()).filter(d=>d.aluno_id===id);
+        window.dT=(await rT.json()).filter(t=>t.aluno_id===id);
+        ['checkin','diario','treino'].forEach(t=>document.getElementById('tab-btn-'+t).classList.toggle('active',t==='checkin'));
+        renderRelatorioTab('checkin');
+      } catch(e){ document.getElementById('dossie-content').innerHTML=`<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i><p>Erro ao carregar.</p></div>`; }
+    }
+    function fecharDossie(){ fecharModal('modal-dossie'); }
+
+    function renderRelatorioTab(tab) {
+      ['checkin','diario','treino'].forEach(t=>document.getElementById('tab-btn-'+t).classList.toggle('active',t===tab));
+      const c=document.getElementById('dossie-content');
+      c.innerHTML='';
+      if (tab==='checkin') {
+        if(!window.dC?.length){c.innerHTML=`<div class="empty"><i class="fa-solid fa-clipboard"></i><p>Nenhum check-in.</p></div>`;return;}
+        c.innerHTML=window.dC.map(ci=>`
+          <div style="background:var(--app-surface-2);border:1px solid var(--border);border-radius:12px;padding:15px;margin-bottom:13px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;padding-bottom:9px;border-bottom:1px dashed var(--app-line);">
+              <span style="font-size:0.82rem;font-weight:800;color:var(--app-ink-2);"><i class="fa-regular fa-calendar-days"></i> ${esc(ci.data)}</span>
+              ${ci.status_leitura===0?`<span class="badge badge-new">Por Ler</span>`:''}
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <div style="background:var(--app-surface);padding:13px 14px;border-radius:10px;border:1px solid var(--border);min-width:100px;text-align:center;">
+                <span style="font-size:0.66rem;color:var(--app-muted);font-weight:800;text-transform:uppercase;display:block;margin-bottom:3px;">Peso</span>
+                <strong style="font-size:1.35rem;color:var(--primary);">${ci.peso||'—'} kg</strong>
+              </div>
+              <div style="background:var(--app-surface);padding:13px 14px;border-radius:10px;border:1px solid var(--border);flex:1;min-width:200px;">
+                <span style="font-size:0.66rem;color:var(--app-muted);font-weight:800;text-transform:uppercase;display:block;margin-bottom:5px;">Feedback</span>
+                <span style="font-size:0.875rem;color:var(--app-ink-2);white-space:pre-wrap;line-height:1.5;">${esc(ci.feedback||'Sem comentário.')}</span>
+              </div>
+            </div>
+          </div>`).join('');
+      } else if (tab==='diario') {
+        if(!window.dD?.length){c.innerHTML=`<div class="empty"><i class="fa-solid fa-camera"></i><p>Nenhuma entrada no diário.</p></div>`;return;}
+        c.innerHTML=window.dD.map(d=>`
+          <div class="diario-card" style="margin-bottom:13px;">
+            ${d.foto?`<img src="${d.foto}" class="diario-img">`:''}
+            <div class="diario-body">
+              <div class="diario-head"><span style="font-size:0.8rem;color:var(--muted);font-weight:600;"><i class="fa-regular fa-clock"></i> ${esc(d.data)}</span></div>
+              <div class="diario-ia"><strong><i class="fa-solid fa-brain"></i> Análise da IA</strong>${esc(d.analise_ia||'—')}</div>
+            </div>
+          </div>`).join('');
+      } else {
+        if(!window.dT?.length){c.innerHTML=`<div class="empty"><i class="fa-solid fa-dumbbell"></i><p>Nenhum treino registrado.</p></div>`;return;}
+        c.innerHTML=window.dT.map(t=>{
+          const comp=t.status.includes('Completo'),desc=t.status==='Descansou';
+          return `<div class="log-item" style="margin-bottom:9px;">
+            <div class="log-item-l">
+              <div class="log-avatar ${desc?'rest':''}"><i class="fa-solid ${desc?'fa-bed':'fa-dumbbell'}"></i></div>
+              <div><span class="log-name">${esc(t.treino_nome)}</span><span class="log-sub">${esc(t.data)}</span></div>
+            </div>
+            <span class="badge ${desc?'badge-solid-dark':comp?'badge-solid-green':'badge-solid-yellow'}">${esc(t.status)}</span>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    /* ── ANAMNESE PROFISSIONAL ── */
+    let currentAnaId = null;
+    // Mesmas perguntas de rotas/anamnese.py (PARQ), na mesma ordem
+    const PARQ = [
+      'Algum médico já disse que você tem problema no coração e que só deve fazer atividade física recomendada por um médico?',
+      'Você sente dor no peito quando faz atividade física?',
+      'No último mês, você sentiu dor no peito sem estar fazendo atividade física?',
+      'Você perde o equilíbrio por tontura ou já desmaiou alguma vez?',
+      'Você tem algum problema nos ossos ou nas articulações que pode piorar com atividade física?',
+      'Algum médico receita remédio para sua pressão ou para o coração?',
+      'Você sabe de algum outro motivo pelo qual não deveria fazer atividade física?',
+    ];
+    let anaOriginal = {};
+    function mostrarInfoAluno(id, d) {
+      const box = document.getElementById('ana-aluno-info');
+      if (!d.parq) {
+        box.innerHTML = `<div class="ana-pedir"><i class="fa-solid fa-mobile-screen"></i><div><strong>O aluno pode preencher sozinho</strong>
+          <small>No app dele aparece "Complete sua ficha de saúde", com PAR-Q. O que ele responder aparece aqui.</small></div>
+          <button class="btn btn-sm" type="button" data-msg="${esc(JSON.stringify({ id, sit: 'anamnese' }))}"><i class="fa-brands fa-whatsapp"></i> Avisar o aluno</button></div>`;
+        return;
+      }
+      const quando = d.preenchida_pelo_aluno ? new Date(d.preenchida_pelo_aluno).toLocaleDateString('pt-BR') : '';
+      box.innerHTML = `<div class="ana-block ana-parq-box ${d.parq_positivo ? 'positivo' : ''}">
+        <div class="ana-block-title"><div class="ana-num"><i class="fa-solid fa-heart-pulse"></i></div> PAR-Q ${quando ? `<small>respondido pelo aluno em ${quando}</small>` : ''}</div>
+        ${d.parq_positivo ? `<div class="alert alert-danger" style="display:flex"><i class="fa-solid fa-triangle-exclamation"></i><span>Resposta "Sim" no PAR-Q: peça liberação médica antes de treinos intensos.</span></div>` : ''}
+        <ol class="ana-parq-lista">${PARQ.map((q, i) => { const r = d.parq['q' + (i + 1)]; return `<li class="${r === 'Sim' ? 'sim' : ''}"><span>${esc(q)}</span><b>${esc(r || '–')}</b></li>`; }).join('')}</ol>
+        ${d.parq_positivo ? `<label class="eq-check"><input type="checkbox" id="ana-liberacao" ${d.liberacao_medica ? 'checked' : ''}> O aluno apresentou liberação médica</label>` : ''}
+      </div>`;
+    }
+
+    async function abrirAnamnese(id, nome, peso) {
+      currentAnaId = id;
+      anaOriginal = {};
+      document.getElementById('ana-aluno-info').innerHTML = '';
+      document.getElementById('ana-subtitle').innerText = `Paciente: ${nome}`;
+      // Limpar tudo
+      ['ana-nascimento','ana-profissao','ana-telefone','ana-indicacao','ana-peso','ana-altura','ana-cintura','ana-quadril','ana-braco','ana-coxa','ana-bf','ana-meta-peso','ana-medicamentos','ana-cirurgias','ana-lesoes','ana-horas-sono','ana-modalidades','ana-tempo-pratica','ana-restricoes','ana-nao-gosta','ana-favoritos','ana-lista-suplementos','ana-motivacao','ana-obs','ana-stress','ana-cond','ana-comp'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+      ['ana-sexo','ana-civil','ana-tabagismo','ana-alcool','ana-sono','ana-intestino','ana-ativo','ana-freq','ana-tempo-treino','ana-local','ana-refeicoes','ana-suplementos','ana-hidratacao','ana-objetivo-principal','ana-prazo','ana-budget'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+      document.querySelectorAll('.checkbox-pill input[type="checkbox"]').forEach(cb=>{ cb.checked=false; cb.closest('.checkbox-pill').classList.remove('checked'); });
+      document.querySelectorAll('.scale-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('#modal-anamnese .ana-mais').forEach(det => { det.open = false; });
+      ['cr-imc','cr-agua','cr-tmb','cr-rcq'].forEach(id=>document.getElementById(id).innerText='—');
+      document.getElementById('cr-imc-class').innerText='Preencha peso e altura';
+      document.getElementById('cr-rcq-class').innerText='Cintura ÷ Quadril';
+      if (peso) document.getElementById('ana-peso').value = peso;
+      abrirModal('modal-anamnese');
+
+      try {
+        const res = await fetch(`/api/org/anamnese/${id}`);
+        if (!res.ok) return;
+        const d = await res.json();
+        anaOriginal = d;
+        mostrarInfoAluno(id, d);
+        // Popular campos simples
+        const simples = ['nascimento','sexo','civil','profissao','telefone','indicacao','peso','altura','cintura','quadril','braco','coxa','bf','meta-peso','medicamentos','cirurgias','lesoes','tabagismo','alcool','sono','intestino','horas-sono','ativo','freq','tempo-treino','local','modalidades','tempo-pratica','cond','refeicoes','suplementos','hidratacao','restricoes','nao-gosta','favoritos','lista-suplementos','objetivo-principal','prazo','budget','motivacao','obs'];
+        simples.forEach(k => {
+          const el = document.getElementById('ana-'+k);
+          if (el && d[k] !== undefined) el.value = d[k];
+        });
+        // Checkboxes
+        if (d.doencas) d.doencas.forEach(v=>{ const cb=document.querySelector(`#checkboxes-doencas input[value="${v}"]`); if(cb){cb.checked=true;cb.closest('.checkbox-pill').classList.add('checked');} });
+        if (d.intol)   d.intol.forEach(v=>{ const cb=document.querySelector(`#checkboxes-intol input[value="${v}"]`); if(cb){cb.checked=true;cb.closest('.checkbox-pill').classList.add('checked');} });
+        // Scales
+        ['stress','comp'].forEach(k=>{
+          if (d[k]) {
+            const btn=document.querySelector(`#scale-${k} .scale-btn:nth-child(${d[k]})`);
+            if(btn){btn.classList.add('active');document.getElementById(`ana-${k}`).value=d[k];}
+          }
+        });
+        if (d.cond) {
+          const btn=document.querySelector(`#scale-cond .scale-btn:nth-child(${d.cond})`);
+          if(btn){btn.classList.add('active');document.getElementById('ana-cond').value=d.cond;}
+        }
+        calcularAnaMedidas();
+        // "Mais detalhes" abre sozinho quando já tem algo preenchido
+        document.querySelectorAll('#modal-anamnese .ana-mais').forEach(det => {
+          det.open = [...det.querySelectorAll('input, select, textarea')].some(el => el.value && el.value.trim());
+        });
+      } catch(e){}
+    }
+
+    function calcularAnaMedidas() {
+      const peso=parseFloat(document.getElementById('ana-peso').value)||0;
+      const alt=parseFloat(document.getElementById('ana-altura').value)||0;
+      const cin=parseFloat(document.getElementById('ana-cintura').value)||0;
+      const quad=parseFloat(document.getElementById('ana-quadril').value)||0;
+      const sexo=document.getElementById('ana-sexo').value;
+
+      if (peso>0 && alt>0) {
+        const altM=alt/100, imc=(peso/(altM*altM)).toFixed(1);
+        document.getElementById('cr-imc').innerText=imc;
+        let cls=imc<18.5?'Abaixo do peso':imc<25?'Peso normal ✅':imc<30?'Sobrepeso':imc<35?'Obesidade I':'Obesidade II+';
+        document.getElementById('cr-imc-class').innerText=cls;
+      }
+      if (peso>0) document.getElementById('cr-agua').innerText=`${Math.round(peso*35)} ml/dia`;
+      if (peso>0 && alt>0 && sexo) {
+        const altCm=alt;
+        const tmb=sexo==='Masculino'?Math.round(88.36+(13.4*peso)+(4.8*altCm)-453):Math.round(447.6+(9.25*peso)+(3.098*altCm)-330);
+        document.getElementById('cr-tmb').innerText=`${tmb} kcal`;
+      }
+      if (cin>0 && quad>0) {
+        const rcq=(cin/quad).toFixed(2);
+        document.getElementById('cr-rcq').innerText=rcq;
+        const risco=sexo==='Masculino'?(rcq<0.90?'Baixo risco':'Alto risco'):(rcq<0.85?'Baixo risco':'Alto risco');
+        document.getElementById('cr-rcq-class').innerText=risco;
+      }
+    }
+
+    async function salvarAnamnese() {
+      if (!currentAnaId) return;
+      const getV=id=>(document.getElementById(id)||{}).value||'';
+      const getChecks=groupId=>[...document.querySelectorAll(`#${groupId} input:checked`)].map(cb=>cb.value);
+      const payload = {
+        nascimento:getV('ana-nascimento'), sexo:getV('ana-sexo'), civil:getV('ana-civil'),
+        profissao:getV('ana-profissao'), telefone:getV('ana-telefone'), indicacao:getV('ana-indicacao'),
+        peso:getV('ana-peso'), altura:getV('ana-altura'), cintura:getV('ana-cintura'),
+        quadril:getV('ana-quadril'), braco:getV('ana-braco'), coxa:getV('ana-coxa'),
+        bf:getV('ana-bf'), 'meta-peso':getV('ana-meta-peso'),
+        doencas:getChecks('checkboxes-doencas'), intol:getChecks('checkboxes-intol'),
+        medicamentos:getV('ana-medicamentos'), cirurgias:getV('ana-cirurgias'), lesoes:getV('ana-lesoes'),
+        tabagismo:getV('ana-tabagismo'), alcool:getV('ana-alcool'), sono:getV('ana-sono'),
+        intestino:getV('ana-intestino'), 'horas-sono':getV('ana-horas-sono'), stress:getV('ana-stress'),
+        ativo:getV('ana-ativo'), freq:getV('ana-freq'), 'tempo-treino':getV('ana-tempo-treino'),
+        local:getV('ana-local'), modalidades:getV('ana-modalidades'), 'tempo-pratica':getV('ana-tempo-pratica'),
+        cond:getV('ana-cond'),
+        refeicoes:getV('ana-refeicoes'), suplementos:getV('ana-suplementos'), hidratacao:getV('ana-hidratacao'),
+        restricoes:getV('ana-restricoes'), 'nao-gosta':getV('ana-nao-gosta'), favoritos:getV('ana-favoritos'),
+        'lista-suplementos':getV('ana-lista-suplementos'),
+        'objetivo-principal':getV('ana-objetivo-principal'), prazo:getV('ana-prazo'), budget:getV('ana-budget'),
+        comp:getV('ana-comp'), motivacao:getV('ana-motivacao'), obs:getV('ana-obs'),
+      };
+      Object.assign(payload, Object.fromEntries(Object.entries(anaOriginal).filter(([k]) => !(k in payload))));
+      const lib = document.getElementById('ana-liberacao');
+      if (lib) payload.liberacao_medica = lib.checked;
+      const btn=document.getElementById('btn-salvar-ana');
+      btn.innerHTML='<i class="fa-solid fa-spinner fa-spin-custom"></i> Salvando...'; btn.disabled=true;
+      try {
+        const res=await fetch(`/api/org/anamnese/${currentAnaId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        if(res.ok){showToast('Anamnese salva com sucesso! ✅','success');fecharModal('modal-anamnese');}
+        else showToast('Erro ao salvar.','error');
+      } catch(e){showToast('Erro de conexão.','error');}
+      btn.innerHTML='<i class="fa-solid fa-save"></i> Salvar Anamnese Completa'; btn.disabled=false;
+    }
+
+    /* ── AVALIAÇÃO FÍSICA ── */
+    function abrirAvaliacao(id, nome) {
+      document.getElementById('av-aluno-id').value=id;
+      document.getElementById('avaliacao-subtitle').innerText=`Paciente: ${nome}`;
+      document.getElementById('av-data').valueAsDate=new Date();
+      ['av-peso','av-bf','av-cintura','av-braco','av-coxa'].forEach(i=>document.getElementById(i).value='');
+      ['av-foto-frente','av-foto-perfil','av-foto-costas'].forEach(i=>document.getElementById(i).value='');
+      ['prev-frente','prev-perfil','prev-costas'].forEach(i=>{const el=document.getElementById(i);el.style.display='none';el.src='';});
+      document.getElementById('av-imc-result').style.display='none';
+      abrirModal('modal-avaliacao');
+    }
+
+    function calcularAvIMC() {
+      // IMC auto not possible without height in this modal — show nothing
+    }
+
+    function previewFoto(input, previewId) {
+      const file=input.files[0];
+      if (!file) return;
+      const reader=new FileReader();
+      reader.onload=e=>{
+        const img=document.getElementById(previewId);
+        img.src=e.target.result; img.style.display='block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function fotoToBase64(inputId) {
+      return new Promise(resolve=>{
+        const input=document.getElementById(inputId);
+        if(!input.files[0]) return resolve('');
+        const r=new FileReader();
+        r.onload=e=>resolve(e.target.result);
+        r.readAsDataURL(input.files[0]);
+      });
+    }
+
+    async function salvarAvaliacao() {
+      const peso=parseFloat(document.getElementById('av-peso').value);
+      if(!peso) return showToast('Peso é obrigatório.','error');
+      const btn=document.getElementById('btn-salvar-av');
+      btn.innerHTML='<i class="fa-solid fa-spinner fa-spin-custom"></i> Salvando...'; btn.disabled=true;
+      try {
+        const [fF,fP,fC]=await Promise.all([fotoToBase64('av-foto-frente'),fotoToBase64('av-foto-perfil'),fotoToBase64('av-foto-costas')]);
+        const payload={
+          aluno_id:parseInt(document.getElementById('av-aluno-id').value),
+          data:document.getElementById('av-data').value,
+          peso, bf:parseFloat(document.getElementById('av-bf').value)||0,
+          cintura:parseFloat(document.getElementById('av-cintura').value)||0,
+          braco:parseFloat(document.getElementById('av-braco').value)||0,
+          coxa:parseFloat(document.getElementById('av-coxa').value)||0,
+          foto_frente:fF, foto_perfil:fP, foto_costas:fC
+        };
+        const res=await fetch('/api/org/add_evolucao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        if(res.ok){showToast('Avaliação registrada! ✅','success');fecharModal('modal-avaliacao');}
+        else showToast('Erro ao registrar.','error');
+      } catch(e){showToast('Erro de conexão.','error');}
+      btn.innerHTML='<i class="fa-solid fa-save"></i> Salvar Avaliação'; btn.disabled=false;
+    }
+
+    /* ── MENSAGEM PARA O ALUNO (WhatsApp) ── */
+    // {nome} e os dados de cada situação são trocados na hora; o personal edita antes de mandar
+    const MENSAGENS = {
+      parado: ['Sumiu', 'Oi, {nome}! Senti sua falta nos treinos. Faz {dias} dias desde o último. Bora voltar esta semana? Se algo atrapalhou, me conta que a gente ajusta.'],
+      nunca: ['Primeiro treino', 'Oi, {nome}! Sua ficha já está no app. Que tal fazer o primeiro treino esta semana? Qualquer dúvida nos exercícios, me chama.'],
+      dor: ['Dor', 'Oi, {nome}, vi que você sentiu dor{local} no treino. Como está hoje? Me conta mais para eu ajustar a ficha.'],
+      fadiga: ['Cansaço', 'Oi, {nome}! Seus últimos treinos foram bem puxados. Esta semana vamos pegar um pouco mais leve para você recuperar e voltar mais forte.'],
+      frequencia: ['Frequência', 'Oi, {nome}! Nas últimas 4 semanas você fez {feitos} de {meta} treinos da ficha. Quais dias funcionam melhor para você? Posso ajustar a ficha à sua rotina.'],
+      carga: ['Subir carga', 'Oi, {nome}! Você mandou muito bem no {exercicio}: no próximo treino pode subir para {kg} kg.'],
+      reduzir: ['Reduzir carga', 'Oi, {nome}! No {exercicio} a gente vai dar um passo atrás para ir mais longe: no próximo treino usa {kg} kg e foca em subir as repetições.'],
+      parabens: ['Parabéns', 'Parabéns, {nome}! Você fez {feitos} treinos nas últimas 4 semanas. Continua assim!'],
+      passos: ['Movimento', 'Oi, {nome}! Vi pelo relógio que você se mexeu bem menos esta semana, uns {passos} passos por dia. Está tudo bem? Que tal uma caminhada de 20 minutos nos dias sem treino?'],
+      anamnese: ['Ficha de saúde', 'Oi, {nome}! Antes do nosso primeiro treino, preenche sua ficha de saúde? Leva uns 3 minutos: é só abrir o app e tocar em "Complete sua ficha de saúde".'],
+    };
+    let msgAtual = null;
+    async function abrirMensagem(alunoId, situacao, dados = {}) {
+      msgAtual = { alunoId, situacao, dados, contato: null };
+      document.getElementById('msg-texto').value = '';
+      document.getElementById('msg-titulo').textContent = 'Mensagem';
+      abrirModal('modal-msg');
+      try { const r = await fetch(`/api/org/aluno_contato/${alunoId}`); if (r.ok) msgAtual.contato = await r.json(); } catch {}
+      const c = msgAtual.contato || {};
+      document.getElementById('msg-titulo').textContent = c.nome ? `Mensagem para ${c.nome}` : 'Mensagem';
+      document.getElementById('msg-tipos').innerHTML = Object.entries(MENSAGENS).map(([k, [rot]]) =>
+        `<button type="button" class="at-chip ${k === situacao ? 'on' : ''}" onclick="trocarMensagem('${k}')">${rot}</button>`).join('');
+      trocarMensagem(situacao);
+    }
+    function trocarMensagem(situacao) {
+      msgAtual.situacao = situacao;
+      document.querySelectorAll('#msg-tipos .at-chip').forEach(b => b.classList.toggle('on', b.getAttribute('onclick') === `trocarMensagem('${situacao}')`));
+      const c = msgAtual.contato || {}, d = { nome: c.primeiro_nome || '', ...msgAtual.dados };
+      d.local = d.local && d.local !== 'não informado' ? ` (${d.local})` : '';
+      const modelo = window.t ? window.t(MENSAGENS[situacao][1]) : MENSAGENS[situacao][1];
+      document.getElementById('msg-texto').value = modelo.replace(/\{(\w+)\}/g, (_, k) => d[k] ?? '');
+      atualizarLinkWhats();
+    }
+    function atualizarLinkWhats() {
+      const tel = msgAtual?.contato?.whatsapp, a = document.getElementById('msg-whats');
+      a.hidden = !tel;
+      if (tel) a.href = `https://wa.me/${tel}?text=${encodeURIComponent(document.getElementById('msg-texto').value)}`;
+      document.getElementById('msg-dica').textContent = tel ? 'Abre o WhatsApp com a mensagem pronta. Você confere e envia de lá.'
+        : 'O aluno não tem telefone na anamnese. Copie a mensagem ou cadastre o telefone para abrir direto no WhatsApp.';
+    }
+    document.getElementById('msg-texto').addEventListener('input', atualizarLinkWhats);
+    function copiarMensagem() {
+      navigator.clipboard.writeText(document.getElementById('msg-texto').value).then(() => showToast('Mensagem copiada!', 'success'));
+    }
+    // botões com data-msg='{"id":..,"sit":"..","dados":{..}}' em qualquer lugar do painel
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-msg]');
+      if (!b) return;
+      e.preventDefault();
+      try { const m = JSON.parse(b.dataset.msg); abrirMensagem(m.id, m.sit, m.dados || {}); } catch {}
+    });
+    const botaoMsg = (id, sit, dados = {}) => `<button type="button" class="at-msg" data-msg="${esc(JSON.stringify({ id, sit, dados }))}" title="Mandar mensagem" aria-label="Mandar mensagem"><i class="fa-brands fa-whatsapp"></i></button>`;
+
+    async function semanaLeveAluno(id, nome) {
+      const ok = await appConfirmar(`Por 7 dias, a partir de hoje, ${nome} treina a mesma ficha com cerca de 40% menos séries. No 8º dia a ficha atual volta sozinha.`,
+        { titulo: 'Criar uma semana leve?', icone: 'fa-feather', ok: 'Criar semana leve' });
+      if (!ok) return;
+      try {
+        const r = await fetch('/api/treino/semana_leve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aluno_id: id }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.erro || 'Não foi possível criar a semana leve.');
+        showToast(`Semana leve criada até ${d.fim.split('-').reverse().slice(0, 2).join('/')}.`, 'success');
+        abrirMensagem(id, 'fadiga');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    /* ── ATIVIDADE DOS ALUNOS ── */
+    let atividade = null, atFiltro = 'todos', regFiltro = 'todos', regOffset = 0;
+    const brDia = s => { const [a, m, d] = s.split('-'); return `${d}/${m}`; };
+    const numLocal = n => Number(n).toLocaleString(window.I18N?.locale || 'pt-BR', { maximumFractionDigits: 1 });
+    function carregarTreinosLogs() { carregarAtividade(); carregarRegistros(); }
+
+    async function carregarAtividade() {
+      const lista = document.getElementById('at-lista');
+      if (!atividade) lista.innerHTML = '<div class="ri-skel"></div><div class="ri-skel curto"></div><div class="ri-skel"></div>';
+      try { const r = await fetch('/api/org/atividade'); if (!r.ok) throw 0; atividade = await r.json(); }
+      catch { lista.innerHTML = '<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i><p>Não foi possível carregar a atividade.</p></div>'; return; }
+      const s = atividade.resumo, dif = s.sessoes_7d - s.sessoes_7d_anterior;
+      document.getElementById('at-resumo').innerHTML = `
+        <div class="at-kpi"><span>Treinos e corridas</span><strong>${s.sessoes_7d}</strong>
+          <small class="${dif > 0 ? 'up' : dif < 0 ? 'down' : ''}">${dif === 0 ? 'igual à semana anterior' : `${dif > 0 ? '+' : ''}${dif} vs. semana anterior`}</small></div>
+        <div class="at-kpi"><span>Alunos ativos</span><strong>${s.ativos_7d} <small style="display:inline">de ${s.alunos}</small></strong><small>treinaram nos últimos 7 dias</small></div>
+        <div class="at-kpi"><span>Esforço médio</span><strong>${s.pse_medio_7d != null ? numLocal(s.pse_medio_7d) : '–'}${s.pse_medio_7d ? '<small style="display:inline">/10</small>' : ''}</strong><small>nos últimos 7 dias</small></div>
+        <div class="at-kpi ${s.dores_7d ? 'alerta' : ''}"><span>Relatos de dor</span><strong>${s.dores_7d}</strong><small>nos últimos 7 dias</small></div>
+        ${s.km_7d ? `<div class="at-kpi"><span>Km corridos</span><strong>${numLocal(s.km_7d)}</strong><small>nos últimos 7 dias</small></div>` : ''}`;
+      const n = f => atividade.alunos.filter(filtroAluno(f)).length;
+      document.querySelectorAll('#at-filtros .at-chip').forEach(b => {
+        const q = b.dataset.f === 'todos' ? '' : n(b.dataset.f);
+        b.innerHTML = b.textContent.replace(/\s*\d+$/, '') + (q ? ` <b>${q}</b>` : '');
+      });
+      desenharAtividade();
+    }
+
+    const filtroAluno = f => a => f === 'todos' || (f === 'atencao' ? ['dor', 'parado', 'abaixo'].includes(a.status) : a.status === f);
+
+    function desenharAtividade() {
+      const lista = document.getElementById('at-lista');
+      const hoje = atividade.dias[atividade.dias.length - 1];
+      const ordem = { dor: 0, parado: 1, abaixo: 2, sem_meta: 3, no_ritmo: 4 };
+      const alunos = atividade.alunos.filter(filtroAluno(atFiltro)).sort((a, b) => ordem[a.status] - ordem[b.status] || a.nome.localeCompare(b.nome));
+      if (!atividade.alunos.length) { lista.innerHTML = '<div class="empty"><i class="fa-solid fa-users"></i><p>Cadastre alunos para acompanhar a atividade deles aqui.</p></div>'; return; }
+      if (!alunos.length) { lista.innerHTML = '<div class="empty"><i class="fa-solid fa-circle-check"></i><p>Nenhum aluno neste filtro.</p></div>'; return; }
+      const rotDia = { treino: 'treino', corrida: 'corrida', treino_corrida: 'treino e corrida', exercicio: 'exercício do relógio', descanso: 'descanso' };
+      lista.innerHTML = alunos.map(a => {
+        const tags = [];
+        if (a.dores_14d) tags.push(`<span class="at-tag dor"><i class="fa-solid fa-triangle-exclamation"></i> Relatos de dor: ${a.dores_14d}</span>`);
+        if (a.dias_parado === null) tags.push('<span class="at-tag parado">Nunca registrou</span>');
+        else if (a.dias_parado >= 7) tags.push(`<span class="at-tag parado">Parado há ${a.dias_parado} dias</span>`);
+        if (a.pse_medio) tags.push(`<span class="at-tag">Esforço ${numLocal(a.pse_medio)}</span>`);
+        if (a.km_7d) tags.push(`<span class="at-tag">${numLocal(a.km_7d)} km na semana</span>`);
+        if (a.status === 'no_ritmo' && !tags.length) tags.push('<span class="at-tag ok">No ritmo</span>');
+        const freq = a.meta_semana
+          ? `<span>${a.sessoes_28d} de ${a.meta_semana * 4} sessões em 4 semanas</span><span class="at-barra"><i class="${a.frequencia_pct < 60 ? 'baixo' : ''}" style="width:${Math.min(100, a.frequencia_pct)}%"></i></span>`
+          : `<span>Sessões em 4 semanas: ${a.sessoes_28d}</span><small style="color:var(--app-muted)">Sem ficha ou planilha para comparar</small>`;
+        return `<div class="at-row">
+          <div class="at-nome"><span class="at-av">${esc(a.nome.trim().charAt(0).toUpperCase())}</span>
+            <div style="min-width:0"><strong>${esc(a.nome)}</strong><small>${a.ultimo ? `Último registro: ${brDia(a.ultimo)}` : 'Sem registros'}</small></div></div>
+          <div class="at-dias" aria-label="Últimos 14 dias">${a.dias.map(d => `<i class="at-q ${d.tipo || ''} ${d.dor ? 'dor' : ''} ${d.data === hoje ? 'hoje' : ''}" title="${brDia(d.data)}: ${rotDia[d.tipo] || 'nada registrado'}${d.dor ? ', com dor' : ''}"></i>`).join('')}</div>
+          <div class="at-freq-info">${freq}${tags.length ? `<div class="at-tags">${tags.join('')}</div>` : ''}</div>
+          <div class="at-acoes">
+            ${(() => { const sit = a.status === 'dor' ? 'dor' : a.status === 'parado' ? (a.dias_parado === null ? 'nunca' : 'parado') : a.status === 'abaixo' ? 'frequencia' : 'parabens';
+              return `<button data-msg="${esc(JSON.stringify({ id: a.id, sit, dados: { dias: a.dias_parado, feitos: a.sessoes_28d, meta: a.meta_semana * 4 } }))}" title="Mandar mensagem" aria-label="Mandar mensagem para ${esc(a.nome)}" style="color:#16a34a"><i class="fa-brands fa-whatsapp"></i></button>`; })()}
+            ${PODE.clinico ? `<button onclick="abrirResumoIA({ id: ${a.id}, nome: ${esc(JSON.stringify(a.nome))} })" title="Resumo com IA" aria-label="Resumo com IA de ${esc(a.nome)}"><i class="fa-solid fa-wand-magic-sparkles"></i></button>` : ''}
+            <a href="/analise?aluno_id=${a.id}" title="Análise de treino" aria-label="Análise de treino de ${esc(a.nome)}"><i class="fa-solid fa-chart-line"></i></a>
+            <a href="/treino?aluno_id=${a.id}" title="Ficha de treino" aria-label="Ficha de ${esc(a.nome)}"><i class="fa-solid fa-dumbbell"></i></a>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('at-filtros').addEventListener('click', e => {
+      const b = e.target.closest('.at-chip'); if (!b) return;
+      atFiltro = b.dataset.f;
+      document.querySelectorAll('#at-filtros .at-chip').forEach(x => x.classList.toggle('on', x === b));
+      if (atividade) desenharAtividade();
+    });
+    document.getElementById('reg-filtros').addEventListener('click', e => {
+      const b = e.target.closest('.at-chip'); if (!b) return;
+      regFiltro = b.dataset.f;
+      document.querySelectorAll('#reg-filtros .at-chip').forEach(x => x.classList.toggle('on', x === b));
+      carregarRegistros();
+    });
+
+    async function carregarRegistros(mais = false) {
+      const c = document.getElementById('lista-treinos'), btn = document.getElementById('reg-mais');
+      regOffset = mais ? regOffset : 0;
+      let d;
+      try { const r = await fetch(`/api/org/atividade/registros?filtro=${regFiltro}&offset=${regOffset}&limite=30`); if (!r.ok) throw 0; d = await r.json(); }
+      catch { if (!mais) c.innerHTML = '<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i><p>Não foi possível carregar os registros.</p></div>'; return; }
+      regOffset += d.registros.length;
+      btn.hidden = !d.mais;
+      if (!mais) c.innerHTML = '';
+      if (!mais && !d.registros.length) { c.innerHTML = '<div class="empty"><i class="fa-solid fa-dumbbell"></i><p>Nenhum registro neste filtro.</p></div>'; return; }
+      const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const hojeIso = isoLocal(new Date()), ontem = isoLocal(new Date(Date.now() - 864e5));
+      let ultimoDia = c.dataset.ultimoDia && mais ? c.dataset.ultimoDia : '';
+      const pace = (km, min) => { if (!km || !min) return ''; const s = Math.round(min * 60 / km); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}/km`; };
+      const html = d.registros.map(t => {
+        const dia = t.data.slice(0, 10), hora = t.data.slice(11, 16);
+        const cab = dia !== ultimoDia ? `<div class="log-dia">${dia === hojeIso ? 'Hoje' : dia === ontem ? 'Ontem' : brDia(dia)}</div>` : '';
+        ultimoDia = dia;
+        const corrida = t.tipo === 'corrida', relogio = t.tipo === 'relogio', desc = t.status === 'Descansou', comp = (t.status || '').includes('Completo');
+        const titulo = corrida ? (t.distancia_km ? `Corrida de ${numLocal(t.distancia_km)} km` : 'Corrida') : t.titulo;
+        const meta = relogio ? [t.duracao_min ? Math.round(t.duracao_min) + ' min' : '', t.distancia_km ? numLocal(t.distancia_km) + ' km' : '', t.fc_media ? t.fc_media + ' bpm' : '', 'relógio'].filter(Boolean).join(' · ')
+          : corrida ? [t.duracao_min ? Math.round(t.duracao_min) + ' min' : '', pace(t.distancia_km, t.duracao_min), t.fc_media ? t.fc_media + ' bpm' : '', t.fonte === 'relogio' ? 'relógio' : ''].filter(Boolean).join(' · ')
+          : [t.duracao_min ? t.duracao_min + ' min' : ''].filter(Boolean).join('');
+        return cab + `<div class="log-item">
+          <div class="log-item-l">
+            <div class="log-avatar ${relogio ? 'relogio' : corrida ? 'corrida' : desc ? 'rest' : comp ? '' : 'partial'}"><i class="fa-solid ${relogio ? 'fa-heart-pulse' : corrida ? 'fa-person-running' : desc ? 'fa-bed' : 'fa-dumbbell'}"></i></div>
+            <div>
+              <span class="log-name">${esc(t.aluno_nome)}</span>
+              <span class="log-sub">${hora && hora !== '00:00' ? hora + ' · ' : ''}${esc(titulo || '')}${meta ? ' · ' + esc(meta) : ''}</span>
+              ${(t.pse || t.dor || t.obs) ? `<span class="log-fb">${t.pse ? `<b class="pse-chip" style="--n:${Number(t.pse) - 1}">Esforço ${Number(t.pse)}/10</b>` : ''}${t.dor ? `<b class="dor-chip"><i class="fa-solid fa-triangle-exclamation"></i> Dor: ${esc(t.dor_local || 'não informado')}</b>` : ''}${t.obs ? `<em>"${esc(t.obs)}"</em>` : ''}</span>` : ''}
+            </div>
+          </div>
+          ${corrida || relogio ? '' : `<span class="badge ${desc ? 'badge-solid-dark' : comp ? 'badge-solid-green' : 'badge-solid-yellow'}">${esc(t.status)}</span>`}
+        </div>`;
+      }).join('');
+      c.dataset.ultimoDia = ultimoDia;
+      c.insertAdjacentHTML('beforeend', html);
+    }
+
+    /* ── DIÁRIO ── */
+    /* ── PRECISA DE ATENÇÃO ── */
+    async function carregarAtencao() {
+      const dias = document.getElementById('atencao-dias').value;
+      let d;
+      try { const r = await fetch(`/api/org/atencao?dias=${dias}`); if (!r.ok) return; d = await r.json(); } catch { return; }
+      const br = x => x ? x.split('-').reverse().slice(0, 2).join('/') : '';
+      const link = (id, txt) => `<a href="/treino?aluno_id=${Number(id)}">${txt}</a>`;
+      const blocos = [];
+      if (d.dor.length) blocos.push({ cls: 'dor', ic: 'fa-triangle-exclamation', t: `${d.dor.length} relatou dor`,
+        itens: d.dor.map(x => `${link(x.id, esc(x.nome))}${botaoMsg(x.id, 'dor', { local: x.local })}<small>${esc(x.local)}, em ${br(x.data)}</small>`) });
+      if (d.carga.length) blocos.push({ cls: 'carga', ic: 'fa-arrow-trend-up', t: d.carga.length === 1 ? '1 sugestão de carga' : `${d.carga.length} sugestões de carga`,
+        itens: d.carga.map(x => `${link(x.id, esc(x.nome))}${botaoMsg(x.id, x.tipo === 'reduzir' ? 'reduzir' : 'carga', { exercicio: x.exercicio, kg: x.sugerida })}<small title="${esc(x.motivo || '')}"><i class="fa-solid ${x.tipo === 'reduzir' ? 'fa-arrow-down' : 'fa-arrow-up'}"></i> ${esc(x.exercicio)}: ${x.carga_atual} → ${x.sugerida} kg</small>`) });
+      if (d.fadiga?.length) blocos.push({ cls: 'dor', ic: 'fa-battery-quarter', t: `${d.fadiga.length} com fadiga alta`,
+        itens: d.fadiga.map(x => `<a href="/analise?aluno_id=${Number(x.id)}">${esc(x.nome)}</a>${PODE.treino ? `<button type="button" class="at-msg leve" onclick="semanaLeveAluno(${Number(x.id)}, ${esc(JSON.stringify(x.nome))})" title="Criar semana leve" aria-label="Criar semana leve"><i class="fa-solid fa-feather"></i></button>` : ''}${botaoMsg(x.id, 'fadiga')}<small>forma ${x.forma}: considere uma semana leve</small>`) });
+      if (d.corrida?.length) blocos.push({ cls: 'dor', ic: 'fa-person-running', t: `${d.corrida.length} com salto de volume na corrida`,
+        itens: d.corrida.map(x => `<a href="/corrida?aluno_id=${Number(x.id)}">${esc(x.nome)}</a><small>${esc(x.texto)}</small>`) });
+      if (d.passos?.length) blocos.push({ cls: 'parado', ic: 'fa-shoe-prints', t: d.passos.length === 1 ? '1 se mexendo bem menos' : `${d.passos.length} se mexendo bem menos`,
+        itens: d.passos.map(x => `<a href="/evolucao?aluno_id=${Number(x.id)}">${esc(x.nome)}</a>${botaoMsg(x.id, 'passos', { passos: x.media_7d.toLocaleString('pt-BR') })}<small>passos caíram ${x.queda_pct}% na semana (${x.media_7d.toLocaleString('pt-BR')}/dia)</small>`) });
+      const abrirAna = x => `<a href="#" onclick="abrirAnamnese(${Number(x.id)}, ${esc(JSON.stringify(x.nome))}, 0); return false;">${esc(x.nome)}</a>`;
+      if (d.parq?.length) blocos.push({ cls: 'dor', ic: 'fa-heart-pulse', t: `${d.parq.length} com PAR-Q positivo`,
+        itens: d.parq.map(x => `${abrirAna(x)}<small>peça liberação médica e marque na anamnese</small>`) });
+      if (d.fichas_novas?.length) blocos.push({ cls: 'fb', ic: 'fa-notes-medical', t: d.fichas_novas.length === 1 ? '1 ficha de saúde nova' : `${d.fichas_novas.length} fichas de saúde novas`,
+        itens: d.fichas_novas.map(x => `${abrirAna(x)}<small>preenchida pelo aluno em ${br(x.data)}</small>`) });
+      if (d.mensalidades?.length) blocos.push({ cls: 'dor', ic: 'fa-hand-holding-dollar', t: d.mensalidades.length === 1 ? '1 mensalidade atrasada' : `${d.mensalidades.length} mensalidades atrasadas`,
+        itens: d.mensalidades.map(x => `<a href="/mensalidades">${esc(x.nome)}</a><small>${x.dias === 1 ? `${Number(x.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}, há 1 dia` : `${Number(x.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}, há ${x.dias} dias`}</small>`) });
+      if (d.parados.length) blocos.push({ cls: 'parado', ic: 'fa-person-walking-arrow-right', t: `${d.parados.length} sem treinar há ${d.dias}+ dias`,
+        itens: d.parados.map(x => `${link(x.id, esc(x.nome))}${botaoMsg(x.id, x.ultimo ? 'parado' : 'nunca', { dias: x.ultimo ? Math.round((Date.now() - new Date(x.ultimo + 'T12:00')) / 864e5) : '' })}<small>${x.ultimo ? `último treino ${br(x.ultimo)}` : 'nunca registrou treino'}</small>`) });
+      if (d.ficha.length) blocos.push({ cls: 'ficha', ic: 'fa-clipboard-list', t: `${d.ficha.length} com ficha para ajustar`,
+        itens: d.ficha.map(x => `${link(x.id, esc(x.nome))}<small>${esc(x.motivo)}</small>`) });
+      if (d.feedbacks) blocos.push({ cls: 'fb', ic: 'fa-inbox', t: d.feedbacks === 1 ? '1 feedback sem ler' : `${d.feedbacks} feedbacks sem ler`,
+        itens: [`<a href="#checkins" onclick="showSection('checkins', document.querySelector('[data-section=checkins]'), true); return false;">Abrir feedbacks</a>`] });
+      const box = document.getElementById('box-atencao');
+      box.hidden = !blocos.length;
+      document.getElementById('atencao-grid').innerHTML = blocos.map(b => `
+        <div class="at-card ${b.cls}">
+          <div class="at-t"><i class="fa-solid ${b.ic}"></i> ${b.t}</div>
+          <ul>${b.itens.slice(0, 5).map(i => `<li>${i}</li>`).join('')}</ul>
+          ${b.itens.length > 5 ? `<details><summary>ver mais ${b.itens.length - 5}</summary><ul>${b.itens.slice(5).map(i => `<li>${i}</li>`).join('')}</ul></details>` : ''}
+        </div>`).join('');
+    }
+
+    async function carregarDiario() {
+      const res=await fetch('/api/org/diario');
+      const data=await res.json();
+      const c=document.getElementById('lista-diario');
+      if(!data.length){c.innerHTML=`<div class="empty" style="grid-column:1/-1"><i class="fa-solid fa-camera"></i><p>Nenhuma entrada no diário.</p></div>`;return;}
+      c.innerHTML=data.map(d=>`
+        <div class="diario-card">
+          ${d.foto?`<img src="${d.foto}" class="diario-img">`:''}
+          <div class="diario-body">
+            <div class="diario-head">
+              <span class="diario-aluno">${esc(d.aluno_nome)}</span>
+              <span style="font-size:0.75rem;color:var(--muted);font-weight:600;">${esc(d.data)}</span>
+            </div>
+            <div class="diario-ia"><strong><i class="fa-solid fa-brain"></i> Análise da IA</strong>${esc(d.analise_ia||'Análise indisponível.')}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    /* ── CHECKINS ── */
+    async function carregarCheckins() {
+      const res=await fetch('/api/org/checkins');
+      const data=await res.json();
+      const c=document.getElementById('lista-checkins');
+      if(!data.length){c.innerHTML=`<div class="empty"><i class="fa-solid fa-inbox"></i><p>Nenhum check-in recebido.</p></div>`;return;}
+      c.innerHTML=data.map(ci=>{
+        const unread=ci.status_leitura===0;
+        return `<div class="checkin-card${unread?' unread':''}">
+          <div class="checkin-head">
+            <div>
+              <div class="checkin-name">${esc(ci.aluno_nome)}</div>
+              <div style="font-size:0.77rem;color:var(--muted);font-weight:600;margin-top:2px;"><i class="fa-regular fa-clock"></i> ${esc(ci.data)}</div>
+            </div>
+            ${unread?`<span class="badge badge-new">Novo</span>`:''}
+          </div>
+          <div class="checkin-stats">
+            <div class="cs"><span class="cs-l">Peso</span><div class="cs-v">${ci.peso||'—'} <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">kg</span></div></div>
+            <div class="cs cs-full"><span class="cs-l">Relato</span><div class="cs-v">${esc(ci.feedback||'Sem comentário.')}</div></div>
+          </div>
+          ${unread?`<div style="margin-top:12px;text-align:right;"><button class="btn btn-ghost btn-sm" onclick="marcarLido(${ci.id})"><i class="fa-solid fa-check-double"></i> Marcar como lido</button></div>`:''}
+        </div>`;
+      }).join('');
+    }
+
+    async function marcarLido(id) {
+      await fetch(`/api/org/checkin/read/${id}`,{method:'POST'});
+      carregarCheckins(); carregarLimitesAlunos();
+    }
+
+    /* ── EQUIPE ── */
+    async function carregarEquipe() {
+      const res=await fetch('/api/org/listar_equipe');
+      const data=await res.json();
+      document.getElementById('kpi-limite').innerText=data.limite;
+      document.getElementById('kpi-usadas').innerText=data.usadas;
+      const ating=data.usadas>=data.limite;
+      const form=document.getElementById('form-add-equipe');
+      form.style.opacity=ating?'0.6':'1'; form.style.pointerEvents=ating?'none':'auto';
+      document.getElementById('erro-licenca').style.display=ating?'flex':'none';
+      equipeCache = data.equipe;
+      const nomeFuncao = f => (data.funcoes||{})[f||'completo'] || 'Completo';
+      document.querySelector('#table-equipe tbody').innerHTML=data.equipe.map(e=>{
+        const verTodos = e.ve_todos || e.funcao==='recepcao';
+        return `<tr><td data-label="Nome"><strong>${esc(e.nome_completo||'-')}</strong></td><td data-label="Usuário">${esc(e.username)}</td><td data-label="Função"><span class="badge badge-green">${esc(nomeFuncao(e.funcao))}</span></td><td data-label="Alunos">${verTodos ? 'Todos' : 'Só os dele'}</td><td data-label="Ações" style="text-align:right;">
+          <button class="btn btn-ghost btn-xs" style="margin-right:4px;" onclick="abrirEditarEquipe(${Number(e.id)})"><i class="fa-solid fa-pen"></i></button>
+          <button class="btn btn-xs" style="background:var(--danger-soft);color:var(--danger);" onclick="excluirFunc(${Number(e.id)})"><i class="fa-solid fa-trash"></i></button>
+        </td></tr>`;
+      }).join('');
+      carregarResumoEquipe();
+    }
+
+    async function carregarResumoEquipe() {
+      const res = await fetch('/api/org/equipe_resumo');
+      if (!res.ok) return;
+      const d = await res.json();
+      const box = document.getElementById('box-resumo-equipe');
+      box.hidden = !d.membros.length;
+      const aviso = document.getElementById('aviso-sem-resp');
+      aviso.style.display = d.alunos_sem_responsavel ? 'flex' : 'none';
+      aviso.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${d.alunos_sem_responsavel} ${d.alunos_sem_responsavel === 1 ? 'aluno está' : 'alunos estão'} sem responsável. Distribua pelo card do aluno, em "Responsáveis".</span>`;
+      document.getElementById('grid-resumo-equipe').innerHTML = d.membros.map(m => `
+        <div class="eq-card ${m.ativo ? '' : 'off'}">
+          <div class="eq-top"><strong>${esc(m.nome)}</strong><span>${esc(m.funcao)}${m.ve_todos ? ', vê todos' : ''}</span></div>
+          <div class="eq-nums">
+            <div><b>${m.alunos}</b><small>alunos</small></div>
+            <div class="${m.feedbacks_pendentes ? 'alerta' : ''}"><b>${m.feedbacks_pendentes}</b><small>feedbacks sem ler</small></div>
+            <div class="${m.sem_treinar_7d ? 'alerta' : ''}"><b>${m.sem_treinar_7d}</b><small>sem treinar há 7 dias</small></div>
+          </div>
+        </div>`).join('');
+    }
+
+    async function abrirResponsaveis(aluno) {
+      if (!equipeCache) {
+        const r = await fetch('/api/org/listar_equipe');
+        equipeCache = r.ok ? (await r.json()).equipe : [];
+      }
+      document.getElementById('resp-aluno-nome').textContent = aluno.nome;
+      const marcados = new Set((aluno.responsaveis || []).map(r => r.id));
+      const lista = document.getElementById('resp-lista');
+      lista.dataset.aluno = aluno.id;
+      lista.innerHTML = equipeCache.length
+        ? equipeCache.map(e => `<label class="resp-item"><input type="checkbox" value="${Number(e.id)}" ${marcados.has(e.id) ? 'checked' : ''}/><span><strong>${esc(e.nome_completo || e.username)}</strong><small>${esc(({completo:'Completo',nutricao:'Nutrição',treino:'Treino',recepcao:'Recepção'})[e.funcao||'completo'])}</small></span></label>`).join('')
+        : '<p style="color:var(--app-muted)">Ninguém na equipe ainda. Adicione profissionais na seção Equipe.</p>';
+      abrirModal('modal-responsaveis');
+    }
+    async function salvarResponsaveis() {
+      const lista = document.getElementById('resp-lista');
+      const ids = [...lista.querySelectorAll('input:checked')].map(i => Number(i.value));
+      const res = await fetch(`/api/org/aluno/${lista.dataset.aluno}/responsaveis`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+      if (res.ok) { fecharModal('modal-responsaveis'); showToast('Responsáveis atualizados.', 'success'); carregarAlunos(); if (document.getElementById('box-resumo-equipe')) carregarResumoEquipe(); }
+      else { const e = await res.json().catch(() => ({})); showToast(e.erro || 'Erro ao salvar.', 'error'); }
+    }
+
+    async function salvarFuncionario() {
+      const payload={nome_completo:document.getElementById('func-nome').value,username:document.getElementById('func-user').value,senha:document.getElementById('func-pass').value,
+        funcao:document.getElementById('func-funcao').value, ve_todos:document.getElementById('func-ve-todos').checked};
+      if(!payload.username||!payload.senha) return showToast('Usuário e Senha obrigatórios.','error');
+      const res=await fetch('/api/org/add_funcionario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const d=await res.json();
+      if(res.ok){showToast('Profissional adicionado! ✅','success');['func-nome','func-user','func-pass'].forEach(id=>document.getElementById(id).value='');carregarEquipe();}
+      else showToast(d.erro||'Erro ao adicionar.','error');
+    }
+
+    function abrirEditarEquipe(id){
+      const e=(equipeCache||[]).find(x=>Number(x.id)===Number(id)); if(!e) return;
+      document.getElementById('edit-func-id').value=id;
+      document.getElementById('edit-func-nome').value=e.nome_completo||'';
+      document.getElementById('edit-func-user').value=e.username||'';
+      document.getElementById('edit-func-funcao').value=e.funcao||'completo';
+      document.getElementById('edit-func-ve-todos').checked=!!e.ve_todos;
+      document.getElementById('edit-func-pass').value='';
+      abrirModal('modal-editar-equipe');
+    }
+    async function salvarEdicaoEquipe(){
+      const id=document.getElementById('edit-func-id').value;
+      const payload={nome_completo:document.getElementById('edit-func-nome').value,username:document.getElementById('edit-func-user').value,senha:document.getElementById('edit-func-pass').value,
+        funcao:document.getElementById('edit-func-funcao').value, ve_todos:document.getElementById('edit-func-ve-todos').checked};
+      if(!payload.username) return showToast('Usuário obrigatório.','error');
+      const res=await fetch(`/api/org/edit_funcionario/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      if(res.ok){fecharModal('modal-editar-equipe');carregarEquipe();showToast('Profissional atualizado!','success');}
+      else{const e=await res.json();showToast(e.erro||'Erro.','error');}
+    }
+    async function excluirFunc(id){
+      if(!confirm('Remover da equipe? Os alunos dele continuam na conta e a licença fica livre.')) return;
+      const res=await fetch(`/api/org/delete_funcionario/${id}`,{method:'DELETE'});
+      if(res.ok){showToast('Removido.','success');carregarEquipe();}
+    }
+
+    /* ── PRIMEIROS PASSOS: os mesmos 3 da landing, calculados pelos dados da conta; somem quando terminam ou se o profissional fechar ── */
+    const PASSOS_TXT = {
+      aluno:  ['Cadastrar seu primeiro aluno', 'Só nome, objetivo e peso. O resto você completa depois.'],
+      plano:  ['Montar a dieta ou o treino dele', 'Comece do zero ou use um modelo.'],
+      enviar: ['Enviar o acesso ao app', 'Ele recebe o link e o código pelo WhatsApp.'],
+    };
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    const ICONE_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    let passosUltimo = '';
+    async function carregarPassos() {
+      const box = document.getElementById('box-passos');
+      if (!box || lsGet('pumpo-passos-fechado')) return;
+      let d;
+      try { d = await (await fetch('/api/org/primeiros_passos', { cache: 'no-store' })).json(); } catch (e) { return; }
+      // autorefresh: só redesenha quando algo mudou (evita piscar e perder clique)
+      const assinatura = JSON.stringify(d);
+      if (assinatura === passosUltimo) return;
+      const antes = passosUltimo;
+      passosUltimo = assinatura;
+      if (!d.mostrar) { box.hidden = true; return; }
+      const feitos = d.passos.filter(p => p.feito).length, total = d.passos.length;
+      if (feitos === total && d.entrou) {
+        // comemora quando termina agora (inclusive pelo autorefresh); se já tinha terminado antes, some
+        if (lsGet('pumpo-passos-comemorado') && !antes) { box.hidden = true; return; }
+        lsSet('pumpo-passos-comemorado', '1');
+        box.className = 'passos fim';
+        box.innerHTML = `<i class="fa-solid fa-trophy"></i><h2 id="passos-t" style="margin:10px 0 4px">Tudo pronto!</h2><p style="margin:0;color:var(--app-muted)">Seu primeiro aluno já está usando o app. Agora é só cadastrar os próximos.</p>`;
+        box.hidden = false;
+        return;
+      }
+      const enviado = d.passos.find(p => p.id === 'enviar');
+      const atual = d.passos.find(p => !p.feito);
+      const acao = p => {
+        if (p.feito || p !== atual) return '';
+        if (p.id === 'aluno') return `<button class="btn btn-primary" type="button" onclick="abrirNovoAluno()"><i class="fa-solid fa-user-plus"></i> Cadastrar</button>`;
+        if (p.id === 'plano') return (PODE.treino ? `<a class="btn btn-primary" href="/treino?aluno_id=${Number(p.aluno_id)}"><i class="fa-solid fa-dumbbell"></i> Treino</a>` : '') +
+                                     (PODE.dieta ? `<a class="btn ${PODE.treino ? 'btn-ghost' : 'btn-primary'}" href="/app?aluno_id=${Number(p.aluno_id)}"><i class="fa-solid fa-apple-whole"></i> Dieta</a>` : '');
+        if (p.id === 'enviar') return `<button class="btn btn-primary" type="button" data-passo-enviar="${Number(p.aluno_id)}"><i class="fa-solid fa-paper-plane"></i> Enviar</button>`;
+        return '';
+      };
+      box.className = 'passos';
+      box.innerHTML = `
+        <div class="passos-head">
+          <h2 id="passos-t">Primeiros passos<small>${feitos} de ${total} concluídos</small></h2>
+          <div class="passos-bar" aria-hidden="true"><span style="--p:${Math.round(feitos / total * 100)}%"></span></div>
+          <button class="passos-fechar" type="button" onclick="fecharPassos()">Esconder</button>
+        </div>
+        <ol class="passos-lista">${d.passos.map((p, i) => `
+          <li class="passo ${p.feito ? 'feito' : ''} ${p === atual ? 'atual' : ''}">
+            <span class="passo-marca">${p.feito ? ICONE_OK : i + 1}</span>
+            <div class="passo-txt"><b>${PASSOS_TXT[p.id][0]}</b><span>${PASSOS_TXT[p.id][1]}</span></div>
+            <div class="passo-acoes">${acao(p)}</div>
+          </li>`).join('')}${atual ? '' : `
+          <li class="passo atual">
+            <span class="passo-marca"><i class="fa-solid fa-hourglass-half"></i></span>
+            <div class="passo-txt"><b>Esperando ${esc(enviado.nome)} entrar no app</b><span>Aparece aqui assim que ele entrar pelo link.</span></div>
+            <div class="passo-acoes"><button class="btn btn-ghost" type="button" data-passo-enviar="${Number(enviado.aluno_id)}"><i class="fa-solid fa-paper-plane"></i> Enviar de novo</button></div>
+          </li>`}${d.marca ? '' : `
+          <li class="passo">
+            <span class="passo-marca"><i class="fa-solid fa-image"></i></span>
+            <div class="passo-txt"><b>Colocar sua logo no app do aluno <span class="passo-opcional">Opcional</span></b><span>O app do aluno fica com a sua cara.</span></div>
+            <div class="passo-acoes"><input type="file" accept="image/*" hidden data-passo-logo><button class="btn btn-ghost" type="button" data-passo-logo-btn><i class="fa-solid fa-image"></i> Enviar logo</button></div>
+          </li>`}</ol>`;
+      const env = box.querySelector('[data-passo-enviar]');
+      if (env) env.addEventListener('click', () => compartilharAluno(enviado.aluno_id, enviado.nome));
+      const logoInput = box.querySelector('[data-passo-logo]'), logoBtn = box.querySelector('[data-passo-logo-btn]');
+      if (logoInput && logoBtn) {
+        logoBtn.addEventListener('click', () => logoInput.click());
+        logoInput.addEventListener('change', async () => {
+          const file = logoInput.files[0];
+          if (!file) return;
+          logoBtn.disabled = true;
+          logoBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+          try {
+            await enviarLogo(file);
+            showToast('Logo salva! Já aparece no app do aluno.', 'success');
+          } catch (e) {
+            showToast(e.message, 'error');
+          }
+          passosUltimo = '';
+          carregarPassos();
+        });
+      }
+      box.hidden = false;
+    }
+    // Autorefresh dos primeiros passos: confere a cada 8s com a aba aberta e na hora que o profissional volta pra ela
+    setInterval(() => { if (!document.hidden) carregarPassos(); }, 8000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) carregarPassos(); });
+    window.addEventListener('focus', () => carregarPassos());
+    function fecharPassos() { lsSet('pumpo-passos-fechado', '1'); document.getElementById('box-passos').hidden = true; }
+    function abrirNovoAluno() {
+      const box = document.getElementById('box-novo-aluno');
+      box.open = true;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => document.getElementById('aluno-nome')?.focus(), 350);
+    }
+
+    /* ── INIT ── */
+    document.addEventListener('DOMContentLoaded',()=>{
+      const role='{{ role }}';
+      if(role==='organizacao') carregarEquipe();
+      else { const s=document.getElementById('section-equipe'); if(s)s.style.display='none'; }
+      carregarCheckins();
+      carregarAtencao();
+      carregarPassos();
+      showSection(location.hash.slice(1) || 'alunos');
+    });
+
+  </script>
+  <script src="{{ url_for('static', filename='js/logo.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

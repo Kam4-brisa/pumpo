@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tour | Pumpo</title>
+  {% set seo_titulo = "Tour | Pumpo" %}{% set seo_desc = "Veja as telas do Pumpo: painel do profissional com dieta, treino e avaliação física, e o app do aluno no celular." %}{% set seo_faq = false %}{% include '_seo.html' %}
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  <div id="topo" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/" class="logo" aria-label="Pumpo, início"><span class="logo-mark"><i class="ph-fill ph-barbell"></i></span>Pumpo</a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="/#recursos">Recursos</a>
+        <a href="/tour" aria-current="page">Tour</a>
+        <a href="/#planos">Planos</a>
+        <a href="/#duvidas">Dúvidas</a>
+      </nav>
+      <div class="nav-cta">
+        <span data-i18n-seletor></span>
+        <a href="/login" class="nav-login">Entrar</a>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="t-hero">
+      <div class="wrap">
+        <h1 class="h-xl rv">O Pumpo por dentro.</h1>
+        <p class="lead rv" style="--i:1">Telas reais de uma conta de demonstração. Escolha o lado que quer ver.</p>
+        <div class="t-tabs rv" style="--i:2" role="tablist" aria-label="Escolha o lado do tour">
+          <button role="tab" id="tab-profissional" aria-controls="painel-profissional" aria-selected="true"><i class="ph ph-briefcase"></i> Para o profissional</button>
+          <button role="tab" id="tab-aluno" aria-controls="painel-aluno" aria-selected="false" tabindex="-1"><i class="ph ph-device-mobile"></i> Para o aluno</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PROFISSIONAL ================= -->
+    <div id="painel-profissional" role="tabpanel" aria-labelledby="tab-profissional">
+      <div class="wrap t-layout">
+        <aside class="t-index" aria-label="Capítulos">
+          <ol>
+            <li><a href="#dieta" class="on">Dieta</a></li>
+            <li><a href="#treino">Treino</a></li>
+            <li><a href="#avaliacao">Avaliação física</a></li>
+            <li><a href="#ia">IA</a></li>
+            <li><a href="#evolucao">Evolução</a></li>
+            <li><a href="#financeiro">Financeiro</a></li>
+          </ol>
+        </aside>
+        <div>
+          <nav class="t-chips" aria-label="Capítulos">
+            <div>
+              <a href="#dieta" class="on">Dieta</a>
+              <a href="#treino">Treino</a>
+              <a href="#avaliacao">Avaliação física</a>
+              <a href="#ia">IA</a>
+              <a href="#evolucao">Evolução</a>
+              <a href="#financeiro">Financeiro</a>
+            </div>
+          </nav>
+
+          <section id="dieta" class="chap" aria-labelledby="dieta-t">
+            <div class="chap-head">
+              <h2 id="dieta-t" class="h-lg rv">Macros somados enquanto você monta.</h2>
+              <p class="rv">Escolha o alimento e a quantidade. Calorias, proteína, carbo, gordura, fibras e água se atualizam na hora.</p>
+            </div>
+            <figure class="vid rv"><video data-video-i18n muted loop playsinline preload="none" poster="{{ url_for('static', filename='video/dieta.webp') }}" aria-label="Vídeo da montagem de dieta: macros somando na hora, medidas caseiras, aviso da anamnese e o app do aluno"><source src="{{ url_for('static', filename='video/dieta.mp4') }}" type="video/mp4" /></video></figure>
+          </section>
+
+          <section id="treino" class="chap" aria-labelledby="treino-t">
+            <div class="chap-head">
+              <h2 id="treino-t" class="h-lg rv">Um treino vira modelo para o próximo aluno.</h2>
+              <p class="rv">Séries, repetições, descanso e técnica por exercício. Salve como modelo e aplique em outro aluno com um clique.</p>
+            </div>
+            <figure class="chap-vis browser rv">
+              <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">pumpo / treino</div></div>
+              <img src="{{ url_for('static', filename='landing/painel-treino.webp') }}" alt="Prescrição de treino A com exercícios, séries, repetições e descanso" loading="lazy" width="1600" height="970" />
+            </figure>
+          </section>
+
+          <section id="avaliacao" class="chap" aria-labelledby="aval-t">
+            <div class="chap-head">
+              <h2 id="aval-t" class="h-lg rv">As contas da avaliação, prontas.</h2>
+              <p class="rv">Percentual de gordura por Pollock, TMB e calorias, IMC, VO₂ máx e zonas de treino. O resultado vai direto para a evolução do aluno.</p>
+            </div>
+            <figure class="vid rv"><video data-video-i18n muted loop playsinline preload="none" poster="{{ url_for('static', filename='video/avaliacao.webp') }}" aria-label="Vídeo da avaliação física: % de gordura pelas dobras, curva de evolução e outras calculadoras"><source src="{{ url_for('static', filename='video/avaliacao.mp4') }}" type="video/mp4" /></video></figure>
+          </section>
+
+          <section id="ia" class="chap" aria-labelledby="ia-t">
+            <div class="chap-head">
+              <h2 id="ia-t" class="h-lg rv">A IA faz o rascunho, você decide.</h2>
+              <p class="rv">Ela monta a ficha respeitando a anamnese, avisa quem precisa de atenção e resume a semana de cada aluno. Você revisa e envia.</p>
+            </div>
+            <figure class="vid rv"><video data-video-i18n muted loop playsinline preload="none" poster="{{ url_for('static', filename='video/ia.webp') }}" aria-label="Vídeo da IA montando o rascunho da ficha pela anamnese e do Nutri Virtual respondendo o aluno"><source src="{{ url_for('static', filename='video/ia.mp4') }}" type="video/mp4" /></video></figure>
+          </section>
+
+          <section id="evolucao" class="chap" aria-labelledby="evo-t">
+            <div class="chap-head">
+              <h2 id="evo-t" class="h-lg rv">Cada avaliação vira um ponto no gráfico.</h2>
+              <p class="rv">Peso, gordura, massa magra e medidas lado a lado, com o histórico completo do aluno.</p>
+            </div>
+            <figure class="chap-vis browser browser-narrow rv">
+              <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">pumpo / evolução</div></div>
+              <img src="{{ url_for('static', filename='landing/painel-evolucao.webp') }}" alt="Evolução de um aluno de demonstração com peso, gordura corporal e curva de progresso" loading="lazy" width="1080" height="1030" />
+            </figure>
+          </section>
+
+          <section id="financeiro" class="chap" aria-labelledby="fin-t">
+            <div class="chap-head">
+              <h2 id="fin-t" class="h-lg rv">Quanto entrou, quanto saiu, quanto sobrou.</h2>
+              <p class="rv">Filtre por receita ou despesa e descubra para onde foi o dinheiro do mês.</p>
+            </div>
+            <figure class="chap-vis browser rv">
+              <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">pumpo / financeiro</div></div>
+              <img src="{{ url_for('static', filename='landing/painel-financeiro.webp') }}" alt="Painel financeiro com receitas, despesas e saldo do mês" loading="lazy" width="1600" height="896" />
+            </figure>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ALUNO ================= -->
+    <div id="painel-aluno" role="tabpanel" aria-labelledby="tab-aluno" hidden>
+      <div class="wrap">
+        <p class="t-aluno-intro">Isto é o que o seu aluno vê do lado dele.</p>
+        <div class="t-gallery">
+          <figure>
+            <div class="phone"><img src="{{ url_for('static', filename='landing/app-refeicoes.webp') }}" alt="Refeições do dia com quantidades e botão de troca de alimento" loading="lazy" width="390" height="844" /></div>
+            <figcaption><strong>Refeições do dia</strong>Cada alimento com a quantidade certa. O botão de troca sugere substituições equivalentes.</figcaption>
+          </figure>
+          <figure>
+            <div class="phone"><img src="{{ url_for('static', filename='landing/app-treino-andamento.webp') }}" alt="Treino em andamento com cronômetro e contagem de descanso" loading="lazy" width="390" height="844" /></div>
+            <figcaption><strong>Treino guiado</strong>Cronômetro, descanso entre séries e registro de carga e repetições.</figcaption>
+          </figure>
+          <figure>
+            <div class="phone"><img src="{{ url_for('static', filename='landing/app-chat.webp') }}" alt="Chat do Nutri Virtual" loading="lazy" width="390" height="844" /></div>
+            <figcaption><strong>Nutri Virtual</strong>Responde dúvidas de dieta e treino quando você não está disponível.</figcaption>
+          </figure>
+          <figure>
+            <div class="phone"><img src="{{ url_for('static', filename='landing/app-evolucao.webp') }}" alt="Evolução do aluno com medidas atuais e gráfico de peso" loading="lazy" width="390" height="844" /></div>
+            <figcaption><strong>A própria evolução</strong>Peso, gordura e o gráfico de progresso, sempre à mão.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <section class="t-end">
+      <div class="wrap">
+        <div class="final-box rv">
+          <div>
+            <h2 class="h-lg">Gostou do que viu?</h2>
+            <p>Tudo isso já está no plano grátis.</p>
+          </div>
+          <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {% include '_site_rodape.html' %}
+</body>
+</html>

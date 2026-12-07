@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pumpo | Dieta e treino no celular do seu aluno</title>
+  {% set seo_titulo = "Pumpo | Dieta e treino no celular do seu aluno" %}{% set seo_desc = "Monte dietas e treinos e entregue ao aluno um app no celular. Acompanhe a evolução, avaliação física e agenda. Grátis para até 5 alunos." %}{% set seo_faq = true %}{% include '_seo.html' %}
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="preload" as="image" href="{{ url_for('static', filename='landing/app-dieta.webp') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  <div id="topo" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/" class="logo" aria-label="Pumpo, início"><span class="logo-mark"><i class="ph-fill ph-barbell"></i></span>Pumpo</a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="#recursos">Recursos</a>
+        <a href="/tour">Tour</a>
+        <a href="#planos">Planos</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+      <div class="nav-cta">
+        <span data-i18n-seletor></span>
+        <a href="/login" class="nav-login">Entrar</a>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="hero-pill rv"><b>Grátis</b> Até 5 alunos, sem prazo</span>
+          <h1 class="h-xl rv" style="--i:1">Dieta e treino no celular do seu aluno.</h1>
+          <p class="lead rv" style="--i:2">Prescreva em minutos, acompanhe a evolução de cada aluno e pare de responder dúvida no domingo à noite.</p>
+          <div class="hero-ctas rv" style="--i:3">
+            <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+            <a href="/tour" class="btn btn-ghost"><i class="ph ph-play-circle"></i> Ver o tour</a>
+          </div>
+          <p class="hero-garantia rv" style="--i:4"><i class="ph ph-check-circle"></i> Sem cartão de crédito <i class="ph ph-check-circle"></i> Pronto em 2 minutos</p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-glow"></div>
+          <div class="phone phone-back"><img src="{{ url_for('static', filename='landing/app-compras.webp') }}" alt="Lista de compras gerada a partir da dieta, no app do aluno" width="390" height="844" loading="eager" /></div>
+          <div class="phone phone-main"><img src="{{ url_for('static', filename='landing/app-dieta.webp') }}" alt="Tela de dieta do app do aluno, com análise de prato por foto, hidratação e macros" width="390" height="844" fetchpriority="high" /></div>
+          <div class="hero-note">
+            <i class="ph ph-shopping-cart"></i>
+            <div><strong>Lista de compras pronta</strong><span>Sai da própria dieta, com as quantidades da semana.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- NÚMEROS -->
+    {% if numeros.alunos >= 300 %}
+    <section class="stats" aria-label="Pumpo em números">
+      <div class="wrap">
+        <p class="stats-line rv" data-i18n>Hoje, <strong class="n">{{ "{:,}".format(numeros.profissionais).replace(",", ".") }}</strong> profissionais acompanham <strong class="n">{{ "{:,}".format(numeros.alunos).replace(",", ".") }}</strong> alunos pelo Pumpo.</p>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ANTES / DEPOIS -->
+    <section class="shift" aria-labelledby="shift-t">
+      <div class="wrap">
+        <h2 id="shift-t" class="h-lg rv">Seu aluno merece mais do que um PDF perdido na conversa.</h2>
+        <div class="shift-grid">
+          <div class="shift-col shift-old rv">
+            <h3><i class="ph ph-file-pdf"></i> Do jeito antigo</h3>
+            <ul>
+              <li><i class="ph ph-x"></i>Planilha que só você entende</li>
+              <li><i class="ph ph-x"></i>PDF que fica velho na primeira mudança</li>
+              <li><i class="ph ph-x"></i>Aluno que some na terceira semana</li>
+              <li><i class="ph ph-x"></i>Mensagem de "posso trocar o arroz?" fora de hora</li>
+            </ul>
+          </div>
+          <div class="shift-col shift-new rv" style="--i:1">
+            <h3><i class="ph ph-device-mobile"></i> Com o Pumpo</h3>
+            <ul>
+              <li><i class="ph ph-check"></i>Painel que faz as contas por você</li>
+              <li><i class="ph ph-check"></i>Mudou o plano, o aluno já vê a versão nova</li>
+              <li><i class="ph ph-check"></i>Gráfico de progresso que dá vontade de continuar</li>
+              <li><i class="ph ph-check"></i>Nutri Virtual que responde enquanto você descansa</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECURSOS -->
+    <section id="recursos" class="sec">
+      <div class="wrap">
+        <h2 class="h-lg rv" style="max-width:18ch">O que vai para o bolso do aluno.</h2>
+        <div class="bento">
+          <article class="cell b-app rv">
+            <div class="b-app-txt">
+              <span class="cell-ico"><i class="ph ph-device-mobile-camera"></i></span>
+              <h3>Quatro abas, zero confusão</h3>
+              <p>Dieta, compras, treino e evolução. Cada coisa no seu lugar, com a sua marca no topo.</p>
+              <a href="/tour#aluno" class="cell-link">Ver as telas do aluno <i class="ph ph-arrow-right"></i></a>
+            </div>
+            <div class="phone"><img src="{{ url_for('static', filename='landing/app-treino-andamento.webp') }}" alt="Treino em andamento no app do aluno, com carga e repetições de cada série" loading="lazy" width="390" height="844" /></div>
+          </article>
+
+          <article class="cell b-ia rv" style="--i:1">
+            <span class="cell-ico"><i class="ph ph-sparkle"></i></span>
+            <h3>IA que lê o prato</h3>
+            <p>Comeu fora do plano? O aluno fotografa o prato e descobre calorias e macros na hora.</p>
+            <div class="chat-shot"><img src="{{ url_for('static', filename='landing/app-chat-recorte.webp') }}" alt="Chat do Nutri Virtual no app do aluno" loading="lazy" width="740" height="500" /></div>
+          </article>
+
+          <article class="cell b-pdf rv" style="--i:1">
+            <span class="cell-ico"><i class="ph ph-file-text"></i></span>
+            <h3>PDF com a sua marca</h3>
+            <p>Para quem ainda prefere papel: exporte a dieta ou o treino pronto para imprimir.</p>
+            <div class="pdf-shot"><img src="{{ url_for('static', filename='landing/pdf-dieta.webp') }}" alt="Plano alimentar exportado em PDF" loading="lazy" width="782" height="795" /></div>
+          </article>
+
+          <article class="cell b-fin rv">
+            <div class="b-fin-txt">
+              <span class="cell-ico"><i class="ph ph-wallet"></i></span>
+              <h3>Financeiro do seu negócio</h3>
+              <p>Mensalidades de um lado, despesas do outro e o saldo do mês no fim.</p>
+            </div>
+            <div class="fin-nums" aria-label="Exemplo do painel financeiro">
+              <div><strong>R$ 1.450</strong>receitas</div>
+              <div><strong>R$ 770</strong>despesas</div>
+              <div><strong class="em">R$ 680</strong>saldo</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAINEL -->
+    <section class="sec panel-sec" aria-labelledby="painel-t">
+      <div class="wrap">
+        <div class="panel-head">
+          <span class="kicker rv">Para o profissional</span>
+          <h2 id="painel-t" class="h-lg rv">Um painel para toda a sua carteira.</h2>
+          <p class="lead rv">Alunos, treinos registrados, feedbacks e fotos do diário reunidos na primeira tela.</p>
+          <ul class="panel-pontos rv">
+            <li><i class="ph ph-bell-ringing"></i><span><b>Quem sumiu, você fica sabendo.</b> Alerta de aluno parado há dias, dor relatada e feedback sem ler.</span></li>
+            <li><i class="ph ph-chart-line-up"></i><span><b>Evolução de cada um no card.</b> Último treino, treinos da semana e curva de peso sem abrir nada.</span></li>
+            <li><i class="ph ph-ruler"></i><span><b>Avaliação física completa.</b> % de gordura, calorias, VO₂, 1RM, zonas de FC e mais, salvas no histórico.</span></li>
+            <li><i class="ph ph-calendar-check"></i><span><b>Agenda de aulas presenciais.</b> Horários fixos, presença e falta em um toque.</span></li>
+          </ul>
+        </div>
+        <figure class="vid rv"><video data-video-i18n muted loop playsinline preload="none" poster="{{ url_for('static', filename='video/painel.webp') }}" aria-label="Vídeo do painel: alunos que precisam de atenção, evolução de cada um e o app enviado pelo WhatsApp"><source src="{{ url_for('static', filename='video/painel-vertical.mp4') }}" type="video/mp4" media="(max-width: 640px)" /><source src="{{ url_for('static', filename='video/painel.mp4') }}" type="video/mp4" /></video></figure>
+        <a href="/tour" class="btn btn-ghost panel-more">Conhecer o painel por dentro <i class="ph ph-arrow-right"></i></a>
+      </div>
+    </section>
+
+    <!-- COMO FUNCIONA -->
+    <section class="sec" aria-labelledby="como-t">
+      <div class="wrap">
+        <h2 id="como-t" class="h-lg rv" style="max-width:16ch">Três passos até o primeiro aluno.</h2>
+        <div class="flow">
+          <div class="flow-item rv"><i class="ph ph-user-plus"></i><h3>Cadastre o aluno</h3><p>Nome, objetivo e peso. Os dados da avaliação você completa quando quiser.</p></div>
+          <div class="flow-item rv" style="--i:1"><i class="ph ph-list-checks"></i><h3>Monte dieta e treino</h3><p>Comece do zero ou copie um modelo que você já salvou.</p></div>
+          <div class="flow-item rv" style="--i:2"><i class="ph ph-paper-plane-tilt"></i><h3>Envie o acesso</h3><p>Um toque em "Enviar app" e o aluno recebe pelo WhatsApp o link e o código para entrar.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANOS -->
+    {% macro promo_cupom(valor) %}{% if cupom and cupom.desconto and cupom.meses %}{% set p = valor * (100 - cupom.desconto) / 100 %}<div class="promo">R$ {{ ('%.2f' % p).replace('.00', '').replace('.', ',') }} {{ 'no primeiro mês' if cupom.meses == 1 else 'nos %d primeiros meses' % cupom.meses }}</div>{% endif %}{% endmacro %}
+    <section id="planos" class="sec" aria-labelledby="planos-t" style="padding-top:40px">
+      <div class="wrap">
+        <div class="plans-head">
+          <span class="kicker rv">Planos</span>
+          <h2 id="planos-t" class="h-lg rv">Comece grátis. Pague quando crescer.</h2>
+          <p class="lead rv">Os planos pagos liberam mais alunos e fotos de refeição sem limite.</p>
+          {% if cupom and cupom.desconto and cupom.meses %}
+          <p class="cupom-aviso rv"><i class="ph-fill ph-ticket"></i><span>Cupom <b>{{ cupom.codigo }}</b> de {{ cupom.parceiro }}: {{ cupom.desconto }}% de desconto {{ 'no primeiro mês' if cupom.meses == 1 else 'nos %d primeiros meses' % cupom.meses }} de qualquer plano. Já fica aplicado na sua conta.</span></p>
+          {% endif %}
+        </div>
+
+        <div class="free-card rv">
+          <div>
+            <h3>Grátis</h3>
+            <p class="price"><b>R$ 0</b>para sempre</p>
+          </div>
+          <ul>
+            <li><i class="ph ph-check"></i>Até 5 alunos</li>
+            <li><i class="ph ph-check"></i>App do aluno com dieta, treino e lista de compras</li>
+            <li><i class="ph ph-check"></i>IA: 3 fotos de refeição e 10 perguntas por aluno por dia</li>
+          </ul>
+          <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+        </div>
+
+        <div class="paid">
+          <article class="plan rv">
+            <div class="plan-top"><h3>Essencial</h3></div>
+            <div class="cap">10 <small>alunos</small></div>
+            <div><div class="val">R$ 59 <span>/mês</span></div>{{ promo_cupom(59) }}</div>
+            <ul>
+              <li><i class="ph ph-check"></i>Fotos de refeição sem limite</li>
+              <li><i class="ph ph-check"></i>PDFs com sua logo</li>
+              <li><i class="ph ph-check"></i>Diário do aluno</li>
+            </ul>
+            <a href="/assinatura?plano=essencial" class="btn btn-ghost">Assinar</a>
+          </article>
+          <article class="plan rv" style="--i:1">
+            <div class="plan-top"><h3>Iniciante</h3></div>
+            <div class="cap">20 <small>alunos</small></div>
+            <div><div class="val">R$ 100 <span>/mês</span></div>{{ promo_cupom(100) }}</div>
+            <ul>
+              <li><i class="ph ph-check"></i>Tudo do Essencial</li>
+              <li><i class="ph ph-check"></i>O dobro de alunos</li>
+              <li><i class="ph ph-check"></i>R$ 5 por aluno</li>
+            </ul>
+            <a href="/assinatura?plano=iniciante" class="btn btn-ghost">Assinar</a>
+          </article>
+          <article class="plan pop rv" style="--i:2">
+            <div class="plan-top"><h3>Consolidado</h3><span class="tag">Recomendado</span></div>
+            <div class="cap">40 <small>alunos</small></div>
+            <div><div class="val">R$ 200 <span>/mês</span></div>{{ promo_cupom(200) }}</div>
+            <ul>
+              <li><i class="ph ph-check"></i>Tudo do Iniciante</li>
+              <li><i class="ph ph-check"></i>Logs de treino em tempo real</li>
+              <li><i class="ph ph-check"></i>Base de alimentos global</li>
+            </ul>
+            <a href="/assinatura?plano=consolidado" class="btn btn-primary">Assinar</a>
+          </article>
+          <article class="plan rv" style="--i:3">
+            <div class="plan-top"><h3>Premium</h3></div>
+            <div class="cap">80 <small>alunos</small></div>
+            <div><div class="val">R$ 400 <span>/mês</span></div>{{ promo_cupom(400) }}</div>
+            <ul>
+              <li><i class="ph ph-check"></i>Tudo do Consolidado</li>
+              <li><i class="ph ph-check"></i>Painel de desempenho e metas</li>
+              <li><i class="ph ph-check"></i>Suporte prioritário</li>
+            </ul>
+            <a href="/assinatura?plano=premium" class="btn btn-ghost">Assinar</a>
+          </article>
+          <article class="plan rv" style="--i:4">
+            <div class="plan-top"><h3>Sob medida</h3></div>
+            <div class="cap">+80 <small>alunos</small></div>
+            <div><div class="val">Personalizado</div><div class="promo">Para estúdios e equipes</div></div>
+            <ul>
+              <li><i class="ph ph-check"></i>Alunos e licenças de equipe sob medida</li>
+              <li><i class="ph ph-check"></i>Gestão da equipe</li>
+              <li><i class="ph ph-check"></i>Suporte VIP</li>
+            </ul>
+            <a href="https://wa.me/5547992669478?text=Ol%C3%A1!%20Quero%20uma%20proposta%20sob%20medida%20do%20Pumpo." target="_blank" rel="noopener" class="btn btn-ghost">Entrar em contato</a>
+          </article>
+        </div>
+        <p class="plans-note">Pix, boleto ou cartão. Sem fidelidade: cancele quando quiser, direto no painel.</p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="duvidas" class="sec" aria-labelledby="faq-t" style="padding-top:40px">
+      <div class="wrap faq-grid">
+        <div>
+          <h2 id="faq-t" class="h-lg rv">Dúvidas frequentes</h2>
+          <p class="lead rv" style="margin-top:16px">Não achou a resposta? Chame a gente no <a href="https://wa.me/5547992669478" target="_blank" rel="noopener" class="em">WhatsApp</a>.</p>
+        </div>
+        <div class="faq-list">
+          <details class="rv"><summary>Preciso de cartão de crédito para começar? <i class="ph ph-plus"></i></summary><p>Não. Você cria a conta só com nome, e-mail e WhatsApp e já pode cadastrar seus 5 primeiros alunos.</p></details>
+          <details class="rv"><summary>O plano grátis tem prazo? <i class="ph ph-plus"></i></summary><p>Não. Você usa com até 5 alunos pelo tempo que quiser. Só paga se quiser mais alunos ou IA sem limite.</p></details>
+          <details class="rv"><summary>Como funciona o limite da IA no plano grátis? <i class="ph ph-plus"></i></summary><p>No plano grátis, cada aluno pode analisar 3 refeições por foto e fazer 10 perguntas ao Nutri Virtual por dia. O contador volta a zero todo dia.</p></details>
+          <details class="rv"><summary>Meu aluno precisa instalar alguma coisa? <i class="ph ph-plus"></i></summary><p>Não. O aluno recebe um link com o código de acesso, toca e o app abre no celular, em iPhone ou Android. Depois disso ele fica conectado.</p></details>
+          <details class="rv"><summary>E quando eu passar de 5 alunos? <i class="ph ph-plus"></i></summary><p>Você escolhe um plano pago e continua de onde parou. Nenhum aluno, dieta ou treino é perdido.</p></details>
+          <details class="rv"><summary>Os dados dos meus alunos ficam seguros? <i class="ph ph-plus"></i></summary><p>Só você e a sua equipe veem os dados dos seus alunos. Cada aluno entra no app com um código próprio, que você troca quando quiser, e o acesso antigo para de funcionar na hora.</p></details>
+          <details class="rv"><summary>Serve para nutricionista também? <i class="ph ph-plus"></i></summary><p>Sim. O Pumpo tem ferramentas de dieta e de treino, e uma equipe pode reunir nutri e personal na mesma conta, cada um cuidando da sua parte.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="final">
+      <div class="wrap">
+        <div class="final-box rv">
+          <div>
+            <h2 class="h-lg">Seus 5 primeiros alunos são por nossa conta.</h2>
+            <p>Crie a conta agora e prescreva o primeiro plano ainda hoje.</p>
+          </div>
+          <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {% include '_site_rodape.html' %}
+</body>
+</html>

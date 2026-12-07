@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Planilha de corrida</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      .modal-overlay { position: fixed; inset: 0; display: none; justify-content: center; align-items: center; z-index: 2000; padding: 16px; }
+      .modal-content { background: var(--app-surface); padding: 24px; width: 100%; max-width: 480px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; }
+
+      .cr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+      @media (max-width: 1100px) { .cr-grid { grid-template-columns: 1fr; } }
+
+      .cr-semana { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-radius); box-shadow: var(--app-shadow); margin-bottom: 14px; overflow: hidden; }
+      .cr-sem-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--app-surface-2); border-bottom: 1px solid var(--app-line); }
+      .cr-sem-num { width: 40px; height: 40px; border-radius: 11px; flex: none; display: grid; place-items: center; font-weight: 800; background: #a3e635; color: #062033; }
+      .cr-sem-tit { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .cr-sem-tit small { font-size: .78rem; color: var(--app-muted); font-weight: 600; }
+      body.app .main .cr-sem-tit input { border: 1px solid transparent; background: transparent; padding: 3px 6px; margin-left: -6px; border-radius: 7px; font-weight: 800; font-size: 1rem; color: var(--app-ink); width: 100%; }
+      body.app .main .cr-sem-tit input:hover, body.app .main .cr-sem-tit input:focus { border-color: var(--app-line); background: var(--app-surface); }
+      .cr-sem-km { font-weight: 800; color: var(--app-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .cr-sem-km small { color: var(--app-muted); font-weight: 700; }
+      .cr-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+      @media (max-width: 760px) { .cr-dias { grid-template-columns: 1fr; } }
+      .cr-dia { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .cr-dia-nome { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--app-muted); }
+      .cr-dia-nome span { font-weight: 600; letter-spacing: 0; text-transform: none; }
+      .cr-sessao { text-align: left; font: inherit; cursor: pointer; border-radius: 10px; padding: 8px 9px; display: grid; gap: 2px; min-width: 0;
+        border: 1px solid color-mix(in srgb, var(--cor) 35%, var(--app-line)); background: color-mix(in srgb, var(--cor) 10%, var(--app-surface)); color: var(--app-ink); }
+      .cr-sessao:hover { border-color: var(--cor); }
+      .cr-sessao b { font-size: .8rem; color: var(--cor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cr-sessao span { font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .cr-sessao small { font-size: .74rem; color: var(--app-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cr-add-dia { font: inherit; font-size: .8rem; font-weight: 700; color: var(--app-muted); background: transparent; border: 1.5px dashed var(--app-line); border-radius: 10px; padding: 8px; cursor: pointer; }
+      .cr-add-dia:hover { border-color: var(--app-accent); color: var(--app-accent-strong); background: var(--app-accent-soft); }
+
+      .cr-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+      .cr-tipo { font: inherit; font-size: .82rem; font-weight: 700; padding: 7px 11px; border-radius: 99px; cursor: pointer; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink-2); }
+      .cr-tipo.on { background: color-mix(in srgb, var(--cor) 16%, var(--app-surface)); border-color: var(--cor); color: var(--app-ink); }
+      .cr-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+      .cr-campos .full { grid-column: 1 / -1; }
+      .cr-modal-acoes { display: flex; gap: 8px; margin-top: 18px; }
+      .cr-modal-acoes .primary { flex: 1; }
+
+      .cr-painel { position: sticky; top: 16px; display: grid; gap: 14px; }
+      .cr-box { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-radius); box-shadow: var(--app-shadow); padding: 16px; }
+      .cr-box h2 { margin: 0 0 4px; font-size: 1rem; color: var(--app-ink); }
+      .cr-box > p { margin: 0 0 12px; font-size: .82rem; color: var(--app-muted); }
+      .cr-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+      .cr-kpis div { display: grid; gap: 2px; }
+      .cr-kpis span { font-size: .7rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .05em; }
+      .cr-kpis strong { font-size: 1.25rem; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .cr-barra { display: grid; grid-template-columns: 34px 1fr 78px; align-items: center; gap: 8px; font-size: .8rem; margin-top: 7px; font-variant-numeric: tabular-nums; }
+      .cr-barra > span:first-child { color: var(--app-muted); font-weight: 700; }
+      .cr-barra > span:last-child { text-align: right; color: var(--app-ink-2); font-weight: 600; }
+      .cr-trilho { position: relative; height: 10px; border-radius: 99px; background: var(--app-surface-2); border: 1px solid var(--app-line); overflow: hidden; }
+      .cr-trilho i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--app-accent); }
+      .cr-trilho i.acima { background: var(--app-warning); }
+      .cr-barra.atual > span:first-child { color: var(--app-accent-strong); }
+      .cr-lista { display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+      .cr-run { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--app-line); border-radius: 12px; background: var(--app-surface-2); }
+      .cr-run-ico { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--app-accent-soft); color: var(--app-accent-strong); }
+      .cr-run-ico.relogio { background: color-mix(in srgb, #0284c7 15%, var(--app-surface)); color: #0284c7; }
+      .cr-run strong { display: block; font-size: .9rem; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .cr-run small { color: var(--app-muted); font-size: .76rem; }
+      .cr-run-pace { text-align: right; font-weight: 800; font-size: .9rem; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+      .cr-run-pace small { display: block; font-weight: 600; }
+      .cr-vazio { text-align: center; color: var(--app-muted); font-size: .86rem; padding: 18px 8px; }
+      .cr-tool-dica { font-size: .8rem; color: var(--app-muted); }
+      @media (max-width: 760px) { .cr-tool-dica { display: none; } }
+      .cr-ritmo-sug { margin: 0; font-size: .8rem; color: var(--app-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .cr-ritmo-sug[hidden] { display: none; }
+      .cr-ritmo-sug button { font: inherit; font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-accent-strong); cursor: pointer; }
+      .cr-ritmo-sug button:hover { border-color: var(--app-accent); background: var(--app-accent-soft); }
+      .cr-avisos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+      .cr-avisos li { display: flex; gap: 8px; align-items: flex-start; font-size: .82rem; line-height: 1.4; color: var(--app-ink-2); padding: 8px 10px; border-radius: 10px; background: var(--app-surface-2); }
+      .cr-avisos li i { margin-top: 2px; }
+      .cr-avisos .alerta { background: var(--app-danger-soft); } .cr-avisos .alerta i { color: var(--app-danger); }
+      .cr-avisos .aviso { background: var(--app-warning-soft); } .cr-avisos .aviso i { color: var(--app-warning); }
+      .cr-avisos .ok { background: var(--app-success-soft); } .cr-avisos .ok i { color: var(--app-success); }
+      .cr-sub { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--app-muted); margin: 14px 0 6px; }
+      .cr-tab { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+      .cr-tab td { padding: 6px 0; border-top: 1px solid var(--app-line); color: var(--app-ink-2); }
+      .cr-tab td:last-child { text-align: right; font-weight: 700; color: var(--app-ink); }
+      .cr-tab td small { color: var(--app-muted); font-weight: 600; }
+      .cr-spark { display: flex; align-items: flex-end; gap: 4px; height: 44px; margin: 4px 0 2px; }
+      .cr-spark i { flex: 1; border-radius: 4px 4px 1px 1px; background: color-mix(in srgb, var(--app-accent) 45%, var(--app-surface-2)); min-height: 3px; }
+      .cr-spark i.atual { background: var(--app-accent); }
+      .cr-spark-leg { display: flex; justify-content: space-between; font-size: .7rem; color: var(--app-muted); }
+      .cr-kpis .cr-tendencia { font-size: .72rem; font-weight: 700; text-transform: none; letter-spacing: 0; }
+      .cr-kpis .cr-tendencia.up { color: var(--app-success); } .cr-kpis .cr-tendencia.down { color: var(--app-danger); }
+      .cr-ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--app-line); border-radius: 12px; background: var(--app-surface-2); }
+      .cr-ver strong { display: block; font-size: .9rem; color: var(--app-ink); }
+      .cr-ver small { color: var(--app-muted); font-size: .76rem; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}" />
+  </head>
+  <body class="app">
+    {% set ativo = 'corrida' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <header class="ed-head">
+        <div>
+          <h1>Planilha de corrida</h1>
+          <p>Monte as semanas e acompanhe o que o aluno correu. <span class="ed-dirty" id="aviso-dirty" hidden>Alterações não salvas</span></p>
+        </div>
+        <div class="ed-head-actions">
+          <label class="ed-aluno" id="box-aluno">
+            <span class="ed-aluno-av" id="aluno-av"><i class="fa-solid fa-user"></i></span>
+            <span class="ed-aluno-txt">
+              <small>Aluno</small>
+              <select data-seletor id="aluno" onchange="trocarAluno()"><option value="">Escolher aluno…</option></select>
+            </span>
+          </label>
+          <button class="ed-btn primary" id="btn-salvar" onclick="salvar()"><i class="fa-solid fa-paper-plane"></i> Salvar e enviar</button>
+        </div>
+      </header>
+
+      <div class="ed-toolbar">
+        <button class="ed-btn ia" onclick="abrirIACorrida()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar com IA</button>
+        <span class="cr-tool-dica">A IA usa as corridas do aluno para começar do nível atual dele.</span>
+        <div class="push">
+          <button class="ed-btn ghost" id="btn-versoes" onclick="abrirVersoes()" disabled><i class="fa-solid fa-clock-rotate-left"></i> Versões</button>
+          <button class="ed-btn ghost danger" onclick="limparPlanilha()"><i class="fa-solid fa-eraser"></i> Limpar</button>
+        </div>
+      </div>
+
+      <div class="tr-period">
+        <i class="fa-solid fa-flag-checkered"></i>
+        <label>Objetivo <input type="text" id="objetivo" maxlength="160" placeholder="Ex: 10 km em 55 min" oninput="sujo()" style="min-width: 220px"></label>
+        <label>1ª semana começa em <input type="date" id="inicio" onchange="ajustarInicio(); sujo()"></label>
+        <small>A semana vai de segunda a domingo. O app do aluno mostra a sessão do dia sozinho.</small>
+      </div>
+
+      <div class="cr-grid">
+        <section>
+          <div id="semanas"></div>
+          <div class="ed-empty" id="vazio" hidden>
+            <i class="fa-solid fa-person-running big"></i>
+            <strong>Planilha vazia</strong>
+            <span>Adicione a primeira semana e toque num dia para criar a sessão.</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="ed-add big" style="flex: 2" onclick="addSemana()"><i class="fa-solid fa-plus"></i> Adicionar semana</button>
+            <button class="ed-add big" style="flex: 1" id="btn-duplicar" onclick="addSemana(true)"><i class="fa-regular fa-copy"></i> Repetir última semana</button>
+          </div>
+        </section>
+
+        <aside class="cr-painel">
+          <div class="cr-box" id="box-analise" hidden>
+            <h2>O que os dados dizem</h2>
+            <p>Calculado das corridas do aluno.</p>
+            <div id="analise"></div>
+          </div>
+          <div class="cr-box">
+            <h2>Planejado x feito</h2>
+            <p>Km por semana da planilha atual.</p>
+            <div id="resumo"><div class="cr-vazio">Escolha um aluno.</div></div>
+          </div>
+          <div class="cr-box">
+            <h2>Corridas do aluno</h2>
+            <p>Registradas no app ou importadas do relógio.</p>
+            <div class="cr-lista" id="corridas"><div class="cr-vazio">Escolha um aluno.</div></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <div class="modal-overlay" id="modal-sessao" onclick="if (event.target === this) fecharSessao()">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="sessao-titulo">
+        <div class="ed-modal-head">
+          <div>
+            <h2 id="sessao-titulo">Sessão</h2>
+            <p id="sessao-sub"></p>
+          </div>
+          <button class="ed-x" onclick="fecharSessao()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="cr-tipos" id="tipos" role="radiogroup" aria-label="Tipo de sessão"></div>
+        <div class="cr-campos" id="campos">
+          <label class="ed-field"><span>Distância</span><div class="ed-unit"><input class="ed-in" type="number" id="s-dist" inputmode="decimal" step="0.1" min="0"><b>km</b></div></label>
+          <label class="ed-field"><span>Tempo</span><div class="ed-unit"><input class="ed-in" type="number" id="s-dur" inputmode="numeric" min="0"><b>min</b></div></label>
+          <label class="ed-field"><span>Pace alvo</span><input class="ed-in" type="text" id="s-pace" maxlength="15" placeholder="5:30"></label>
+          <p class="cr-ritmo-sug full" id="ritmo-sug" hidden></p>
+          <label class="ed-field full"><span>Como fazer</span><textarea class="ed-in" id="s-desc" rows="3" maxlength="600" placeholder="Ex: 10 min aquecendo, 6x 400 m forte com 1 min trotando, 10 min soltando"></textarea></label>
+        </div>
+        <div class="cr-modal-acoes">
+          <button class="ed-btn ghost danger" id="btn-rem-sessao" onclick="removerSessao()"><i class="fa-regular fa-trash-can"></i> Remover</button>
+          <button class="ed-btn primary" onclick="gravarSessao()"><i class="fa-solid fa-check"></i> Pronto</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-ia-corrida" onclick="if (event.target === this) this.style.display = 'none'">
+      <div class="modal-content" style="max-width: 560px" role="dialog" aria-modal="true" aria-labelledby="iac-titulo">
+        <div class="ed-modal-head">
+          <div>
+            <h2 id="iac-titulo"><i class="fa-solid fa-wand-magic-sparkles ia-cor"></i> Gerar planilha com IA</h2>
+            <p id="iac-sub">A IA monta um rascunho de semanas. Você revisa e ajusta antes de enviar.</p>
+          </div>
+          <button class="ed-x" onclick="document.getElementById('modal-ia-corrida').style.display = 'none'" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="tr-ia-grid">
+          <label class="ed-field full"><span>Objetivo</span><input class="ed-in" id="iac-obj" maxlength="160" placeholder="Ex: 10 km em 55 min, primeira meia maratona"></label>
+          <label class="ed-field"><span>Data da prova (opcional)</span><input class="ed-in" type="date" id="iac-prova"></label>
+          <label class="ed-field"><span>Semanas</span>
+            <select class="ed-in" id="iac-semanas" data-seletor>
+              <option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option><option>16</option>
+            </select></label>
+          <label class="ed-field"><span>Nível</span>
+            <select class="ed-in" id="iac-nivel" data-seletor>
+              <option>Iniciante (começando a correr)</option><option selected>Intermediário</option><option>Avançado</option>
+            </select></label>
+          <label class="ed-field"><span>Longão no dia</span>
+            <select class="ed-in" id="iac-longao" data-seletor>
+              <option value="5">Sábado</option><option value="6" selected>Domingo</option><option value="0">Segunda</option><option value="1">Terça</option><option value="2">Quarta</option><option value="3">Quinta</option><option value="4">Sexta</option>
+            </select></label>
+          <div class="ed-field full"><span>Dias de treino</span><div class="cr-tipos" id="iac-dias" role="group" aria-label="Dias de treino"></div></div>
+          <label class="ed-field full"><span>Lesões ou restrições</span><input class="ed-in" id="iac-restr" placeholder="Ex: canelite no ano passado"></label>
+          <label class="ed-field full"><span>Observações</span><textarea class="ed-in" id="iac-pref" rows="2" placeholder="Ex: só consegue treinar 40 min durante a semana"></textarea></label>
+        </div>
+        <p class="ia-dica" id="iac-dados"></p>
+        <button class="ed-btn ia" id="iac-btn" style="width: 100%; margin-top: 16px" onclick="gerarCorridaIA()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar rascunho</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-versoes" onclick="if (event.target === this) this.style.display = 'none'">
+      <div class="modal-content" style="max-width: 480px" role="dialog" aria-modal="true" aria-labelledby="ver-titulo">
+        <div class="ed-modal-head">
+          <div><h2 id="ver-titulo">Versões enviadas</h2><p>Abra uma versão anterior para reaproveitar.</p></div>
+          <button class="ed-x" onclick="document.getElementById('modal-versoes').style.display = 'none'" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="cr-lista" id="lista-versoes"></div>
+      </div>
+    </div>
+
+    <script>
+      const TIPOS = {
+        rodagem: ['Rodagem', '#16a34a'], regenerativo: ['Regenerativo', '#0891b2'], longao: ['Longão', '#7c3aed'],
+        intervalado: ['Intervalado', '#e11d48'], tempo: ['Ritmo', '#d97706'], fartlek: ['Fartlek', '#db2777'],
+        subida: ['Subidas', '#9333ea'], prova: ['Prova', '#dc2626'], descanso: ['Descanso', '#64748b'],
+      };
+      const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+      let alunos = [], semanas = [], dirty = false, editando = null, tipoSel = 'rodagem', analiseAtual = null, historicoAtual = [];
+      let diasIA = new Set([1, 3, 5, 6]);
+
+      const $ = id => document.getElementById(id);
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const deIso = s => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+      const segunda = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+      const ddmm = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
+      const fmtKm = n => (Math.round(n * 10) / 10).toLocaleString('pt-BR');
+      function pace(km, min) {
+        if (!km || !min) return '';
+        const s = Math.round(min * 60 / km);
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }
+      function tempo(min) {
+        if (!min) return '';
+        const t = Math.round(min * 60), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+        return h ? `${h}h${String(m).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+      }
+      function sujo(v = true) { dirty = v; $('aviso-dirty').hidden = !v; }
+      document.addEventListener('DOMContentLoaded', () => appProtegerSaida(() => dirty));
+
+      function ajustarInicio() {
+        const v = $('inicio').value;
+        if (v) $('inicio').value = iso(segunda(deIso(v)));
+        render();
+      }
+
+      // ---------- Semanas ----------
+      function render() {
+        const base = $('inicio').value ? deIso($('inicio').value) : segunda(new Date());
+        $('vazio').hidden = semanas.length > 0;
+        $('btn-duplicar').hidden = !semanas.length;
+        $('semanas').innerHTML = semanas.map((s, w) => {
+          const ini = new Date(base); ini.setDate(ini.getDate() + 7 * w);
+          const fim = new Date(ini); fim.setDate(fim.getDate() + 6);
+          const km = s.sessoes.reduce((t, x) => t + (x.distancia_km || 0), 0);
+          const dias = DIAS.map((nome, d) => {
+            const dia = new Date(ini); dia.setDate(dia.getDate() + d);
+            const lista = s.sessoes.map((x, i) => [x, i]).filter(([x]) => x.dia === d);
+            return `<div class="cr-dia"><div class="cr-dia-nome">${nome} <span>${ddmm(dia)}</span></div>
+              ${lista.map(([x, i]) => {
+                const [rot, cor] = TIPOS[x.tipo] || TIPOS.rodagem;
+                const med = [x.distancia_km ? fmtKm(x.distancia_km) + ' km' : '', x.duracao_min ? x.duracao_min + ' min' : ''].filter(Boolean).join(' · ');
+                return `<button class="cr-sessao" style="--cor:${cor}" onclick="abrirSessao(${w}, ${d}, ${i})">
+                  <b>${rot}</b>${med ? `<span>${med}</span>` : ''}${x.pace ? `<small>${esc(x.pace)}/km</small>` : ''}</button>`;
+              }).join('')}
+              ${lista.length < 2 ? `<button class="cr-add-dia" onclick="abrirSessao(${w}, ${d})" aria-label="Adicionar sessão em ${nome}"><i class="fa-solid fa-plus"></i></button>` : ''}
+            </div>`;
+          }).join('');
+          return `<div class="cr-semana">
+            <div class="cr-sem-head">
+              <span class="cr-sem-num">${w + 1}</span>
+              <div class="cr-sem-tit">
+                <input type="text" value="${esc(s.foco)}" maxlength="80" placeholder="Semana ${w + 1} (foco, ex: base aeróbica)" oninput="semanas[${w}].foco = this.value; sujo()" aria-label="Foco da semana ${w + 1}">
+                <small>${ddmm(ini)} a ${ddmm(fim)}</small>
+              </div>
+              <span class="cr-sem-km">${fmtKm(km)} <small>km</small></span>
+              <button class="ed-btn ghost ed-icon danger" onclick="removerSemana(${w})" title="Remover semana" aria-label="Remover semana ${w + 1}"><i class="fa-regular fa-trash-can"></i></button>
+            </div>
+            <div class="cr-dias">${dias}</div>
+          </div>`;
+        }).join('');
+      }
+
+      function addSemana(repetir = false) {
+        const ult = semanas[semanas.length - 1];
+        semanas.push(repetir && ult ? JSON.parse(JSON.stringify(ult)) : { foco: '', sessoes: [] });
+        sujo(); render();
+        document.querySelectorAll('.cr-semana')[semanas.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      async function removerSemana(w) {
+        if (semanas[w].sessoes.length && !(await appConfirmar('As sessões dela saem junto.', { titulo: `Remover a semana ${w + 1}?`, icone: 'fa-trash-can', tom: 'perigo', ok: 'Remover', perigo: true }))) return;
+        semanas.splice(w, 1); sujo(); render();
+      }
+
+      // ---------- Sessão ----------
+      function desenharTipos() {
+        $('tipos').innerHTML = Object.entries(TIPOS).map(([k, [rot, cor]]) =>
+          `<button type="button" role="radio" aria-checked="${k === tipoSel}" class="cr-tipo ${k === tipoSel ? 'on' : ''}" style="--cor:${cor}" onclick="escolherTipo('${k}')">${rot}</button>`).join('');
+        $('campos').hidden = tipoSel === 'descanso';
+        mostrarRitmoSugerido();
+      }
+      function escolherTipo(k) { tipoSel = k; desenharTipos(); }
+      function mostrarRitmoSugerido() {
+        const r = analiseAtual?.ritmos?.[tipoSel], box = $('ritmo-sug');
+        box.hidden = !r || tipoSel === 'descanso';
+        if (box.hidden) return;
+        box.innerHTML = `<span>Ritmo pelos dados do aluno: <b>${esc(r)}/km</b></span><button type="button" onclick="$('s-pace').value = '${esc(r)}'">Usar</button>`;
+      }
+      function abrirSessao(w, d, i = null) {
+        editando = { w, d, i };
+        const x = i === null ? {} : semanas[w].sessoes[i];
+        tipoSel = x.tipo || 'rodagem';
+        $('s-dist').value = x.distancia_km ?? '';
+        $('s-dur').value = x.duracao_min ?? '';
+        $('s-pace').value = x.pace || '';
+        $('s-desc').value = x.descricao || '';
+        $('sessao-titulo').textContent = i === null ? 'Nova sessão' : 'Editar sessão';
+        $('sessao-sub').textContent = `Semana ${w + 1}, ${['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'][d]}`;
+        $('btn-rem-sessao').hidden = i === null;
+        desenharTipos();
+        $('modal-sessao').style.display = 'flex';
+        setTimeout(() => $('s-dist').focus(), 50);
+      }
+      function fecharSessao() { $('modal-sessao').style.display = 'none'; editando = null; }
+      function gravarSessao() {
+        const { w, d, i } = editando;
+        const x = tipoSel === 'descanso' ? { dia: d, tipo: 'descanso', distancia_km: null, duracao_min: null, pace: '', descricao: '' }
+          : { dia: d, tipo: tipoSel, distancia_km: num($('s-dist').value), duracao_min: num($('s-dur').value), pace: $('s-pace').value.trim(), descricao: $('s-desc').value.trim() };
+        if (i === null) semanas[w].sessoes.push(x); else semanas[w].sessoes[i] = x;
+        semanas[w].sessoes.sort((a, b) => a.dia - b.dia);
+        fecharSessao(); sujo(); render();
+      }
+      function removerSessao() {
+        const { w, i } = editando;
+        semanas[w].sessoes.splice(i, 1);
+        fecharSessao(); sujo(); render();
+      }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && editando) fecharSessao();
+        if (e.key === 'Enter' && editando && e.target.tagName !== 'TEXTAREA' && !e.target.closest('.cr-tipos')) { e.preventDefault(); gravarSessao(); }
+      });
+
+      // ---------- Aluno ----------
+      async function carregarAlunos() {
+        try { alunos = await (await fetch('/api/org/listar_alunos')).json(); } catch { alunos = []; }
+        $('aluno').innerHTML = '<option value="">Escolher aluno…</option>' + alunos.map(a => `<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+        const daUrl = new URLSearchParams(location.search).get('aluno_id');
+        if (daUrl) { $('aluno').value = daUrl; trocarAluno(true); }
+      }
+
+      async function trocarAluno(semPerguntar = false) {
+        const sel = $('aluno');
+        const aluno = alunos.find(a => String(a.id) === sel.value);
+        // planilha na tela sem salvar: levar para o aluno escolhido, abrir a dele (descarta) ou cancelar
+        let manter = false;
+        if (!semPerguntar && dirty) {
+          const r = aluno && semanas.some(s => s.sessoes.length)
+            ? await appDialogo({ titulo: `Levar a planilha da tela para ${aluno.nome}?`, texto: 'Ela ainda não foi salva. Leve para este aluno ou abra a planilha que ele já tem (a da tela é descartada). Se ele já tiver uma, ela continua nas versões.',
+                icone: 'fa-right-left', ok: `Levar para ${aluno.nome}`, outro: 'Abrir a dele' })
+            : await appConfirmar('O que não foi salvo nesta planilha vai ser descartado.', { titulo: 'Trocar de aluno sem salvar?', icone: 'fa-triangle-exclamation', tom: 'aviso', ok: 'Trocar de aluno', perigo: true });
+          if (!r) { sel.value = sel.dataset.anterior || ''; return; }
+          manter = aluno && r === true && semanas.some(s => s.sessoes.length);
+        }
+        sel.dataset.anterior = sel.value;
+        $('box-aluno').classList.toggle('tem', !!aluno);
+        $('aluno-av').innerHTML = aluno ? esc(aluno.nome.trim().charAt(0).toUpperCase()) : '<i class="fa-solid fa-user"></i>';
+        if (!manter) { semanas = []; $('objetivo').value = ''; $('inicio').value = iso(segunda(new Date())); }
+        analiseAtual = null; historicoAtual = [];
+        $('btn-versoes').disabled = true;
+        if (!aluno) { $('resumo').innerHTML = $('corridas').innerHTML = '<div class="cr-vazio">Escolha um aluno.</div>'; $('box-analise').hidden = true; render(); sujo(false); return; }
+        let d = {};
+        try { d = await (await fetch(`/api/corrida/${aluno.id}`)).json(); } catch { alert('Não foi possível carregar a planilha do aluno.'); }
+        historicoAtual = d.historico || [];
+        $('btn-versoes').disabled = historicoAtual.length < 2;
+        const ult = historicoAtual.slice(-1)[0];
+        if (ult && !manter) { semanas = ult.semanas || []; $('objetivo').value = ult.objetivo || ''; $('inicio').value = ult.inicio || $('inicio').value; }
+        render(); sujo(manter);
+        analiseAtual = d.analise || null;
+        desenharAnalise(analiseAtual);
+        desenharAcompanhamento(d.semanas || [], d.corridas || []);
+      }
+
+      // ---------- O que os dados dizem ----------
+      function desenharAnalise(an) {
+        $('box-analise').hidden = !an;
+        if (!an) return;
+        const ic = { alerta: 'fa-triangle-exclamation', aviso: 'fa-circle-exclamation', ok: 'fa-circle-check' };
+        const max = Math.max(1, ...an.semanas.map(s => s.km));
+        const seg = s => { const [a, m, d] = s.split('-'); return `${d}/${m}`; };
+        const tend = (() => {
+          if (!an.pace_30d || !an.pace_30d_anterior) return '';
+          const s = t => t.split(':').reduce((m, x) => m * 60 + +x, 0), dif = s(an.pace_30d) - s(an.pace_30d_anterior);
+          if (Math.abs(dif) < 5) return '';
+          return `<span class="cr-tendencia ${dif < 0 ? 'up' : 'down'}">${dif < 0 ? '▲' : '▼'} ${Math.abs(dif)}s</span>`;
+        })();
+        const tipos = { rodagem: 'Rodagem', regenerativo: 'Regenerativo', longao: 'Longão', tempo: 'Ritmo', intervalado: 'Intervalado', fartlek: 'Fartlek' };
+        $('analise').innerHTML = `
+          <div class="cr-kpis">
+            <div><span>Média/semana</span><strong>${fmtKm(an.media_semanal)} km</strong></div>
+            <div><span>Maior (4 sem)</span><strong>${fmtKm(an.longao_4sem)} km</strong></div>
+            <div><span>Pace 30 dias</span><strong>${an.pace_30d || '–'}</strong>${tend}</div>
+          </div>
+          <div class="cr-spark" aria-label="Km por semana nas últimas 8 semanas">${an.semanas.map((s, i) =>
+            `<i class="${i === an.semanas.length - 1 ? 'atual' : ''}" style="height:${Math.max(4, s.km / max * 100)}%" title="Semana de ${seg(s.inicio)}: ${fmtKm(s.km)} km"></i>`).join('')}</div>
+          <div class="cr-spark-leg"><span>8 semanas atrás</span><span>esta semana</span></div>
+          ${an.avisos.length ? `<div class="cr-sub">Atenção</div><ul class="cr-avisos">${an.avisos.map(a => `<li class="${a.nivel}"><i class="fa-solid ${ic[a.nivel]}"></i><span>${esc(a.texto)}</span></li>`).join('')}</ul>` : ''}
+          ${an.aderencia ? `<div class="cr-sub">Planilha cumprida (4 semanas)</div><div class="cr-barra"><span>${an.aderencia.pct}%</span><span class="cr-trilho"><i style="width:${an.aderencia.pct}%"></i></span><span>${an.aderencia.feitas}/${an.aderencia.planejadas}</span></div>` : ''}
+          ${efiHtml(an.eficiencia)}
+          ${an.previsoes.length ? `<div class="cr-sub">Previsão de provas</div>
+            <table class="cr-tab">${an.previsoes.map(p => `<tr><td>${p.prova}</td><td>${p.tempo} <small>${p.pace}/km</small></td></tr>`).join('')}</table>
+            <p class="ia-dica" style="margin-top:6px">Pela melhor corrida recente (${fmtKm(an.base_previsao.distancia_km)} km em ${an.base_previsao.tempo}, ${seg(an.base_previsao.data)}).</p>
+            <div class="cr-sub">Ritmos por tipo de treino</div>
+            <table class="cr-tab">${Object.entries(tipos).filter(([k]) => an.ritmos[k]).map(([k, n]) => `<tr><td>${n}</td><td>${an.ritmos[k]} <small>/km</small></td></tr>`).join('')}</table>` : ''}`;
+      }
+
+      // Eficiência nas corridas leves (metros por batimento): sobe = condicionamento melhorando, cai = cansaço
+      function efiHtml(ef) {
+        if (!ef || ef.pontos.length < 3) return '';
+        const vals = ef.pontos.map(p => p.ef), min = Math.min(...vals), max = Math.max(...vals), faixa = max - min || 1;
+        const v = ef.variacao_pct, seg = d => d.split('-').reverse().slice(0, 2).join('/');
+        return `<div class="cr-sub">Eficiência nas corridas leves</div>
+          <div class="cr-spark" aria-label="Metros por batimento nas corridas leves">${ef.pontos.map(p =>
+            `<i style="height:${20 + (p.ef - min) / faixa * 80}%" title="${seg(p.data)}: ${p.pace}/km com ${p.fc} bpm"></i>`).join('')}</div>
+          <p class="ia-dica" style="margin-top:6px">${v == null ? 'Metros por batimento nas corridas leves. Precisa de mais semanas para comparar.'
+            : v >= 0 ? `Subiu ${String(v).replace('.', ',')}% nas últimas 3 semanas: mesmo ritmo com menos batimento.`
+            : `Caiu ${String(Math.abs(v)).replace('.', ',')}% nas últimas 3 semanas: o mesmo ritmo está pedindo mais batimento.`}</p>`;
+      }
+
+      // ---------- IA ----------
+      function desenharDiasIA() {
+        $('iac-dias').innerHTML = DIAS.map((n, d) => `<button type="button" class="cr-tipo ${diasIA.has(d) ? 'on' : ''}" style="--cor:var(--ia)" aria-pressed="${diasIA.has(d)}" onclick="diasIA.has(${d}) ? diasIA.delete(${d}) : diasIA.add(${d}); desenharDiasIA()">${n}</button>`).join('');
+      }
+      function abrirIACorrida() {
+        const aluno = alunos.find(a => String(a.id) === $('aluno').value);
+        $('iac-obj').value = $('objetivo').value || $('iac-obj').value;
+        $('iac-sub').textContent = aluno ? `Para ${aluno.nome}. Você revisa e ajusta antes de enviar.` : 'A IA monta um rascunho de semanas. Você revisa e ajusta antes de enviar.';
+        const an = analiseAtual;
+        $('iac-dados').innerHTML = !aluno ? '<i class="fa-solid fa-circle-info"></i> Escolha um aluno para a IA usar as corridas dele.'
+          : an ? `<i class="fa-solid fa-database"></i> Vai usar: média de ${fmtKm(an.media_semanal)} km/semana, maior corrida de ${fmtKm(an.longao_4sem)} km${an.pace_30d ? `, pace ${an.pace_30d}/km` : ''}${an.previsoes.length ? ' e os ritmos calculados' : ''}.`
+          : '<i class="fa-solid fa-circle-info"></i> O aluno ainda não tem corridas registradas: a IA começa conservador pelo nível.';
+        desenharDiasIA();
+        $('modal-ia-corrida').style.display = 'flex';
+      }
+      async function gerarCorridaIA() {
+        if (!diasIA.size) return alert('Escolha pelo menos um dia de treino.');
+        if (semanas.some(s => s.sessoes.length) && !(await appConfirmar('A planilha que está na tela vai ser substituída pelo rascunho da IA.', { titulo: 'Gerar um novo rascunho?', icone: 'fa-wand-magic-sparkles', ok: 'Gerar rascunho' }))) return;
+        const btn = $('iac-btn'), orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Gerando…';
+        try {
+          const d = await appGerarAoVivo('/api/ia/corrida/rascunho', {
+            aluno_id: $('aluno').value || null, objetivo: $('iac-obj').value, prova: $('iac-prova').value, semanas: $('iac-semanas').value,
+            nivel: $('iac-nivel').value, dias: [...diasIA], dia_longao: $('iac-longao').value, restricoes: $('iac-restr').value, preferencias: $('iac-pref').value,
+          }, btn);
+          semanas = d.semanas;
+          $('objetivo').value = d.objetivo || $('iac-obj').value;
+          // com prova marcada, a planilha termina na semana dela
+          const prova = $('iac-prova').value;
+          if (prova) { const ini = segunda(deIso(prova)); ini.setDate(ini.getDate() - 7 * (semanas.length - 1)); if (ini > segunda(new Date())) $('inicio').value = iso(ini); }
+          render(); sujo();
+          $('modal-ia-corrida').style.display = 'none';
+          appToast('Rascunho pronto. Revise as sessões antes de enviar.' + (d.observacoes ? ' ' + d.observacoes : ''), 'success', 7000);
+        } catch (e) {
+          if (e.dados?.limite_ia) { $('modal-ia-corrida').style.display = 'none'; appLimiteIA(e.dados.limite_ia, e.dados.gratis); }
+          else alert(e.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+
+      // ---------- Versões e limpar ----------
+      function abrirVersoes() {
+        $('lista-versoes').innerHTML = historicoAtual.map((v, i) => [v, i]).reverse().map(([v, i]) => {
+          const km = (v.semanas || []).reduce((t, s) => t + s.sessoes.reduce((u, x) => u + (x.distancia_km || 0), 0), 0);
+          return `<div class="cr-ver"><div><strong>${esc(v.data_salvo || 'Versão ' + (i + 1))}${i === historicoAtual.length - 1 ? ' · atual' : ''}</strong>
+            <small>${(v.semanas || []).length} semanas · ${fmtKm(km)} km${v.objetivo ? ' · ' + esc(v.objetivo) : ''}</small></div>
+            <button class="ed-btn sm" onclick="abrirVersao(${i})"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</button></div>`;
+        }).join('');
+        $('modal-versoes').style.display = 'flex';
+      }
+      async function abrirVersao(i) {
+        if (dirty && !(await appConfirmar('O que está na tela vai ser substituído por esta versão.', { titulo: 'Abrir esta versão?', icone: 'fa-clock-rotate-left', ok: 'Abrir versão' }))) return;
+        const v = historicoAtual[i];
+        semanas = JSON.parse(JSON.stringify(v.semanas || [])); $('objetivo').value = v.objetivo || ''; $('inicio').value = v.inicio || $('inicio').value;
+        render(); sujo(i !== historicoAtual.length - 1);
+        $('modal-versoes').style.display = 'none';
+      }
+      async function limparPlanilha() {
+        if (!semanas.length) return;
+        if (!(await appConfirmar('O que já foi enviado ao aluno não muda.', { titulo: 'Apagar a planilha inteira da tela?', icone: 'fa-eraser', tom: 'perigo', ok: 'Apagar', perigo: true }))) return;
+        semanas = []; sujo(); render();
+      }
+
+      function desenharAcompanhamento(sems, corridas) {
+        const hoje = iso(new Date());
+        const d30 = new Date(); d30.setDate(d30.getDate() - 30);
+        const ult30 = corridas.filter(c => c.data.slice(0, 10) >= iso(d30));
+        const km30 = ult30.reduce((t, c) => t + (c.distancia_km || 0), 0);
+        const comPace = ult30.filter(c => c.distancia_km && c.duracao_min);
+        const paceMed = comPace.length ? pace(comPace.reduce((t, c) => t + c.distancia_km, 0), comPace.reduce((t, c) => t + c.duracao_min, 0)) : '–';
+        const max = Math.max(1, ...sems.map(s => Math.max(s.planejado_km, s.feito_km)));
+        $('resumo').innerHTML = `<div class="cr-kpis">
+            <div><span>30 dias</span><strong>${fmtKm(km30)} km</strong></div>
+            <div><span>Corridas</span><strong>${ult30.length}</strong></div>
+            <div><span>Pace médio</span><strong>${paceMed}</strong></div>
+          </div>` + (sems.length ? sems.map(s => {
+            const futuro = s.inicio > hoje, atual = s.inicio <= hoje && hoje <= s.fim;
+            const pct = s.planejado_km ? Math.min(100, s.feito_km / s.planejado_km * 100) : (s.feito_km ? 100 : 0);
+            return `<div class="cr-barra ${atual ? 'atual' : ''}" title="Semana ${s.semana}: ${fmtKm(s.feito_km)} de ${fmtKm(s.planejado_km)} km">
+              <span>S${s.semana}</span>
+              <span class="cr-trilho"><i class="${s.feito_km > s.planejado_km * 1.15 && s.planejado_km ? 'acima' : ''}" style="width:${futuro ? 0 : pct}%"></i></span>
+              <span>${futuro ? `${fmtKm(s.planejado_km)} km` : `${fmtKm(s.feito_km)}/${fmtKm(s.planejado_km)}`}</span></div>`;
+          }).join('') : '<div class="cr-vazio">Salve uma planilha para comparar.</div>');
+        $('corridas').innerHTML = corridas.length ? corridas.map(c => {
+          const [a, m, dd] = c.data.slice(0, 10).split('-');
+          const rel = c.fonte === 'relogio';
+          const meta = [`${dd}/${m}`, tempo(c.duracao_min), c.fc_media ? `${c.fc_media} bpm` : '', c.pse ? `esforço ${c.pse}/10` : ''].filter(Boolean).join(' · ');
+          return `<div class="cr-run" ${c.obs ? `title="${esc(c.obs)}"` : ''}>
+            <span class="cr-run-ico ${rel ? 'relogio' : ''}" title="${rel ? 'Importada do relógio' : 'Registrada no app'}"><i class="fa-solid ${rel ? 'fa-stopwatch' : 'fa-person-running'}"></i></span>
+            <div><strong>${c.distancia_km ? fmtKm(c.distancia_km) + ' km' : tempo(c.duracao_min)}</strong><small>${esc(meta)}</small></div>
+            <div class="cr-run-pace">${pace(c.distancia_km, c.duracao_min) || '–'}<small>/km</small></div></div>`;
+        }).join('') : '<div class="cr-vazio">Nenhuma corrida ainda.</div>';
+      }
+
+      async function salvar() {
+        const alunoId = $('aluno').value;
+        if (!alunoId) { $('aluno')._sl?.btn.click(); return alert('Escolha o aluno que vai receber a planilha.'); }
+        if (!semanas.some(s => s.sessoes.length)) return alert('Adicione pelo menos uma sessão na planilha.');
+        const btn = $('btn-salvar'), orig = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando…';
+        let d = null;
+        try {
+          const r = await fetch('/api/corrida/salvar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ aluno_id: +alunoId, conteudo: { objetivo: $('objetivo').value, inicio: $('inicio').value, semanas } }) });
+          d = await r.json();
+          if (!r.ok) throw new Error(d.erro);
+        } catch (e) {
+          btn.disabled = false; btn.innerHTML = orig;
+          return alert(e.message || 'Erro ao salvar a planilha. Tente de novo.');
+        }
+        sujo(false);
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Enviada'; btn.classList.add('salvo-ok');
+        alert('Planilha salva e enviada para o app do aluno!');
+        setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('salvo-ok'); btn.disabled = false; }, 1800);
+        trocarAluno(true);
+      }
+
+      $('inicio').value = iso(segunda(new Date()));
+      render();
+      carregarAlunos();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>

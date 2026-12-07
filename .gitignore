@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Banco de dados (dados dos usuários — fica no volume do servidor)
+*.db
+*.db-journal
+*.sqlite3
+
+# Fotos e logos enviados (dados dos usuários, ficam no volume /data/uploads)
+uploads/
+
+# Código antigo
+_legado/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Vídeos gerados pelo /brag
+brag-output*/
+
+.claude/
+ferramentas/midia/.work/
+
+# chave secreta gerada e backups do banco (seguranca.py)
+.secret_key
+backups/

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Financeiro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      .fi-mes { display: flex; align-items: center; gap: 6px; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 12px; padding: 4px; }
+      .fi-mes button { width: 36px; height: 36px; border-radius: 9px; border: 0; background: none; color: var(--app-ink-2); cursor: pointer; font: inherit; }
+      .fi-mes button:hover { background: var(--app-surface-2); }
+      .fi-mes button:disabled { opacity: .35; cursor: default; background: none; }
+      .fi-mes strong { min-width: 150px; text-align: center; color: var(--app-ink); }
+      .fi-mes strong::first-letter { text-transform: uppercase; }
+
+      .fi-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+      .fi-kpi { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--app-shadow); }
+      .fi-kpi span { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .05em; }
+      .fi-kpi strong { display: block; font-size: 1.45rem; color: var(--app-ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .fi-kpi small { font-size: .78rem; color: var(--app-muted); font-weight: 600; }
+      .fi-kpi small.up { color: var(--app-success); } .fi-kpi small.down { color: var(--app-danger); }
+      .fi-kpi.receita strong { color: var(--app-success); }
+      .fi-kpi.despesa strong { color: var(--app-danger); }
+      @media (max-width: 560px) {
+        .fi-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+        .fi-kpi { padding: 12px; }
+        .fi-kpi strong { font-size: 1.15rem; }
+        .fi-kpi:last-child { grid-column: 1 / -1; }
+        .fi-row { gap: 10px; }
+      }
+
+      .fi-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+      @media (max-width: 1100px) { .fi-grid { grid-template-columns: 1fr; } }
+      .fi-card { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-radius); box-shadow: var(--app-shadow); padding: 16px; }
+      .fi-card + .fi-card { margin-top: 16px; }
+      .fi-card h2 { margin: 0 0 4px; font-size: 1rem; color: var(--app-ink); }
+      .fi-card > p { margin: 0 0 12px; font-size: .82rem; color: var(--app-muted); }
+      .fi-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 12px; background: var(--app-surface-2); border: 1px solid var(--app-line); margin-bottom: 12px; }
+      .fi-tipo button { font: inherit; font-size: .88rem; font-weight: 700; padding: 9px; border-radius: 9px; border: 0; background: none; color: var(--app-ink-2); cursor: pointer; display: flex; gap: 8px; justify-content: center; align-items: center; }
+      .fi-tipo button.on.receita { background: var(--app-success-soft); color: var(--app-success); }
+      .fi-tipo button.on.despesa { background: var(--app-danger-soft); color: var(--app-danger); }
+      .fi-campos { display: grid; gap: 12px; }
+      .fi-campos .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .fi-dica { font-size: .8rem; color: var(--app-muted); margin: 10px 0 0; display: flex; gap: 8px; align-items: flex-start; }
+      .fi-dica a { color: var(--app-accent-strong); font-weight: 700; }
+      .fi-chart { position: relative; height: 210px; }
+
+      .fi-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+      .fi-filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+      .fi-chip { font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink-2); cursor: pointer; }
+      .fi-chip.on { background: var(--app-accent-soft); border-color: var(--app-accent); color: var(--app-accent-strong); }
+      .fi-busca { position: relative; margin-bottom: 8px; }
+      .fi-busca i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--app-muted); font-size: .85rem; }
+      body.app .main .fi-busca input { width: 100%; padding: 9px 12px 9px 34px; font-size: .88rem; }
+      .fi-dia { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--app-muted); margin: 14px 0 4px; }
+      .fi-dia:first-child { margin-top: 4px; }
+      .fi-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--app-line); }
+      .fi-dia + .fi-row { border-top: 0; }
+      .fi-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: .9rem; }
+      .fi-ic.receita { background: var(--app-success-soft); color: var(--app-success); }
+      .fi-ic.despesa { background: var(--app-danger-soft); color: var(--app-danger); }
+      .fi-desc strong { display: block; font-size: .9rem; color: var(--app-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .fi-desc small { font-size: .76rem; color: var(--app-muted); }
+      .fi-val { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .fi-val.receita { color: var(--app-success); } .fi-val.despesa { color: var(--app-danger); }
+      .fi-del { width: 32px; height: 32px; border-radius: 9px; border: 1px solid transparent; background: none; color: var(--app-muted); cursor: pointer; font: inherit; }
+      .fi-del:hover { border-color: var(--app-line); color: var(--app-danger); background: var(--app-danger-soft); }
+      .fi-vazio { text-align: center; color: var(--app-muted); font-size: .88rem; padding: 30px 8px; }
+      .fi-total { display: flex; justify-content: space-between; padding: 12px 4px 2px; border-top: 1px solid var(--app-line); margin-top: 6px; font-size: .86rem; color: var(--app-ink-2); }
+      .fi-total b { font-variant-numeric: tabular-nums; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}" />
+  </head>
+  <body class="app">
+    {% set ativo = 'financeiro' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <header class="ed-head">
+        <div>
+          <h1>Financeiro</h1>
+          <p>Receitas, despesas e o lucro do seu negócio, mês a mês.</p>
+        </div>
+        <div class="ed-head-actions">
+          <div class="fi-mes" role="group" aria-label="Período">
+            <button onclick="mudarMes(-1)" id="mes-ant" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
+            <strong id="mes-nome">–</strong>
+            <button onclick="mudarMes(1)" id="mes-prox" aria-label="Próximo mês"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <button class="ed-btn ghost" id="btn-tudo" onclick="alternarTudo()"><i class="fa-regular fa-calendar"></i> <span>Todo o período</span></button>
+        </div>
+      </header>
+
+      <div class="fi-kpis" id="kpis"></div>
+
+      <div class="fi-grid">
+        <aside>
+          <div class="fi-card">
+            <h2>Novo lançamento</h2>
+            <p>Mensalidades marcadas como pagas entram aqui sozinhas.</p>
+            <div class="fi-tipo" role="radiogroup" aria-label="Tipo de lançamento">
+              <button type="button" role="radio" class="receita on" aria-checked="true" data-tipo="receita" onclick="escolherTipo('receita')"><i class="fa-solid fa-arrow-down"></i> Receita</button>
+              <button type="button" role="radio" class="despesa" aria-checked="false" data-tipo="despesa" onclick="escolherTipo('despesa')"><i class="fa-solid fa-arrow-up"></i> Despesa</button>
+            </div>
+            <div class="fi-campos">
+              <label class="ed-field"><span>Descrição</span><input class="ed-in" type="text" id="fin-desc" maxlength="200" placeholder="Ex: Aluguel da sala, avaliação física avulsa"></label>
+              <div class="dois">
+                <label class="ed-field"><span>Valor</span><div class="ed-unit"><input class="ed-in" type="number" id="fin-valor" min="0.01" step="0.01" inputmode="decimal" placeholder="150"><b>R$</b></div></label>
+                <label class="ed-field"><span>Data</span><input class="ed-in" type="date" id="fin-data"></label>
+              </div>
+            </div>
+            <button class="ed-btn primary" style="width:100%; margin-top:14px" id="btn-adicionar" onclick="adicionarTransacao()"><i class="fa-solid fa-check"></i> Salvar lançamento</button>
+            <p class="fi-dica"><i class="fa-solid fa-hand-holding-dollar"></i><span>Para controlar quem pagou a mensalidade, use a tela <a href="/mensalidades">Mensalidades</a>.</span></p>
+          </div>
+          <div class="fi-card">
+            <h2>Últimos 6 meses</h2>
+            <p>Receitas, despesas e lucro por mês.</p>
+            <div class="fi-chart"><canvas id="grafico" aria-label="Receitas, despesas e lucro por mês"></canvas></div>
+          </div>
+        </aside>
+
+        <section class="fi-card">
+          <div class="fi-topo">
+            <h2 style="margin:0">Movimentações</h2>
+            <div class="fi-filtros" id="filtros" role="group" aria-label="Filtrar movimentações">
+              <button class="fi-chip on" data-f="todos">Todas</button>
+              <button class="fi-chip" data-f="receita">Receitas</button>
+              <button class="fi-chip" data-f="despesa">Despesas</button>
+              <button class="fi-chip" data-f="mensalidade">Mensalidades</button>
+            </div>
+          </div>
+          <div class="fi-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="busca" placeholder="Buscar pela descrição" aria-label="Buscar pela descrição" oninput="desenharLista()"></div>
+          <div id="lista"><div class="fi-vazio">Carregando…</div></div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const $ = id => document.getElementById(id);
+      const loc = window.I18N?.locale || 'pt-BR';
+      const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const nomeMes = m => { const [a, mm] = m.split('-'); return new Date(+a, +mm - 1, 1).toLocaleDateString(loc, { month: 'long', year: 'numeric' }); };
+      const mesCurto = m => { const [a, mm] = m.split('-'); return new Date(+a, +mm - 1, 1).toLocaleDateString(loc, { month: 'short' }).replace('.', ''); };
+      const somaMes = (m, n) => { let [a, mm] = m.split('-').map(Number); mm += n; while (mm < 1) { a--; mm += 12; } while (mm > 12) { a++; mm -= 12; } return `${a}-${String(mm).padStart(2, '0')}`; };
+      let todas = [], mes = hojeIso().slice(0, 7), tudo = false, filtro = 'todos', tipo = 'receita', grafico = null;
+      $('fin-data').value = hojeIso();
+
+      async function carregar() {
+        try { const r = await fetch('/api/org/financas'); if (!r.ok) throw 0; todas = await r.json(); }
+        catch { $('lista').innerHTML = '<div class="fi-vazio">Não foi possível carregar o financeiro.</div>'; return; }
+        desenhar();
+      }
+
+      const doPeriodo = () => tudo ? todas : todas.filter(t => (t.data || '').startsWith(mes));
+      const totais = lista => {
+        const r = lista.filter(t => t.tipo === 'receita').reduce((s, t) => s + t.valor, 0);
+        const d = lista.filter(t => t.tipo !== 'receita').reduce((s, t) => s + t.valor, 0);
+        return { r, d, saldo: r - d, mens: lista.filter(t => t.mensalidade).reduce((s, t) => s + t.valor, 0) };
+      };
+
+      function desenhar() {
+        $('mes-nome').textContent = tudo ? (window.t ? window.t('Todo o período') : 'Todo o período') : nomeMes(mes);
+        $('mes-ant').disabled = $('mes-prox').disabled = tudo;
+        $('btn-tudo').classList.toggle('primary', tudo);
+        const a = totais(doPeriodo()), ant = totais(todas.filter(t => (t.data || '').startsWith(somaMes(mes, -1))));
+        const comp = (x, y) => tudo || !y ? '' : (() => { const p = Math.round((x / y - 1) * 100); return p ? `${p > 0 ? '+' : ''}${p}% vs. mês anterior` : 'igual ao mês anterior'; })();
+        const margem = a.r ? Math.round(a.saldo / a.r * 100) : null;
+        $('kpis').innerHTML = `
+          <div class="fi-kpi receita"><span><i class="fa-solid fa-arrow-down"></i>Receitas</span><strong>${brl(a.r)}</strong><small>${a.mens ? `Mensalidades: ${brl(a.mens)}` : comp(a.r, ant.r) || '&nbsp;'}</small></div>
+          <div class="fi-kpi despesa"><span><i class="fa-solid fa-arrow-up"></i>Despesas</span><strong>${brl(a.d)}</strong><small>${comp(a.d, ant.d) || '&nbsp;'}</small></div>
+          <div class="fi-kpi"><span><i class="fa-solid fa-scale-balanced"></i>Lucro</span><strong style="color:${a.saldo >= 0 ? 'var(--app-success)' : 'var(--app-danger)'}">${brl(a.saldo)}</strong>
+            <small class="${margem == null ? '' : margem >= 0 ? 'up' : 'down'}">${margem == null ? 'Sem receitas no período' : `Margem de ${margem}%`}</small></div>`;
+        desenharLista();
+        desenharGrafico();
+      }
+
+      function desenharLista() {
+        const q = $('busca').value.trim().toLowerCase();
+        const lista = doPeriodo().filter(t => (filtro === 'todos' || (filtro === 'mensalidade' ? t.mensalidade : t.tipo === filtro))
+          && (!q || (t.descricao || '').toLowerCase().includes(q)));
+        if (!lista.length) {
+          $('lista').innerHTML = `<div class="fi-vazio">${todas.length ? 'Nenhuma movimentação neste filtro.' : 'Nenhuma movimentação ainda. Registre a primeira ao lado.'}</div>`;
+          return;
+        }
+        let dia = '';
+        const linhas = lista.map(t => {
+          const cab = t.data !== dia ? `<div class="fi-dia">${t.data === hojeIso() ? 'Hoje' : new Date(t.data + 'T12:00').toLocaleDateString(loc, { day: '2-digit', month: 'short', year: tudo ? 'numeric' : undefined })}</div>` : '';
+          dia = t.data;
+          const rec = t.tipo === 'receita';
+          return cab + `<div class="fi-row">
+            <span class="fi-ic ${rec ? 'receita' : 'despesa'}"><i class="fa-solid ${t.mensalidade ? 'fa-hand-holding-dollar' : rec ? 'fa-arrow-down' : 'fa-arrow-up'}"></i></span>
+            <div class="fi-desc"><strong>${esc(t.descricao)}</strong><small>${t.mensalidade ? 'Mensalidade' : rec ? 'Receita' : 'Despesa'}</small></div>
+            <span class="fi-val ${rec ? 'receita' : 'despesa'}">${rec ? '+' : '−'} ${brl(t.valor)}</span>
+            <button class="fi-del" onclick="apagar(${t.id})" title="Apagar lançamento" aria-label="Apagar lançamento"><i class="fa-regular fa-trash-can"></i></button>
+          </div>`;
+        }).join('');
+        const tot = totais(lista);
+        $('lista').innerHTML = linhas + `<div class="fi-total"><span>${lista.length === 1 ? '1 lançamento' : `${lista.length} lançamentos`}</span><b>${brl(tot.saldo)}</b></div>`;
+      }
+
+      function desenharGrafico() {
+        grafico?.destroy();
+        const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+        const meses = [5, 4, 3, 2, 1, 0].map(n => somaMes(tudo ? hojeIso().slice(0, 7) : mes, -n));
+        const t = meses.map(m => totais(todas.filter(x => (x.data || '').startsWith(m))));
+        grafico = new Chart($('grafico'), {
+          data: { labels: meses.map(mesCurto), datasets: [
+            { type: 'bar', label: 'Receitas', data: t.map(x => x.r), backgroundColor: css('--app-success'), borderRadius: 5 },
+            { type: 'bar', label: 'Despesas', data: t.map(x => x.d), backgroundColor: css('--app-danger'), borderRadius: 5 },
+            { type: 'line', label: 'Lucro', data: t.map(x => x.saldo), borderColor: css('--app-ink-2'), backgroundColor: css('--app-ink-2'), tension: .3, pointRadius: 3, borderWidth: 2 },
+          ] },
+          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: css('--app-muted'), boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: i => `${i.dataset.label}: ${brl(i.parsed.y)}` } } },
+            scales: { x: { ticks: { color: css('--app-muted'), font: { size: 11 } }, grid: { display: false } },
+                      y: { ticks: { color: css('--app-muted'), font: { size: 11 }, callback: v => brl(v).replace(/,00$/, '') }, grid: { color: css('--app-line') } } } },
+        });
+      }
+
+      function mudarMes(n) { mes = somaMes(mes, n); desenhar(); }
+      function alternarTudo() { tudo = !tudo; desenhar(); }
+      $('filtros').addEventListener('click', e => {
+        const b = e.target.closest('.fi-chip'); if (!b) return;
+        filtro = b.dataset.f;
+        document.querySelectorAll('#filtros .fi-chip').forEach(x => x.classList.toggle('on', x === b));
+        desenharLista();
+      });
+      function escolherTipo(t) {
+        tipo = t;
+        document.querySelectorAll('.fi-tipo button').forEach(b => { const on = b.dataset.tipo === t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+      }
+
+      async function adicionarTransacao() {
+        const data = $('fin-data').value, descricao = $('fin-desc').value.trim(), valor = parseFloat(String($('fin-valor').value).replace(',', '.'));
+        if (!descricao) { $('fin-desc').focus(); return appToast('Escreva uma descrição.', 'error'); }
+        if (!(valor > 0)) { $('fin-valor').focus(); return appToast('Informe um valor maior que zero.', 'error'); }
+        if (!data) return appToast('Informe a data.', 'error');
+        const btn = $('btn-adicionar'), orig = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando…';
+        try {
+          const r = await fetch('/api/org/financas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, tipo, descricao, valor }) });
+          if (!r.ok) throw 0;
+          $('fin-desc').value = ''; $('fin-valor').value = '';
+          appToast(tipo === 'receita' ? 'Receita registrada.' : 'Despesa registrada.', 'success');
+          if (!tudo) mes = data.slice(0, 7);
+          await carregar();
+        } catch { appToast('Não foi possível salvar. Tente de novo.', 'error'); }
+        finally { btn.disabled = false; btn.innerHTML = orig; }
+      }
+      $('fin-valor').addEventListener('keydown', e => { if (e.key === 'Enter') adicionarTransacao(); });
+
+      async function apagar(id) {
+        const t = todas.find(x => x.id === id);
+        const ok = await appConfirmar(t.mensalidade ? 'Esta receita veio de uma mensalidade: ela volta a ficar em aberto na tela Mensalidades.' : `${t.descricao} · ${brl(t.valor)}`,
+          { titulo: 'Apagar este lançamento?', icone: 'fa-trash-can', tom: 'perigo', ok: 'Apagar', perigo: true });
+        if (!ok) return;
+        try {
+          const r = await fetch(`/api/org/financas/${id}`, { method: 'DELETE' });
+          if (!r.ok) throw 0;
+          appToast('Lançamento apagado.', 'success');
+          await carregar();
+        } catch { appToast('Não foi possível apagar. Tente de novo.', 'error'); }
+      }
+
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => todas.length && desenharGrafico());
+      carregar();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>

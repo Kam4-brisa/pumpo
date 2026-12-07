@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Meu Perfil</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root { --primary: #4d7c0f; --dark: #0f172a; --bg: #f8fafc; --text: #1e293b; }
+      * { box-sizing: border-box; font-family: "Onest", sans-serif; }
+      body { background: var(--bg); margin: 0; display: flex; color: var(--app-ink); }
+      .sidebar { width: 280px; background: var(--dark); height: 100vh; color: white; padding: 30px 20px; position: fixed; }
+      .logo { font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-bottom: 40px; text-align: center; }
+      .nav-btn { width: 100%; padding: 14px; border: none; background: none; color: var(--app-muted); text-align: left; cursor: pointer; border-radius: 12px; margin-bottom: 8px; font-weight: 600; display: flex; align-items: center; gap: 12px; text-decoration: none; }
+      .nav-btn.active { background: var(--primary); color: white; }
+      .main { margin-left: 280px; padding: 40px; width: calc(100% - 280px); }
+      .card { background: var(--app-surface); border-radius: 20px; padding: 30px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border: 1px solid var(--app-line); max-width: 600px; }
+      .input-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 20px; }
+      .input-group label { font-size: 0.85rem; font-weight: 700; color: var(--app-muted); }
+      input[type="text"] { padding: 14px; border: 1px solid var(--app-line); border-radius: 12px; font-size: 1rem; outline: none; }
+      input[type="text"]:focus { border-color: var(--primary); }
+      
+      /* Upload Input Customizado */
+      input[type="file"] { padding: 10px; background: var(--app-surface-2); border: 1px dashed var(--app-line); border-radius: 12px; font-size: 0.9rem; color: var(--app-ink-2); width: 100%; cursor: pointer; }
+      
+      .btn { padding: 15px; width: 100%; border-radius: 12px; border: none; cursor: pointer; font-weight: 800; background: var(--primary); color: white; margin-top: 10px; font-size: 1rem; display: flex; justify-content: center; gap: 8px; align-items: center; transition: 0.2s; }
+      .btn:hover { background: #4d7c0f; }
+      
+      .logo-preview-box { display: flex; align-items: center; gap: 15px; margin-top: 5px; }
+      .logo-escolher { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--app-line); background: var(--app-surface-2); color: var(--app-ink); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; max-width: 100%; }
+      .logo-escolher:hover { border-color: var(--app-accent); }
+      .logo-escolher span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #logo-preview { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; background: var(--app-surface-2); display: none; border: 2px solid var(--app-line); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+      @media (max-width: 768px) {
+        body { flex-direction: column; }
+        .sidebar { width: 100%; height: auto; position: relative; display: flex; flex-wrap: wrap; justify-content: center; }
+        .main { margin-left: 0; width: 100%; padding: 20px; }
+        .nav-btn { justify-content: center; }
+      }
+    </style>
+      <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+  <body class="app">
+    {% set ativo = 'perfil' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <h1 style="margin-top:0;">Personalização da Marca</h1>
+      <p style="color: var(--app-muted); margin-bottom: 30px;">Defina os seus dados, a sua logomarca e a cor que o aluno verá no Web App.</p>
+
+      <div class="card card-narrow">
+        <div class="input-group">
+          <label>Nome Completo (Aparecerá para o Aluno)</label>
+          <input type="text" id="p-nome" placeholder="Dr. João Silva">
+        </div>
+        
+        <div class="input-group">
+          <label>Registro Profissional (Ex: CREF, CRN)</label>
+          <input type="text" id="p-reg" placeholder="000000-G/PT">
+        </div>
+        
+        <div class="input-group">
+          <label><i class="fa-solid fa-image"></i> Sua Logomarca</label>
+          <div class="logo-preview-box">
+              <img id="logo-preview" src="" alt="Sua Logo">
+              <input type="file" id="p-logo" accept="image/*" onchange="previewImagem(event)" hidden>
+              <button type="button" class="logo-escolher" onclick="document.getElementById('p-logo').click()"><i class="fa-solid fa-upload"></i> <span id="logo-rotulo">Escolher imagem</span></button>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--app-muted); margin-top: 5px;">Selecione uma imagem do seu computador ou celular.</span>
+        </div>
+        
+        <div class="input-group" style="padding-top: 15px; border-top: 1px dashed var(--app-line);">
+          <label>Cor Principal do Sistema (Web App do Aluno)</label>
+          <div style="display: flex; gap: 15px; align-items: center; margin-top: 5px;">
+              <input type="color" id="p-cor" value="#4d7c0f" style="height: 50px; width: 80px; padding: 2px; cursor: pointer; border-radius: 8px; border: 1px solid var(--app-line);">
+              <span style="font-size: 0.85rem; color: var(--app-muted); font-weight: 600;">Clique no quadrado para escolher a cor da sua identidade visual.</span>
+          </div>
+        </div>
+        
+        <button class="btn" id="btn-salvar-perfil" onclick="salvarPerfil()"><i class="fa-solid fa-save"></i> Salvar alterações</button>
+      </div>
+
+      <div class="card card-narrow" id="seguranca" style="margin-top: 24px;"><section id="seg-conta"></section></div>
+    </main>
+
+    <script>
+      let imagemBase64Atual = "";
+
+      // Mostra a pré-visualização da imagem logo após a seleção do arquivo
+      function previewImagem(event) {
+          const file = event.target.files[0];
+          if (file) {
+              document.getElementById('logo-rotulo').textContent = file.name;
+              const reader = new FileReader();
+              reader.onload = function(e) {
+                  const img = document.getElementById('logo-preview');
+                  img.src = e.target.result;
+                  img.style.display = 'block';
+              }
+              reader.readAsDataURL(file);
+          }
+      }
+
+
+      async function carregarPerfil() {
+        const res = await fetch('/api/perfil');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.nome_completo) document.getElementById('p-nome').value = data.nome_completo;
+          if (data.registro_profissional) document.getElementById('p-reg').value = data.registro_profissional;
+          if (data.cor_primaria) document.getElementById('p-cor').value = data.cor_primaria;
+          
+          if (data.logo) {
+              imagemBase64Atual = data.logo; // Guarda a atual caso ele não mude
+              document.getElementById('logo-rotulo').textContent = 'Trocar imagem';
+              document.getElementById('logo-preview').src = data.logo;
+              document.getElementById('logo-preview').style.display = 'block';
+          }
+        }
+      }
+
+      async function salvarPerfil() {
+        const btn = document.getElementById('btn-salvar-perfil');
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+        btn.disabled = true;
+
+        const fileInput = document.getElementById('p-logo').files[0];
+        let logoParaSalvar = imagemBase64Atual;
+
+        // Se ele enviou um arquivo novo, converte
+        if (fileInput) {
+            try {
+                logoParaSalvar = await reduzirLogo(fileInput);
+            } catch (e) {
+                alert(e.message || "Erro ao processar a imagem.");
+                btn.innerHTML = '<i class="fa-solid fa-save"></i> Salvar alterações';
+                btn.disabled = false;
+                return;
+            }
+        }
+
+        const payload = {
+          nome_completo: document.getElementById('p-nome').value,
+          registro: document.getElementById('p-reg').value,
+          logo: logoParaSalvar,
+          cor_primaria: document.getElementById('p-cor').value
+        };
+
+        const res = await fetch('/api/perfil', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+            if (fileInput) { document.getElementById('p-logo').value = ''; carregarPerfil(); }
+            alert('Perfil atualizado com sucesso!');
+        } else {
+            const d = await res.json().catch(() => ({}));
+            alert(d.erro || 'Não foi possível salvar o perfil.');
+        }
+
+        btn.innerHTML = '<i class="fa-solid fa-save"></i> Salvar alterações';
+        btn.disabled = false;
+      }
+
+      carregarPerfil();
+    </script>
+    <script src="{{ url_for('static', filename='js/logo.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/conta_seguranca.js') }}"></script>
+</body>
+</html>

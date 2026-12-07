@@ -1,0 +1,17 @@
+{#- Topo das páginas públicas novas (conteúdo e calculadoras). Defina `ativo` antes do include para marcar o menu. -#}
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/" class="logo" aria-label="Pumpo, início"><span class="logo-mark"><i class="ph-fill ph-barbell"></i></span>Pumpo</a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="/#recursos">Recursos</a>
+        <a href="/tour">Tour</a>
+        <a href="/#planos">Planos</a>
+        <a href="/comparar" {% if ativo == 'comparar' %}aria-current="page"{% endif %}>Comparar</a>
+      </nav>
+      <div class="nav-cta">
+        <span data-i18n-seletor></span>
+        <a href="/login" class="nav-login">Entrar</a>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis</a>
+      </div>
+    </div>
+  </header>

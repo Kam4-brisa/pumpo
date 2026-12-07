@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Palco</title>
+<!-- Palco dos vídeos: cada quadro é função pura do tempo (quadro(t)). As telas são prints reais do app (ver capturas/). -->
+<link rel="stylesheet" href=".work/cdn/node_modules/@phosphor-icons/web/src/fill/style.css" />
+<link rel="stylesheet" href=".work/cdn/node_modules/@phosphor-icons/web/src/bold/style.css" />
+<style>
+  @font-face { font-family: 'Onest'; font-weight: 400; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Onest'; font-weight: 500; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Onest'; font-weight: 600; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Onest'; font-weight: 700; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Onest'; font-weight: 800; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Onest'; font-weight: 400 800; src: url(.work/cdn/node_modules/@fontsource/onest/files/onest-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+  :root {
+    --bg: #0a0b0d; --surface: #16181c; --line: #25292f; --ink: #eeeff1; --ink-2: #c9ccd1; --muted: #9ca1a9;
+    --volt: #c6f432; --volt-ink: #0b1324; --wa: #005c4b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { background: var(--bg); overflow: hidden; }
+  body { font-family: 'Onest', 'Noto Sans CJK SC', 'Noto Sans CJK JP', system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  :lang(ja) body, body:lang(ja) { font-family: 'Onest', 'Noto Sans CJK JP', sans-serif; }
+  :lang(zh) body, body:lang(zh) { font-family: 'Onest', 'Noto Sans CJK SC', sans-serif; }
+  /* árabe: legendas da direita para a esquerda; hindi, bengali e árabe sem o espaçamento apertado da Onest */
+  :lang(ar) #legenda, :lang(ar) #gancho, :lang(ar) #final { direction: rtl; }
+  :lang(ar) #legenda { text-align: right; }
+  :lang(ar) #legenda .txt, :lang(hi) #legenda .txt, :lang(bn) #legenda .txt, :lang(ar) #gancho .txt, :lang(hi) #gancho .txt, :lang(bn) #gancho .txt { letter-spacing: 0; line-height: 1.3; }
+
+  #palco { position: relative; overflow: hidden; background: var(--bg); }
+  #palco.h { width: 1920px; height: 1080px; }
+  #palco.v { width: 1080px; height: 1920px; }
+  .fundo { position: absolute; inset: 0; background:
+    radial-gradient(900px 700px at 12% 18%, rgb(198 244 50 / .09), transparent 60%),
+    radial-gradient(900px 800px at 95% 100%, rgb(198 244 50 / .05), transparent 60%), var(--bg); }
+  .grade { position: absolute; inset: 0; opacity: .35; background-image: radial-gradient(rgb(255 255 255 / .06) 1px, transparent 1px); background-size: 28px 28px; }
+
+  /* Tela do app */
+  #painel { position: absolute; overflow: hidden; border-radius: 26px; background: #0e0f12; border: 1px solid var(--line);
+    box-shadow: 0 50px 120px -40px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .03) inset; }
+  .h #painel { left: 760px; top: 84px; width: 1080px; height: 912px; }
+  .v #painel { left: 56px; top: 700px; width: 968px; height: 1134px; }
+  #painel img.plate { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
+  #painel .barra { position: absolute; left: 0; right: 0; top: 0; height: 40px; background: #121418; border-bottom: 1px solid var(--line); z-index: 3; display: flex; align-items: center; gap: 8px; padding: 0 18px; }
+  #painel .barra i { width: 11px; height: 11px; border-radius: 50%; background: #2a2e35; display: block; }
+  #painel .barra span { margin-left: 14px; font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: .01em; }
+  #painel .vista { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; overflow: hidden; }
+  #realce { position: absolute; border-radius: 16px; border: 3px solid var(--volt); box-shadow: 0 0 0 9999px rgb(5 6 8 / .52), 0 0 40px rgb(198 244 50 / .35); z-index: 2; pointer-events: none; }
+
+  /* Cursor */
+  #cursor { position: absolute; left: 0; top: 0; width: 44px; height: 44px; z-index: 20; transform-origin: 6px 4px; pointer-events: none; }
+  #clique { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 4px solid var(--volt); z-index: 19; pointer-events: none; }
+
+  /* Legenda */
+  #legenda { position: absolute; z-index: 10; }
+  .h #legenda { left: 110px; top: 0; width: 600px; height: 1080px; display: flex; flex-direction: column; justify-content: center; }
+  .v #legenda { left: 80px; top: 150px; width: 920px; height: 500px; display: flex; flex-direction: column; justify-content: center; }
+  #legenda .kicker { font-weight: 700; color: var(--volt); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 26px; display: flex; align-items: center; gap: 12px; }
+  .h #legenda .kicker { font-size: 22px; }
+  .v #legenda .kicker { font-size: 32px; }
+  #legenda .kicker i { font-size: 1.2em; }
+  #legenda .txt { font-weight: 800; letter-spacing: -.025em; line-height: 1.06; }
+  .h #legenda .txt { font-size: 72px; }
+  .v #legenda .txt { font-size: 92px; }
+  :lang(ja) #legenda .txt, :lang(zh) #legenda .txt { letter-spacing: 0; line-height: 1.22; }
+  .h:lang(ja) #legenda .txt, .h:lang(zh) #legenda .txt { font-size: 64px; }
+  #legenda .linha { display: block; will-change: transform, opacity; text-wrap: balance; }
+  #legenda em { font-style: normal; color: var(--volt); }
+  #legenda .sub { color: var(--ink-2); font-weight: 500; margin-top: 28px; line-height: 1.35; }
+  .h #legenda .sub { font-size: 30px; }
+  .v #legenda .sub { font-size: 40px; }
+
+  /* Gancho */
+  #gancho { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 140px; }
+  #gancho .txt { font-weight: 800; letter-spacing: -.035em; line-height: 1.02; text-wrap: balance; }
+  .h #gancho .txt { font-size: 124px; max-width: 1500px; }
+  .v #gancho .txt { font-size: 128px; }
+  .v #gancho { padding: 0 70px; }
+  :lang(ja) #gancho .txt, :lang(zh) #gancho .txt { letter-spacing: 0; line-height: 1.18; }
+  .h:lang(ja) #gancho .txt, .h:lang(zh) #gancho .txt { font-size: 108px; }
+  #gancho em { font-style: normal; color: var(--volt); }
+  #gancho .linha { display: block; }
+
+  /* Celular do aluno */
+  #celular { position: absolute; z-index: 15; width: 390px; height: 844px; border-radius: 60px; padding: 12px; background: #1a1c20;
+    box-shadow: 0 0 0 2px #2b2f36, 0 60px 120px -30px rgb(0 0 0 / .85), 0 0 80px rgb(198 244 50 / .08); transform-origin: 50% 100%; }
+  #celular .tela { position: relative; width: 100%; height: 100%; border-radius: 48px; overflow: hidden; background: #0b0c0f; }
+  #celular .conteudo { position: absolute; left: 0; right: 0; top: 46px; bottom: 0; overflow: hidden; background: #0b0c0f; }
+  #celular .conteudo img { position: absolute; left: 0; top: 0; width: 366px; will-change: transform, opacity; }
+  #celular .conteudo img.fixo-base { top: auto; bottom: 0; }
+  #celular .status { position: absolute; left: 0; right: 0; top: 0; height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-size: 16px; font-weight: 700; color: #fff; background: #0b0c0f; z-index: 4; }
+  #celular .status .icones { display: flex; gap: 6px; align-items: center; font-size: 17px; }
+  #celular .ilha { position: absolute; top: 11px; left: 50%; width: 108px; height: 30px; margin-left: -54px; background: #000; border-radius: 20px; z-index: 5; }
+
+  /* Mensagem de WhatsApp */
+  #bolha { position: absolute; z-index: 16; width: 560px; }
+  #bolha .topo { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: #d6f5e6; margin: 0 0 10px 6px; }
+  #bolha .topo i { color: #25d366; font-size: 30px; }
+  #bolha .msg { background: var(--wa); color: #e9edef; border-radius: 22px 22px 6px 22px; padding: 20px 24px 14px; font-size: 25px; line-height: 1.38; font-weight: 500;
+    box-shadow: 0 30px 70px -20px rgb(0 0 0 / .7); white-space: pre-line; }
+  #bolha .msg b { color: #fff; }
+  #bolha .msg .link { color: #53bdeb; text-decoration: underline; word-break: break-all; }
+  #bolha .hora { text-align: right; font-size: 17px; color: #a6c6bd; margin-top: 6px; display: flex; justify-content: flex-end; gap: 6px; align-items: center; }
+  #bolha .hora i { color: #53bdeb; font-size: 20px; }
+
+  /* Cartão final */
+  #final { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #final .brilho { position: absolute; width: 1200px; height: 1200px; border-radius: 50%; background: radial-gradient(circle, rgb(198 244 50 / .16), transparent 62%); }
+  #final .logo { position: relative; display: flex; align-items: center; gap: 22px; font-weight: 800; letter-spacing: -.03em; }
+  .h #final .logo { font-size: 64px; margin-bottom: 54px; }
+  .v #final .logo { font-size: 80px; margin-bottom: 70px; }
+  #final .marca { display: grid; place-items: center; background: var(--volt); color: var(--volt-ink); border-radius: 22px; }
+  .h #final .marca { width: 84px; height: 84px; font-size: 52px; }
+  .v #final .marca { width: 104px; height: 104px; font-size: 64px; border-radius: 28px; }
+  #final h2 { position: relative; font-weight: 800; letter-spacing: -.035em; line-height: 1.02; text-wrap: balance; }
+  .h #final h2 { font-size: 104px; max-width: 1500px; }
+  .v #final h2 { font-size: 112px; max-width: 940px; }
+  :lang(ja) #final h2, :lang(zh) #final h2 { letter-spacing: 0; line-height: 1.15; }
+  #final h2 em { font-style: normal; color: var(--volt); }
+  #final .sub { position: relative; display: flex; gap: 40px; color: var(--ink-2); font-weight: 600; flex-wrap: wrap; justify-content: center; }
+  .h #final .sub { font-size: 32px; margin-top: 40px; }
+  .v #final .sub { font-size: 40px; margin-top: 50px; flex-direction: column; gap: 18px; }
+  #final .sub span { display: inline-flex; align-items: center; gap: 12px; justify-content: center; }
+  #final .sub i { color: var(--volt); }
+  #final .botao { position: relative; display: inline-flex; align-items: center; gap: 18px; background: var(--volt); color: var(--volt-ink); font-weight: 800; border-radius: 999px;
+    box-shadow: 0 20px 60px -10px rgb(198 244 50 / .45); }
+  .h #final .botao { font-size: 40px; padding: 26px 50px; margin-top: 58px; }
+  .v #final .botao { font-size: 50px; padding: 34px 62px; margin-top: 80px; }
+</style>
+</head>
+<body>
+<div id="palco" class="h">
+  <div class="fundo"></div><div class="grade"></div>
+  <div id="legenda"><div class="kicker"></div><div class="txt"></div><div class="sub"></div></div>
+  <div id="painel"><div class="barra"><i></i><i></i><i></i><span></span></div><div class="vista"><div id="realce" hidden></div></div></div>
+  <div id="bolha" hidden><div class="topo"><i class="ph-fill ph-whatsapp-logo"></i><span></span></div><div class="msg"></div><div class="hora"></div></div>
+  <div id="celular" hidden><div class="tela"><div class="status"><span class="hora">15:40</span><span class="icones"><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-battery-high"></i></span></div><div class="ilha"></div><div class="conteudo"></div></div></div>
+  <div id="clique" hidden></div>
+  <svg id="cursor" viewBox="0 0 32 32" hidden><path d="M6 3.5v22.8l6.1-5.9 4 9.3 4.4-1.9-4-9.2 8.5-.2z" fill="#fff" stroke="#0b0c0f" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div id="gancho" hidden><div class="txt"></div></div>
+  <div id="final" hidden><div class="brilho"></div><div class="logo"><span class="marca"><i class="ph-fill ph-barbell"></i></span>Pumpo</div><h2></h2><div class="sub"></div><div class="botao"></div></div>
+</div>
+<script>
+// ---------------- utilidades ----------------
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;          // câmera e movimentos
+const out = k => 1 - Math.pow(1 - k, 4);                                              // entradas
+const prog = (t, a, d) => clamp((t - a) / d, 0, 1);
+
+// Interpola keyframes [[t, ...valores]] com ease
+function chaves(kf, t) {
+  if (!kf || !kf.length) return null;
+  if (t <= kf[0][0]) return kf[0].slice(1);
+  for (let i = 1; i < kf.length; i++) {
+    if (t <= kf[i][0]) {
+      const a = kf[i - 1], b = kf[i], k = ease((t - a[0]) / (b[0] - a[0] || 1));
+      return a.slice(1).map((v, j) => typeof v === 'number' ? lerp(v, b[j + 1], k) : (k < 1 ? v : b[j + 1]));
+    }
+  }
+  return kf[kf.length - 1].slice(1);
+}
+
+let R = null, imgs = {}, fmt = 'h';
+const L = () => fmt === 'h' ? { pw: 1080, ph: 912 - 40, px: 760, py: 84 + 40 } : { pw: 968, ph: 1134 - 40, px: 56, py: 700 + 40 };
+
+async function carregar(roteiro) {
+  R = roteiro; fmt = R.formato;
+  $('#palco').className = fmt;
+  document.documentElement.lang = R.lang;
+  $('#painel .barra span').textContent = R.url || 'pumpo.com.br';
+  const vista = $('#painel .vista');
+  const promessas = [];
+  for (const [nome, p] of Object.entries(R.plates)) {
+    const im = new Image();
+    im.src = p.src; im.className = 'plate'; im.style.width = p.w + 'px'; im.style.opacity = 0;
+    im.dataset.nome = nome;
+    if (p.cel) { im.style.width = '366px'; $('#celular .conteudo').appendChild(im); }
+    else vista.insertBefore(im, $('#realce'));
+    imgs[nome] = im;
+    promessas.push(im.decode().catch(() => {}));
+  }
+  await Promise.all(promessas);
+  await document.fonts.ready;
+  return true;
+}
+
+// ---------------- câmera da tela ----------------
+// cam = [x, y, z]: ponto do print no centro da vista e zoom (1 = largura do print cabe na vista)
+function transformar(nome, cam) {
+  const p = R.plates[nome], { pw, ph } = L();
+  const s0 = pw / p.w, s = s0 * cam[2];
+  let x = cam[0], y = cam[1];
+  const mx = pw / (2 * s), my = ph / (2 * s);
+  x = p.w * s <= pw ? p.w / 2 : clamp(x, mx, p.w - mx);
+  y = p.h * s <= ph ? Math.min(p.h / 2, my) : clamp(y, my, p.h - my);
+  if (p.h * s <= ph) y = my;  // print mais baixo que a vista: encosta em cima
+  return { s, tx: pw / 2 - x * s, ty: ph / 2 - y * s };
+}
+function segmentoAtual(t) {
+  const segs = R.tela || [];
+  let atual = null;
+  for (const sg of segs) if (t >= sg.de && t < sg.ate) atual = sg;
+  return atual || segs[segs.length - 1];
+}
+
+function desenharTela(t) {
+  const sgAtual = segmentoAtual(t);
+  const url = (sgAtual && sgAtual.url) || R.url || 'pumpo.com.br';
+  const barra = $('#painel .barra span');
+  if (barra.textContent !== url) barra.textContent = url;
+  for (const im of Object.values(imgs)) if (!R.plates[im.dataset.nome].cel) im.style.opacity = 0;
+  const segs = R.tela || [];
+  for (let i = 0; i < segs.length; i++) {
+    const sg = segs[i], im = imgs[sg.plate];
+    const entra = sg.entra || 'corte', proxima = segs[i + 1];
+    const saiTroca = proxima && (proxima.entra === 'troca');
+    const ini = sg.de, fim = sg.ate + (saiTroca ? 0 : 0);
+    let op = 0, esc = 1, dy = 0;
+    if (t >= ini && t < fim) op = 1;
+    if (entra === 'troca' && t >= ini && t < ini + .32) { const k = out(prog(t, ini, .32)); op = k; esc = lerp(.975, 1, k); dy = lerp(18, 0, k); }
+    if (saiTroca && t >= fim - .24 && t < fim) { const k = prog(t, fim - .24, .24); op = 1 - k; esc = lerp(1, 1.012, k); }
+    if (op <= 0) continue;
+    const c = transformar(sg.plate, chaves(sg.cam, t));
+    const { pw, ph } = L();
+    // escala em volta do centro da vista
+    const s = c.s * esc, tx = pw / 2 + (c.tx - pw / 2) * esc, ty = ph / 2 + (c.ty - ph / 2) * esc + dy;
+    im.style.opacity = op;
+    im.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+  }
+}
+
+// ponto do print atual -> coordenada do palco
+function noPalco(t, x, y) {
+  const sg = segmentoAtual(t);
+  const c = transformar(sg.plate, chaves(sg.cam, t));
+  const { px, py } = L();
+  return [px + c.tx + x * c.s, py + c.ty + y * c.s, c.s];
+}
+
+function desenharRealce(t) {
+  const el = $('#realce');
+  const r = (R.realces || []).find(r => t >= r.de && t < r.ate);
+  if (!r) { el.hidden = true; return; }
+  const sg = segmentoAtual(t), c = transformar(sg.plate, chaves(sg.cam, t));
+  const k = out(prog(t, r.de, .35)) * (1 - prog(t, r.ate - .25, .25));
+  const pad = 10;
+  el.hidden = false;
+  el.style.left = (c.tx + (r.r[0] - pad) * c.s) + 'px';
+  el.style.top = (c.ty + (r.r[1] - pad) * c.s) + 'px';
+  el.style.width = ((r.r[2] + pad * 2) * c.s) + 'px';
+  el.style.height = ((r.r[3] + pad * 2) * c.s) + 'px';
+  el.style.opacity = k;
+  el.style.boxShadow = `0 0 0 9999px rgb(5 6 8 / ${.52 * k}), 0 0 40px rgb(198 244 50 / ${.35 * k})`;
+}
+
+function desenharCursor(t) {
+  const cur = $('#cursor'), cl = $('#clique');
+  const c = R.cursor && R.cursor.find(c => t >= c.de && t < c.ate);
+  if (!c) { cur.hidden = true; cl.hidden = true; return; }
+  const [x, y] = chaves(c.pos, t);
+  const [sx, sy] = c.palco ? [x, y] : noPalco(t, x, y);
+  const aparece = out(prog(t, c.de, .25)) * (1 - prog(t, c.ate - .2, .2));
+  let esc = 1;
+  cl.hidden = true;
+  for (const tc of c.cliques || []) {
+    if (t >= tc - .08 && t < tc + .12) esc = .86;
+    if (t >= tc && t < tc + .5) {
+      const k = prog(t, tc, .5);
+      cl.hidden = false; cl.style.left = sx + 'px'; cl.style.top = sy + 'px';
+      cl.style.transform = `scale(${lerp(.35, 1.5, out(k))})`; cl.style.opacity = (1 - k) * .9;
+    }
+  }
+  cur.hidden = false;
+  cur.style.opacity = aparece;
+  cur.style.transform = `translate(${sx - 6}px, ${sy - 4}px) scale(${esc})`;
+}
+
+// Texto com *destaque* -> <em>
+const marcar = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+let legendaFeita = null;
+function desenharLegenda(t) {
+  const box = $('#legenda');
+  const lg = (R.legendas || []).find(l => t >= l.de && t < l.ate);
+  if (!lg) { box.style.opacity = 0; return; }
+  if (legendaFeita !== lg) {
+    legendaFeita = lg;
+    box.querySelector('.kicker').innerHTML = lg.kicker ? `<i class="ph-bold ph-${lg.icone || 'sparkle'}"></i>${marcar(lg.kicker)}` : '';
+    box.querySelector('.txt').innerHTML = lg.linhas.map(l => `<span class="linha">${marcar(l)}</span>`).join('');
+    box.querySelector('.sub').innerHTML = lg.sub ? marcar(lg.sub) : '';
+  }
+  box.style.opacity = 1;
+  const sai = prog(t, lg.ate - .28, .28);
+  const partes = [box.querySelector('.kicker'), ...box.querySelectorAll('.linha'), box.querySelector('.sub')];
+  partes.forEach((el, i) => {
+    const k = out(prog(t, lg.de + .06 + i * .07, .5));
+    el.style.opacity = k * (1 - sai);
+    el.style.transform = `translateY(${lerp(34, 0, k) - sai * 16}px)`;
+  });
+}
+
+let ganchoFeito = null;
+function desenharGancho(t) {
+  const g = R.gancho, el = $('#gancho');
+  const painel = $('#painel');
+  if (!g || t >= g.ate) {
+    el.hidden = true;
+    // escurece a tela quando o celular e a mensagem entram na frente
+    // se o escurecimento vai até o cartão final, a tela continua escura enquanto some (sem clarear no meio)
+    const ateFinal = e => R.final && e.ate >= R.final.de - .05;
+    const e = (R.escurecer || []).find(e => t >= e.de && (t < e.ate || ateFinal(e)));
+    const k = e ? out(prog(t, e.de, .5)) * (ateFinal(e) ? 1 : 1 - prog(t, e.ate - .3, .3)) : 0;
+    painel.style.filter = k ? `blur(${3 * k}px) brightness(${lerp(1, .42, k)})` : '';
+    return 0;
+  }
+  if (ganchoFeito !== g) { ganchoFeito = g; el.querySelector('.txt').innerHTML = g.linhas.map(l => `<span class="linha">${marcar(l)}</span>`).join(''); }
+  el.hidden = false;
+  const entra = out(prog(t, g.de, .55)), sai = ease(prog(t, g.ate - .45, .45));
+  el.querySelectorAll('.linha').forEach((ln, i) => {
+    const k = out(prog(t, g.de + i * .1, .6));
+    ln.style.opacity = k * (1 - sai);
+    ln.style.transform = `translateY(${lerp(50, 0, k) - sai * 60}px) scale(${lerp(1, .96, sai)})`;
+  });
+  const esc = 1 - sai;
+  painel.style.filter = `blur(${7 * esc}px) brightness(${lerp(1, .32, esc)})`;
+  return esc;
+}
+
+function desenharCelular(t) {
+  const cel = $('#celular');
+  const c = (R.celular || []).find(c => t >= c.de && t < c.ate);
+  if (!c) { cel.hidden = true; for (const im of cel.querySelectorAll('img')) im.style.opacity = 0; return; }
+  cel.hidden = false;
+  const [x, y, esc] = c.pos;  // canto superior esquerdo no palco e escala
+  const k = out(prog(t, c.de, .6)), sai = ease(prog(t, c.ate - .35, .35));
+  cel.style.opacity = k * (1 - sai);
+  cel.style.transform = `translate(${x}px, ${y + lerp(160, 0, k) + sai * 80}px) scale(${esc}) rotate(${lerp(4, 0, k)}deg)`;
+  cel.style.transformOrigin = '0 0';
+  // prints do celular: [[t, nome, scrollY]]; topo e nav ficam presos em cima e embaixo
+  let atual = c.telas[0];
+  for (const tl of c.telas) if (t >= tl[0]) atual = tl;
+  for (const im of cel.querySelectorAll('img')) im.style.opacity = 0;
+  const im = imgs[atual[1]];
+  if (im) {
+    const i = c.telas.indexOf(atual);
+    const troca = i > 0 && c.telas[i - 1][1] !== atual[1] ? out(prog(t, atual[0], .3)) : 1;
+    im.style.opacity = troca;
+    const rol = c.rolagem ? chaves(c.rolagem, t)[0] : (atual[2] || 0);
+    im.style.transform = `translateY(${-rol * (366 / 390)}px)`;
+    if (troca < 1) { const ant = imgs[c.telas[i - 1][1]]; ant.style.opacity = 1 - troca; }
+  }
+  const fixos = atual[3] || c.fixos || [];
+  fixos.forEach((nome, j) => {
+    const f = imgs[nome];
+    if (!f) return;
+    f.style.opacity = 1; f.style.zIndex = 3; f.style.transform = 'none';
+    f.classList.toggle('fixo-base', j === 1);
+  });
+}
+
+let bolhaFeita = null;
+function desenharBolha(t) {
+  const el = $('#bolha');
+  const b = (R.bolhas || []).find(b => t >= b.de && t < b.ate);
+  if (!b) { el.hidden = true; return; }
+  if (bolhaFeita !== b) {
+    bolhaFeita = b;
+    el.querySelector('.topo span').textContent = b.titulo;
+    el.querySelector('.msg').innerHTML = b.html;
+    el.querySelector('.hora').innerHTML = `${b.hora} <i class="ph-bold ph-checks"></i>`;
+  }
+  el.hidden = false;
+  const k = out(prog(t, b.de, .45)), sai = prog(t, b.ate - .25, .25);
+  el.style.left = b.pos[0] + 'px'; el.style.top = b.pos[1] + 'px';
+  el.style.opacity = k * (1 - sai);
+  el.style.transform = `translateY(${lerp(40, 0, k)}px) scale(${lerp(.92, 1, k)})`;
+  el.style.transformOrigin = '100% 100%';
+}
+
+let finalFeito = false;
+function desenharFinal(t) {
+  const f = R.final, el = $('#final');
+  if (!f || t < f.de) { el.hidden = true; return 0; }
+  if (!finalFeito) {
+    finalFeito = true;
+    el.querySelector('h2').innerHTML = marcar(f.titulo);
+    el.querySelector('.sub').innerHTML = f.sub.map(s => `<span><i class="ph-bold ph-check-circle"></i>${marcar(s)}</span>`).join('');
+    el.querySelector('.botao').innerHTML = `${marcar(f.botao)} <i class="ph-bold ph-arrow-right"></i>`;
+  }
+  el.hidden = false;
+  const partes = [el.querySelector('.logo'), el.querySelector('h2'), el.querySelector('.sub'), el.querySelector('.botao')];
+  partes.forEach((p, i) => {
+    const k = out(prog(t, f.de + .25 + i * .12, .6));
+    p.style.opacity = k;
+    p.style.transform = `translateY(${lerp(40, 0, k)}px)`;
+  });
+  const br = el.querySelector('.brilho');
+  br.style.opacity = out(prog(t, f.de, 1));
+  br.style.transform = `scale(${lerp(.7, 1, out(prog(t, f.de, 1.4)))})`;
+  // pulso leve no botão
+  const pul = Math.max(0, Math.sin((t - f.de - 1.6) * 3.2)) * prog(t, f.de + 1.6, .1);
+  el.querySelector('.botao').style.boxShadow = `0 20px 60px -10px rgb(198 244 50 / ${.45 + .25 * pul}), 0 0 0 ${pul * 10}px rgb(198 244 50 / ${.18 * (1 - pul * .5)})`;
+  return ease(prog(t, f.de, .5));
+}
+
+function quadro(t) {
+  const fim = desenharFinal(t);
+  desenharTela(t);
+  desenharRealce(t);
+  desenharGancho(t);
+  desenharLegenda(t);
+  desenharCelular(t);
+  desenharBolha(t);
+  desenharCursor(t);
+  // no cartão final o resto sai de cena
+  for (const s of ['#painel', '#legenda', '#celular', '#bolha']) {
+    const el = $(s);
+    if (fim > 0) { el.style.opacity = (s === '#legenda' ? Math.min(+el.style.opacity || 0, 1 - fim) : 1 - fim); if (s === '#painel') el.style.transform = `scale(${lerp(1, .94, fim)})`; }
+    else if (s === '#painel') { el.style.opacity = 1; el.style.transform = ''; }
+  }
+  if (fim > 0) { $('#cursor').hidden = true; }
+  return true;
+}
+window.carregar = carregar;
+window.quadro = quadro;
+</script>
+</body>
+</html>

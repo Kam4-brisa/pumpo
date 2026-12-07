@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ 'Termos de Uso' if pagina == 'termos' else 'Política de Privacidade' }} | Pumpo</title>
+  {% set seo_titulo = ('Termos de Uso' if pagina == 'termos' else 'Política de Privacidade') ~ ' | Pumpo' %}{% set seo_desc = ('Termos de Uso' if pagina == 'termos' else 'Política de Privacidade') ~ ' do Pumpo.' %}{% set seo_faq = false %}{% include '_seo.html' %}
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  <div id="topo" aria-hidden="true"></div>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/" class="logo" aria-label="Pumpo, início"><span class="logo-mark"><i class="ph-fill ph-barbell"></i></span>Pumpo</a>
+      <div class="nav-cta">
+        <a href="{{ '/privacidade' if pagina == 'termos' else '/termos' }}" class="btn btn-ghost">{{ 'Privacidade' if pagina == 'termos' else 'Termos de Uso' }}</a>
+      </div>
+    </div>
+  </header>
+
+  {% set contato %}{% if empresa.email %}pelo e-mail <a href="mailto:{{ empresa.email }}">{{ empresa.email }}</a> ou {% endif %}pelo <a href="https://wa.me/{{ empresa.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>{% endset %}
+  {% set responsavel %}{{ empresa.nome }}{% if empresa.documento %}, inscrito(a) sob o nº {{ empresa.documento }}{% endif %}{% endset %}
+  {% set data_versao %}{{ termos_versao[8:10] }}/{{ termos_versao[5:7] }}/{{ termos_versao[:4] }}{% endset %}
+
+  <main class="legal">
+    <div class="wrap">
+    {% if pagina == 'termos' %}
+      <h1 class="h-lg">Termos de Uso</h1>
+      <p class="muted">Versão de {{ data_versao }}</p>
+
+      <p>Estes termos regem o uso do Pumpo, um sistema para profissionais de nutrição e educação física montarem dietas e treinos e entregarem um app aos seus alunos. O Pumpo é oferecido por {{ responsavel }} ("nós"). Ao criar uma conta você concorda com estes termos e com a <a href="/privacidade">Política de Privacidade</a>.</p>
+
+      <h2>1. Conta</h2>
+      <ul>
+        <li>Você precisa ter 18 anos ou mais e informar dados verdadeiros.</li>
+        <li>Você é responsável pela sua senha e por tudo o que é feito na sua conta, inclusive pelos membros da sua equipe.</li>
+        <li>Podemos suspender contas usadas para fraude, spam, atividade ilegal ou que coloquem outras pessoas em risco.</li>
+      </ul>
+
+      <h2>2. Sua responsabilidade profissional</h2>
+      <p>O Pumpo é uma ferramenta. As prescrições de dieta e treino, as avaliações e as orientações dadas aos alunos são de responsabilidade exclusiva do profissional, que deve ter a habilitação exigida (CRN, CREF ou equivalente). As respostas da inteligência artificial (análise de prato, chat do aluno e rascunhos e resumos gerados no painel) são estimativas automáticas e não substituem o acompanhamento profissional.</p>
+
+      <h2>3. Dados dos seus alunos</h2>
+      <p>Você decide quais dados dos seus alunos coloca no Pumpo e para quê. Para a LGPD, você é o <strong>controlador</strong> desses dados e nós somos o <strong>operador</strong>: tratamos os dados só para fazer o sistema funcionar para você. Você garante que tem base legal para isso (como o consentimento do aluno para dados de saúde) e que vai atender os pedidos dos seus alunos sobre os dados deles. Nós te ajudamos no que for preciso.</p>
+
+      <h2>4. Planos, pagamento e cancelamento</h2>
+      <ul>
+        <li>O plano grátis permite até 5 alunos, com limites de uso da IA, sem prazo.</li>
+        <li>Os planos pagos são assinaturas mensais cobradas automaticamente pelo Asaas, nosso intermediador de pagamento, por Pix, boleto ou cartão. O valor e o limite de alunos de cada plano estão na página de planos no momento da contratação.</li>
+        <li>Preços promocionais valem pelo período informado. Depois disso, a cobrança passa para o valor cheio do plano.</li>
+        <li>Você pode cancelar quando quiser, na página Assinatura do painel. Não há multa nem fidelidade. O plano continua valendo até o fim do período já pago e depois a conta volta ao plano grátis, sem apagar seus alunos.</li>
+        <li>Se um pagamento não for confirmado, a conta volta aos limites do plano grátis até a regularização. Você não perde dados, mas não consegue cadastrar alunos além do limite.</li>
+        <li>Se você contratou pela internet, pode desistir em até 7 dias depois do primeiro pagamento e recebe o valor de volta (art. 49 do Código de Defesa do Consumidor). É só pedir {{ contato }}.</li>
+        <li>Podemos mudar preços. Se o preço da sua assinatura mudar, avisamos com pelo menos 30 dias de antecedência, e você pode cancelar antes da mudança.</li>
+      </ul>
+
+      <h2>5. Uso aceitável</h2>
+      <p>Não é permitido tentar acessar dados de outras contas, sobrecarregar ou atacar o sistema, revender o acesso sem autorização, nem usar o Pumpo para enviar conteúdo ilegal ou ofensivo.</p>
+
+      <h2>6. Disponibilidade e limitação de responsabilidade</h2>
+      <p>Trabalhamos para manter o Pumpo no ar e com backups, mas não garantimos funcionamento sem interrupções. Na medida permitida por lei, não respondemos por lucros cessantes nem por decisões tomadas com base nas informações do sistema. Nossa responsabilidade total fica limitada ao valor pago por você nos últimos 12 meses.</p>
+
+      <h2>7. Encerramento da conta</h2>
+      <p>Você pode pedir a exclusão da sua conta a qualquer momento {{ contato }}. Os dados são apagados conforme a <a href="/privacidade">Política de Privacidade</a>, exceto o que a lei nos obriga a guardar.</p>
+
+      <h2>8. Mudanças nestes termos</h2>
+      <p>Se mudarmos estes termos de forma relevante, avisamos no painel ou por e-mail antes de a mudança valer.</p>
+
+      <h2>9. Foro</h2>
+      <p>Estes termos seguem as leis brasileiras. Fica eleito o foro do domicílio do consumidor.</p>
+
+      <h2>Contato</h2>
+      <p>Dúvidas? Fale com a gente {{ contato }}.</p>
+
+    {% else %}
+      <h1 class="h-lg">Política de Privacidade</h1>
+      <p class="muted">Versão de {{ data_versao }}</p>
+
+      <p>Esta política explica quais dados o Pumpo trata, por que trata e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD). O responsável pelo Pumpo é {{ responsavel }}.</p>
+
+      <h2>1. Quem é quem</h2>
+      <ul>
+        <li><strong>Profissionais (quem cria a conta):</strong> nós somos o controlador dos seus dados de cadastro e de pagamento.</li>
+        <li><strong>Alunos:</strong> quem decide sobre os seus dados é o profissional que te atende (controlador). Nós só tratamos esses dados para o sistema funcionar (operador). Pedidos sobre os seus dados devem ir primeiro ao seu profissional. Se preferir, fale com a gente e nós encaminhamos.</li>
+      </ul>
+
+      <h2>2. Dados que tratamos</h2>
+      <ul>
+        <li><strong>Cadastro do profissional:</strong> nome, e-mail, WhatsApp, senha (guardada só como hash, nunca em texto), identificador da conta Google (se você entrar com Google), registro profissional, logo e cor da marca.</li>
+        <li><strong>Pagamento:</strong> o CPF ou CNPJ e os dados de cobrança vão direto para o Asaas. No Pumpo guardamos só os identificadores do cliente e da assinatura, o plano e as datas. Dados de cartão nunca passam pelos nossos servidores.</li>
+        <li><strong>Alunos (inseridos pelo profissional ou pelo próprio aluno no app):</strong> nome, objetivo, medidas e peso, anamnese, dieta, treino, registros de treino, feedbacks, diário e fotos de refeições e de evolução. Parte deles são <strong>dados de saúde</strong>, considerados sensíveis pela LGPD.</li>
+        <li><strong>Uso técnico:</strong> endereço IP, data e hora de acesso e sessões ativas, para segurança e para o limite de telas conectadas.</li>
+      </ul>
+
+      <h2>3. Para que usamos e com qual base legal</h2>
+      <ul>
+        <li>Criar e manter sua conta e prestar o serviço contratado (execução de contrato).</li>
+        <li>Cobrar as assinaturas e cumprir obrigações fiscais (execução de contrato e obrigação legal).</li>
+        <li>Proteger o sistema contra fraude e acesso indevido (legítimo interesse).</li>
+        <li>Dados de saúde dos alunos: tratados só para o acompanhamento feito pelo profissional, que é responsável por obter o consentimento do aluno ou ter outra base legal adequada (tutela da saúde, por profissional de saúde).</li>
+      </ul>
+      <p>Não vendemos dados e não usamos os dados dos alunos para publicidade.</p>
+
+      <h2>4. Com quem compartilhamos</h2>
+      <ul>
+        <li><strong>Asaas:</strong> processamento dos pagamentos.</li>
+        <li><strong>Google:</strong> login com Google, se você escolher esse caminho.</li>
+        <li><strong>Provedor de inteligência artificial:</strong> quando o aluno usa a análise de prato ou o chat, ou quando o profissional usa os recursos de IA do painel, a foto, a pergunta e os dados de treino e dieta necessários (sem nome) são enviados ao provedor de IA para gerar a resposta.</li>
+        <li><strong>Hospedagem e entrega de conteúdo:</strong> o servidor onde o Pumpo roda e as redes que entregam fontes, ícones e imagens (como Google Fonts, jsDelivr e cdnjs), que recebem o seu endereço IP ao carregar a página.</li>
+        <li>Autoridades, quando a lei ou uma ordem judicial exigir.</li>
+      </ul>
+      <p>Alguns desses fornecedores guardam dados fora do Brasil. Nesses casos a transferência segue as regras da LGPD, com fornecedores que oferecem proteção adequada.</p>
+
+      <h2>5. Cookies</h2>
+      <p>Usamos só um cookie <strong>essencial</strong>, que mantém você conectado depois do login. Ele é protegido (HttpOnly, só por HTTPS e sem envio para outros sites). O app do aluno guarda no próprio celular o contador de copos de água do dia. Não usamos cookies de publicidade nem de rastreamento. Por isso não mostramos um aviso de cookies: nada que precise do seu consentimento é gravado.</p>
+
+      <h2>6. Por quanto tempo guardamos</h2>
+      <ul>
+        <li>Dados da conta e dos alunos: enquanto a conta estiver ativa. Depois de um pedido de exclusão, apagamos em até 30 dias, inclusive das cópias de segurança no ciclo seguinte.</li>
+        <li>Registros de pagamento: pelo prazo exigido pela legislação fiscal (em geral, 5 anos).</li>
+        <li>Registros de acesso: 6 meses, como exige o Marco Civil da Internet.</li>
+      </ul>
+
+      <h2>7. Segurança</h2>
+      <p>Usamos conexão criptografada (HTTPS), senhas com hash, proteção contra requisições de outros sites, limite de sessões por conta, controle de acesso por conta e backups. Nenhum sistema é 100% invulnerável. Se houver um incidente que possa trazer risco a você, vamos avisar você e a ANPD, como a lei manda.</p>
+
+      <h2>8. Seus direitos</h2>
+      <p>Você pode pedir a qualquer momento: confirmação de que tratamos seus dados, acesso, correção, anonimização ou exclusão, portabilidade, informação sobre com quem compartilhamos e revogação do consentimento. Também pode reclamar à ANPD. Para exercer seus direitos, fale com a gente {{ contato }}. Respondemos em até 15 dias.</p>
+
+      <h2>9. Encarregado (DPO)</h2>
+      <p>O contato do encarregado pelo tratamento de dados é o mesmo: {{ contato }}.</p>
+
+      <h2>10. Mudanças</h2>
+      <p>Se esta política mudar de forma relevante, avisamos no painel ou por e-mail.</p>
+    {% endif %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <a href="/" class="logo"><span class="logo-mark"><i class="ph-fill ph-barbell"></i></span>Pumpo</a>
+      <nav aria-label="Rodapé">
+        <a href="/">Início</a>
+        <a href="/termos">Termos de Uso</a>
+        <a href="/privacidade">Privacidade</a>
+      </nav>
+      <small>&copy; 2026 Pumpo</small>
+    </div>
+  </footer>
+  <script src="{{ url_for('static', filename='js/site.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pumpo | Assinatura</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: "Onest", sans-serif; }
+    body { margin: 0; }
+    .ass-status { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 16px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 20px 0 28px; }
+    .ass-status strong { color: var(--app-ink); }
+    .ass-status small { color: var(--app-muted); display: block; margin-top: 2px; }
+    .ass-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .ass-plano { background: var(--app-surface); border: 2px solid var(--app-line); border-radius: 16px; padding: 20px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s; }
+    .ass-plano:hover { border-color: var(--app-ink-2); }
+    .ass-plano.sel { border-color: var(--app-accent); box-shadow: 0 0 0 4px var(--app-accent-soft); }
+    .ass-plano.atual { opacity: .6; cursor: default; }
+    .ass-plano input { position: absolute; opacity: 0; pointer-events: none; }
+    .ass-plano h3 { margin: 0; font-size: 1.05rem; color: var(--app-ink); }
+    .ass-cap { color: var(--app-muted); font-weight: 600; }
+    .ass-val { font-size: 1.6rem; font-weight: 800; color: var(--app-ink); letter-spacing: -.02em; }
+    .ass-val span { font-size: .85rem; font-weight: 600; color: var(--app-muted); }
+    .ass-promo { font-size: .82rem; color: var(--app-success); font-weight: 700; }
+    .ass-tag { align-self: flex-start; font-size: .72rem; font-weight: 800; background: var(--app-accent-soft); color: var(--app-accent-strong); padding: 3px 8px; border-radius: 99px; }
+    .ass-form { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 16px; padding: 22px; margin-top: 20px; max-width: 560px; }
+    .ass-form label.campo { display: block; font-size: .85rem; font-weight: 700; color: var(--app-ink-2); margin-bottom: 6px; }
+    .ass-form input[type=text] { width: 100%; padding: 13px 14px; border: 1px solid var(--app-line); border-radius: 12px; font-size: 1rem; background: var(--app-surface); color: var(--app-ink); }
+    .ass-form .hint { font-size: .78rem; color: var(--app-muted); margin-top: 6px; }
+    .ass-aceite { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 6px; font-size: .88rem; color: var(--app-ink-2); line-height: 1.45; }
+    .ass-aceite input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+    .ass-aceite a { color: var(--app-accent); }
+    .err { color: var(--app-danger); font-size: .82rem; min-height: 1em; display: block; margin-top: 4px; }
+    .ass-btn { width: 100%; padding: 15px; border: 0; border-radius: 12px; background: var(--app-accent); color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; margin-top: 10px; display: flex; gap: 8px; justify-content: center; align-items: center; }
+    .ass-btn:disabled { opacity: .6; cursor: progress; }
+    .ass-link { background: none; border: 0; color: var(--app-danger); font-weight: 700; cursor: pointer; padding: 6px 0; font-size: .9rem; }
+    .ass-seguro { font-size: .8rem; color: var(--app-muted); margin-top: 12px; display: flex; gap: 6px; align-items: center; }
+    .ass-cupom-ok { background: var(--app-accent-soft); color: var(--app-accent-strong); border-radius: 12px; padding: 12px 14px; font-size: .9rem; margin: 12px 0 0; display: flex; gap: 8px; align-items: center; }
+    .ass-cupom { margin-top: 12px; max-width: 560px; }
+    .ass-cupom-abrir { background: none; border: 0; padding: 4px 0; color: var(--app-accent-strong); font-weight: 700; font-size: .9rem; cursor: pointer; }
+    .ass-cupom .campo { display: block; font-size: .85rem; font-weight: 700; color: var(--app-ink-2); margin-bottom: 6px; }
+    .ass-cupom-linha { display: flex; gap: 8px; }
+    .ass-cupom-linha input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--app-line); border-radius: 12px; font-size: 1rem; background: var(--app-surface); color: var(--app-ink); text-transform: uppercase; }
+    .ass-cupom-btn { padding: 0 18px; border: 1px solid var(--app-line); border-radius: 12px; background: var(--app-surface-2); color: var(--app-ink); font-weight: 700; cursor: pointer; }
+    .ass-cupom-btn:disabled { opacity: .6; cursor: progress; }
+    .ass-aviso { background: var(--app-surface-2); border: 1px dashed var(--app-line); border-radius: 12px; padding: 14px; color: var(--app-ink-2); }
+    .ass-aviso a, .main p a { color: var(--app-accent-strong); font-weight: 700; }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body class="app">
+  {% set ativo = 'assinatura' %}{% include '_sidebar.html' %}
+
+  <main class="main">
+    <h1 style="margin-top:0">Assinatura</h1>
+    <p style="color:var(--app-muted)">Escolha quantos alunos você quer atender. Pague com Pix, boleto ou cartão e cancele quando quiser.</p>
+
+    <div class="ass-status">
+      {% if assinante %}
+      <div>
+        <strong>Plano {{ planos[plano_atual].nome if plano_atual in planos else 'pago' }} ativo</strong>
+        <small>{% if vencimento %}Válido até {{ vencimento[8:10] }}/{{ vencimento[5:7] }}/{{ vencimento[:4] }}{% else %}Sem data de vencimento{% endif %}{% if tem_assinatura %}, renova sozinho todo mês{% else %}, sem renovação automática{% endif %}</small>
+      </div>
+      {% if tem_assinatura %}<button class="ass-link" type="button" onclick="cancelar()">Cancelar assinatura</button>{% endif %}
+      {% else %}
+      <div><strong>Plano grátis</strong><small>Até 5 alunos. Assine para liberar mais.</small></div>
+      {% endif %}
+    </div>
+
+    {% if not pagamento_ativo %}
+    <p class="ass-aviso">O pagamento online está sendo configurado. Enquanto isso, <a href="https://wa.me/{{ empresa.whatsapp }}" target="_blank" rel="noopener">fale com a gente pelo WhatsApp</a>.</p>
+    {% else %}
+    <form id="form-ass" novalidate>
+      <div class="ass-grid" role="radiogroup" aria-label="Planos">
+        {% for id, pl in planos.items() %}
+        <label class="ass-plano {{ 'atual' if id == plano_atual }} {{ 'sel' if id == plano_escolhido and id != plano_atual }}">
+          <input type="radio" name="plano" value="{{ id }}" {{ 'checked' if id == plano_escolhido and id != plano_atual }} {{ 'disabled' if id == plano_atual }} />
+          {% if id == plano_atual %}<span class="ass-tag">Seu plano</span>{% endif %}
+          <h3>{{ pl.nome }}</h3>
+          <div class="ass-cap">{{ pl.alunos }} alunos</div>
+          {% if cupom %}
+          <div class="ass-val">R$ {{ ('%.2f' % precos[id]).replace('.00', '').replace('.', ',') }} <span>/mês</span></div>
+          <div class="ass-promo">{{ 'no primeiro mês' if cupom.meses == 1 else 'nos %d primeiros meses' % cupom.meses }}, depois R$ {{ '%.0f' % pl.valor }}</div>
+          {% else %}
+          <div class="ass-val">R$ {{ '%.0f' % pl.valor }} <span>/mês</span></div>
+          {% endif %}
+        </label>
+        {% endfor %}
+      </div>
+      <span class="err" id="err-plano"></span>
+      {% if cupom %}
+      <p class="ass-cupom-ok"><i class="fa-solid fa-ticket"></i> Cupom <strong>{{ cupom.codigo }}</strong> aplicado: {{ cupom.desconto }}% de desconto {{ 'no primeiro mês' if cupom.meses == 1 else 'nos %d primeiros meses' % cupom.meses }}.</p>
+      {% elif pode_cupom %}
+      <div class="ass-cupom">
+        <button type="button" class="ass-cupom-abrir" id="cupom-abrir" onclick="this.hidden = true; document.getElementById('cupom-box').hidden = false; document.getElementById('cupom').focus()">Tem um cupom?</button>
+        <div id="cupom-box" hidden>
+          <label class="campo" for="cupom">Cupom</label>
+          <div class="ass-cupom-linha">
+            <input type="text" id="cupom" autocomplete="off" maxlength="20" placeholder="Ex: JOAO50" />
+            <button type="button" class="ass-cupom-btn" id="cupom-btn" onclick="aplicarCupom()">Aplicar</button>
+          </div>
+          <span class="err" id="err-cupom"></span>
+        </div>
+      </div>
+      {% endif %}
+      <p style="color:var(--app-muted);font-size:.88rem">Precisa de mais de 80 alunos ou de equipe? <a href="https://wa.me/{{ empresa.whatsapp }}?text=Ol%C3%A1!%20Quero%20uma%20proposta%20sob%20medida%20do%20Pumpo." target="_blank" rel="noopener">Peça um plano sob medida</a>.</p>
+
+      <div class="ass-form">
+        <label class="campo" for="documento">CPF ou CNPJ de quem paga</label>
+        <input type="text" id="documento" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" />
+        <p class="hint">Obrigatório para emitir a cobrança. Não fica guardado no Pumpo: vai direto para o Asaas, nosso sistema de pagamento.</p>
+        <span class="err" id="err-documento"></span>
+
+        <label class="ass-aceite">
+          <input type="checkbox" id="aceite" />
+          <span>Concordo com a cobrança mensal automática até eu cancelar e com os <a href="/termos" target="_blank">Termos de Uso</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.</span>
+        </label>
+        <span class="err" id="err-aceite"></span>
+
+        <p class="err" id="err-geral" role="alert"></p>
+        <button type="submit" class="ass-btn" id="btn-ass"><i class="fa-solid fa-lock"></i> Ir para o pagamento</button>
+        <p class="ass-seguro"><i class="fa-solid fa-shield-halved"></i> O pagamento é feito na página do Asaas. Seus dados de cartão não passam pelo Pumpo.</p>
+        {% if assinante %}<p class="hint">Trocando de plano, o novo limite vale assim que o pagamento for confirmado, e a assinatura antiga é cancelada sozinha.</p>{% endif %}
+      </div>
+    </form>
+    {% endif %}
+  </main>
+
+  <script>
+    document.querySelectorAll('.ass-plano input').forEach(r => r.addEventListener('change', () => {
+      document.querySelectorAll('.ass-plano').forEach(el => el.classList.toggle('sel', el.contains(r) && r.checked));
+    }));
+
+    const doc = document.getElementById('documento');
+    if (doc) doc.addEventListener('input', () => {
+      const d = doc.value.replace(/\D/g, '').slice(0, 14);
+      doc.value = d.length <= 11
+        ? d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+        : d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+    });
+
+    const form = document.getElementById('form-ass');
+    if (form) form.addEventListener('submit', async e => {
+      e.preventDefault();
+      document.querySelectorAll('.err').forEach(el => el.textContent = '');
+      const plano = form.querySelector('input[name="plano"]:checked');
+      const btn = document.getElementById('btn-ass');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Gerando cobrança';
+      try {
+        const res = await fetch('/api/assinatura/checkout', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plano: plano ? plano.value : '', documento: doc.value, aceite: document.getElementById('aceite').checked })
+        });
+        const data = await res.json();
+        if (data.status === 'sucesso') { window.location.href = data.url; return; }
+        if (data.erros) Object.entries(data.erros).forEach(([k, m]) => { const el = document.getElementById('err-' + k); if (el) el.textContent = m; });
+        else document.getElementById('err-geral').textContent = data.msg || 'Não foi possível gerar a cobrança.';
+      } catch { document.getElementById('err-geral').textContent = 'Sem conexão. Tente de novo.'; }
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-lock"></i> Ir para o pagamento';
+    });
+
+    async function aplicarCupom() {
+      const btn = document.getElementById('cupom-btn');
+      const err = document.getElementById('err-cupom');
+      err.textContent = '';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/assinatura/cupom', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ codigo: document.getElementById('cupom').value })
+        });
+        const data = await res.json();
+        if (data.status === 'sucesso') { location.reload(); return; }
+        err.textContent = data.msg || 'Não foi possível aplicar o cupom.';
+      } catch { err.textContent = 'Sem conexão. Tente de novo.'; }
+      btn.disabled = false;
+    }
+    const campoCupom = document.getElementById('cupom');
+    if (campoCupom) campoCupom.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicarCupom(); } });
+
+    async function cancelar() {
+      if (!confirm('Cancelar a assinatura? Seu plano continua valendo até o fim do período já pago e depois volta para o grátis (seus alunos não são apagados).')) return;
+      const res = await fetch('/api/assinatura/cancelar', { method: 'POST' });
+      const data = await res.json();
+      if (data.status === 'sucesso') location.reload();
+      else alert(data.msg || 'Não foi possível cancelar.');
+    }
+  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de gasto calórico e TMB | Pumpo</title>
+  {% set seo_titulo = "Calculadora de gasto calórico e TMB" %}{% set seo_desc = "Calcule grátis o metabolismo basal (TMB) e o gasto calórico do dia pela fórmula de Mifflin-St Jeor, com as calorias para emagrecer e para ganhar massa." %}{% set seo_faq = false %}{% include '_seo.html' %}
+  <script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [
+    {"@type": "WebApplication", "name": "Calculadora de gasto calórico e TMB", "applicationCategory": "HealthApplication", "operatingSystem": "Web",
+     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "description": seo_desc},
+    {"@type": "FAQPage", "mainEntity": [
+      {"@type": "Question", "name": "O que é TMB?", "acceptedAnswer": {"@type": "Answer", "text": "Taxa metabólica basal: as calorias que o corpo gasta em repouso total, só para se manter vivo (respirar, bater o coração, manter a temperatura). É a maior parte do gasto do dia."}},
+      {"@type": "Question", "name": "Qual a diferença entre TMB e gasto calórico total?", "acceptedAnswer": {"@type": "Answer", "text": "O gasto total soma à TMB tudo o que você faz no dia: andar, trabalhar, treinar e digerir a comida. Por isso ele é a TMB multiplicada por um fator de atividade, de 1,2 (sedentário) a 1,9 (muito ativo)."}},
+      {"@type": "Question", "name": "Quantas calorias comer para emagrecer?", "acceptedAnswer": {"@type": "Answer", "text": "Um ponto de partida comum é comer cerca de 20% abaixo do gasto total. Acompanhe o peso por 2 a 3 semanas e ajuste: a fórmula é uma estimativa e o gasto real varia de pessoa para pessoa."}},
+      {"@type": "Question", "name": "Qual fórmula esta calculadora usa?", "acceptedAnswer": {"@type": "Answer", "text": "Mifflin-St Jeor, a fórmula que mais se aproxima do gasto medido em laboratório na maioria dos adultos: 10 × peso + 6,25 × altura − 5 × idade, mais 5 para homens ou menos 161 para mulheres."}}
+    ]}
+  ]} | tojson }}</script>
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  {% set ativo = '' %}{% include '_site_topo.html' %}
+
+  <main class="pg">
+    <div class="wrap">
+      <span class="kicker">Calculadora grátis</span>
+      <h1 class="h-lg">Calculadora de gasto calórico e TMB</h1>
+      <p class="pg-intro">Descubra quantas calorias o corpo gasta em repouso (metabolismo basal) e no dia inteiro, e quanto comer para emagrecer ou ganhar massa.</p>
+
+      <form class="calc" data-teste="tmb" novalidate>
+        <div class="calc-campos">
+          <div class="calc-campo">Sexo
+            <div class="calc-opcoes" role="radiogroup" aria-label="Sexo">
+              <label><input type="radio" name="sexo" value="M" checked><span>Masculino</span></label>
+              <label><input type="radio" name="sexo" value="F"><span>Feminino</span></label>
+            </div>
+          </div>
+          <label class="calc-campo">Idade<span class="un"><input name="idade" type="number" inputmode="numeric" min="10" max="110" placeholder="30"><b>anos</b></span></label>
+          <label class="calc-campo">Peso<span class="un"><input name="peso" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="75"><b>kg</b></span></label>
+          <label class="calc-campo">Altura<span class="un"><input name="altura" type="number" inputmode="numeric" min="100" max="250" placeholder="175"><b>cm</b></span></label>
+        </div>
+        <div class="calc-campo" style="margin-top: 16px">Nível de atividade
+          <div class="calc-opcoes calc-niveis" role="radiogroup" aria-label="Nível de atividade">
+            <label><input type="radio" name="atividade" value="1.2"><span>Sedentário: pouco ou nenhum exercício</span></label>
+            <label><input type="radio" name="atividade" value="1.375"><span>Leve: exercício 1 a 3 dias por semana</span></label>
+            <label><input type="radio" name="atividade" value="1.55" checked><span>Moderado: exercício 3 a 5 dias por semana</span></label>
+            <label><input type="radio" name="atividade" value="1.725"><span>Ativo: exercício pesado 6 a 7 dias por semana</span></label>
+            <label><input type="radio" name="atividade" value="1.9"><span>Muito ativo: trabalho braçal ou treino 2x por dia</span></label>
+          </div>
+        </div>
+        <div class="calc-acao"><button type="submit" class="btn btn-primary">Calcular <i class="ph ph-calculator"></i></button></div>
+        <div class="calc-res" hidden aria-live="polite"></div>
+      </form>
+
+      <h2>Como a conta é feita</h2>
+      <p>A calculadora usa a fórmula de Mifflin-St Jeor, a que mais se aproxima do gasto medido em laboratório na maioria dos adultos:</p>
+      <div class="pg-grade">
+        <div class="pg-card"><h3>Homens</h3><p>TMB = 10 × peso (kg) + 6,25 × altura (cm) − 5 × idade + 5</p></div>
+        <div class="pg-card"><h3>Mulheres</h3><p>TMB = 10 × peso (kg) + 6,25 × altura (cm) − 5 × idade − 161</p></div>
+      </div>
+      <p>O gasto total do dia é a TMB multiplicada pelo fator de atividade: 1,2 (sedentário), 1,375 (leve), 1,55 (moderado), 1,725 (ativo) ou 1,9 (muito ativo).</p>
+
+      <h2>O que fazer com esse número</h2>
+      <ul class="pg-lista">
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Para emagrecer:</strong> <span>um ponto de partida comum é comer cerca de 20% abaixo do gasto total.</span></span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Para ganhar massa:</strong> <span>cerca de 10% acima do gasto total, junto com treino de força e proteína suficiente.</span></span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span><strong>Ajuste pelo resultado:</strong> <span>a fórmula é uma estimativa. Se o peso não mudou em 2 a 3 semanas, ajuste a meta.</span></span></li>
+      </ul>
+      <div class="pg-aviso"><i class="ph ph-info"></i><span>Esta calculadora é informativa e não substitui a avaliação de um nutricionista. Para um plano alimentar, procure um profissional.</span></div>
+
+      <h2>Perguntas frequentes</h2>
+      <div class="faq-list">
+        <details><summary>O que é TMB?<i class="ph ph-plus"></i></summary><p>Taxa metabólica basal: as calorias que o corpo gasta em repouso total, só para se manter vivo (respirar, bater o coração, manter a temperatura). É a maior parte do gasto do dia.</p></details>
+        <details><summary>Qual a diferença entre TMB e gasto calórico total?<i class="ph ph-plus"></i></summary><p>O gasto total soma à TMB tudo o que você faz no dia: andar, trabalhar, treinar e digerir a comida. Por isso ele é a TMB multiplicada por um fator de atividade, de 1,2 (sedentário) a 1,9 (muito ativo).</p></details>
+        <details><summary>Quantas calorias comer para emagrecer?<i class="ph ph-plus"></i></summary><p>Um ponto de partida comum é comer cerca de 20% abaixo do gasto total. Acompanhe o peso por 2 a 3 semanas e ajuste: a fórmula é uma estimativa e o gasto real varia de pessoa para pessoa.</p></details>
+        <details><summary>Qual fórmula esta calculadora usa?<i class="ph ph-plus"></i></summary><p>Mifflin-St Jeor, a fórmula que mais se aproxima do gasto medido em laboratório na maioria dos adultos: 10 × peso + 6,25 × altura − 5 × idade, mais 5 para homens ou menos 161 para mulheres.</p></details>
+      </div>
+
+      <div class="pg-cta">
+        <h2>Personal ou nutricionista? Use com seus alunos</h2>
+        <p>No Pumpo, o gasto calórico fica salvo no histórico do aluno e, com relógio, vem medido de verdade. Grátis até 5 alunos.</p>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+      </div>
+      <p class="pg-links">Veja também: <a href="/calculadora/gordura-corporal">Calculadora de gordura corporal e IMC</a></p>
+    </div>
+  </main>
+
+  {% include '_site_rodape.html' %}
+  <script src="{{ url_for('static', filename='js/calculadora.js') }}"></script>
+</body>
+</html>

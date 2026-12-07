@@ -1,0 +1,68 @@
+{# Menu lateral único das telas internas. Antes do include, defina: {% set ativo = 'alunos' %} #}
+{% set p = painel or {} %}
+<script>/* Escapa texto antes de pôr em innerHTML; definido aqui porque os scripts das páginas rodam antes do app.js */
+window.esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));</script>
+<script src="{{ url_for('static', filename='js/seletor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/movimento.js') }}"></script>
+<header class="app-topbar">
+  <button class="app-topbar-btn" type="button" aria-label="Abrir menu" aria-controls="app-sidebar" aria-expanded="false" data-drawer-toggle>
+    <i class="fa-solid fa-bars"></i>
+  </button>
+  <a href="/org_panel" class="app-brand"><span class="app-brand-mark"><i class="fa-solid fa-dumbbell"></i></span>Pumpo</a>
+  <span class="app-avatar app-avatar-sm" aria-hidden="true">{{ p.inicial or '?' }}</span>
+</header>
+
+<div class="app-scrim" data-drawer-close hidden></div>
+
+<aside class="app-sidebar" id="app-sidebar" aria-label="Menu principal">
+  <div class="app-sidebar-head">
+    <a href="/org_panel" class="app-brand"><span class="app-brand-mark"><i class="fa-solid fa-dumbbell"></i></span>Pumpo</a>
+    <button class="app-topbar-btn app-drawer-close" type="button" aria-label="Fechar menu" data-drawer-close><i class="fa-solid fa-xmark"></i></button>
+  </div>
+
+  <nav class="app-nav">
+    <span class="app-nav-label">Acompanhamento</span>
+    <a href="/org_panel#alunos" data-section="alunos" class="app-nav-link {{ 'active' if ativo == 'alunos' }}"><i class="fa-solid fa-users"></i><span>Alunos</span></a>
+    <a href="/org_panel#treinos" data-section="treinos" class="app-nav-link {{ 'active' if ativo == 'treinos' }}"><i class="fa-solid fa-chart-column"></i><span>Atividade</span></a>
+    {% if p.pode_treino is not defined or p.pode_treino %}<a href="/analise" class="app-nav-link {{ 'active' if ativo == 'analise' }}"><i class="fa-solid fa-chart-line"></i><span>Análise de treino</span></a>{% endif %}
+    <a href="/org_panel#checkins" data-section="checkins" id="btn-nav-checkins" class="app-nav-link {{ 'active' if ativo == 'checkins' }}"><i class="fa-solid fa-inbox"></i><span>Feedbacks</span><span class="app-nav-badge" data-feedback-badge hidden></span></a>
+    <a href="/org_panel#diario" data-section="diario" class="app-nav-link {{ 'active' if ativo == 'diario' }}"><i class="fa-solid fa-camera"></i><span>Diário de fotos</span></a>
+    <a href="/agenda" class="app-nav-link {{ 'active' if ativo == 'agenda' }}"><i class="fa-regular fa-calendar"></i><span>Agenda</span></a>
+
+    {% if p.pode_dieta is not defined or p.pode_dieta or p.pode_treino or p.pode_clinico %}
+    <span class="app-nav-label">Prescrever</span>
+    {% if p.pode_dieta is not defined or p.pode_dieta %}<a href="/app" class="app-nav-link {{ 'active' if ativo == 'dieta' }}"><i class="fa-solid fa-apple-whole"></i><span>Dieta</span></a>{% endif %}
+    {% if p.pode_treino is not defined or p.pode_treino %}<a href="/treino" class="app-nav-link {{ 'active' if ativo == 'treino' }}"><i class="fa-solid fa-dumbbell"></i><span>Treino</span></a>
+    <a href="/corrida" class="app-nav-link {{ 'active' if ativo == 'corrida' }}"><i class="fa-solid fa-person-running"></i><span>Corrida</span></a>{% endif %}
+    {% if p.pode_clinico is not defined or p.pode_clinico %}<a href="/calculadoras" class="app-nav-link {{ 'active' if ativo == 'avaliacao' }}"><i class="fa-solid fa-ruler-combined"></i><span>Avaliação física</span></a>{% endif %}
+    {% endif %}
+
+    {% if p.role != 'funcionario' %}
+    <span class="app-nav-label">Negócio</span>
+    {% if p.role in ('comum', 'organizacao') %}<a href="/mensalidades" class="app-nav-link {{ 'active' if ativo == 'mensalidades' }}"><i class="fa-solid fa-hand-holding-dollar"></i><span>Mensalidades</span></a>{% endif %}
+    <a href="/org_financeiro" class="app-nav-link {{ 'active' if ativo == 'financeiro' }}"><i class="fa-solid fa-wallet"></i><span>Financeiro</span></a>
+    {% if p.role in ('comum', 'organizacao') %}
+    <a href="/assinatura" class="app-nav-link {{ 'active' if ativo == 'assinatura' }}"><i class="fa-solid fa-credit-card"></i><span>Assinatura</span></a>
+    {% endif %}
+    {% if p.role == 'organizacao' %}
+    <a href="/org_panel#equipe" data-section="equipe" class="app-nav-link {{ 'active' if ativo == 'equipe' }}"><i class="fa-solid fa-id-badge"></i><span>Equipe</span></a>
+    {% endif %}
+    {% endif %}
+  </nav>
+
+  <div class="app-sidebar-foot">
+    {% if p.plano == 'free' %}
+    <div class="app-plan">
+      <div class="app-plan-top"><strong>Plano grátis</strong><span>{{ p.qtd_alunos }}/{{ p.limite_alunos }} alunos</span></div>
+      <div class="app-plan-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ p.limite_alunos }}" aria-valuenow="{{ p.qtd_alunos }}" aria-label="Alunos usados"><span style="width: {{ p.uso_pct }}%"></span></div>
+      {% if p.role in ('comum', 'organizacao') %}<a href="/assinatura" class="app-plan-cta">Ver planos pagos</a>{% endif %}
+    </div>
+    {% endif %}
+    <a href="/perfil" class="app-user {{ 'active' if ativo == 'perfil' }}">
+      <span class="app-avatar">{{ p.inicial or '?' }}</span>
+      <span class="app-user-txt"><strong>{{ p.primeiro_nome or 'Minha conta' }}</strong><small>Perfil e marca</small></span>
+    </a>
+    <div class="i18n-nav" data-i18n-seletor="completo"></div>
+    <a href="/logout" class="app-nav-link app-logout"><i class="fa-solid fa-right-from-bracket"></i><span>Sair</span></a>
+  </div>
+</aside>

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Dashboard de Evolução</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root { 
+        --primary: #4d7c0f; 
+        --success: #10b981; 
+        --dark: #0f172a; 
+        --bg: #f8fafc; 
+        --text: #1e293b; 
+        --danger: #ef4444; 
+      }
+      * { box-sizing: border-box; font-family: "Onest", sans-serif; }
+      body { background: var(--bg); margin: 0; padding: 40px; color: var(--app-ink); }
+
+      .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+      .aluno-info h1 { margin: 0; font-size: 2rem; color: var(--app-ink); font-weight: 800; display: flex; align-items: center; gap: 10px; }
+      .aluno-info p { color: var(--app-muted); margin: 5px 0 0 0; font-size: 1rem; font-weight: 600; }
+      .btn-back { background: var(--app-surface); border: 1px solid var(--app-line); color: var(--app-ink-2); padding: 12px 20px; border-radius: 12px; cursor: pointer; font-weight: 700; transition: 0.2s; display: flex; align-items: center; gap: 8px; text-decoration: none; }
+      .btn-back:hover { background: var(--app-surface-2); color: var(--app-ink); border-color: #94a3b8; }
+
+      .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 30px; }
+      .kpi-card { background: var(--app-surface); padding: 20px; border-radius: 16px; border: 1px solid var(--app-line); display: flex; flex-direction: column; position: relative; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02); }
+      .kpi-title { font-size: 0.75rem; color: var(--app-muted); font-weight: 800; text-transform: uppercase; margin-bottom: 5px; }
+      .kpi-value { font-size: 1.8rem; font-weight: 800; color: var(--app-ink); }
+      .kpi-icon { position: absolute; top: 20px; right: 20px; font-size: 1.2rem; color: #cbd5e1; opacity: 0.5; }
+      .kpi-desc { font-size: 0.8rem; margin-top: 5px; font-weight: 600; }
+
+      .dashboard-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 30px; }
+      .card { background: var(--app-surface); border-radius: 20px; padding: 25px; border: 1px solid var(--app-line); margin-bottom: 30px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+      .card h3 { margin: 0 0 20px 0; color: var(--app-ink); font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+
+      .ana-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+      .ana-box { background: var(--app-surface-2); padding: 15px; border-radius: 12px; border: 1px solid var(--app-line); }
+      .ana-box span { display: block; font-size: 0.75rem; color: var(--app-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 5px; }
+      .ana-box strong { display: block; font-size: 0.95rem; color: var(--app-ink); }
+      .tag { display: inline-block; padding: 4px 10px; background: var(--tint-red); color: var(--tint-red-ink); border-radius: 8px; font-size: 0.8rem; font-weight: 700; margin: 2px; }
+
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+      .input-group { display: flex; flex-direction: column; gap: 5px; }
+      .input-group label { font-size: 0.85rem; font-weight: 700; color: var(--app-muted); }
+      input[type="number"], input[type="date"] { padding: 12px; border: 1px solid var(--app-line); border-radius: 10px; font-size: 1rem; outline: none; transition: 0.2s; color: var(--app-ink-2); font-weight: 600; }
+      input[type="number"]:focus, input[type="date"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(101, 163, 13, 0.1); }
+      input[type="file"] { padding: 10px; font-size: 0.85rem; border: 1px dashed var(--app-line); border-radius: 10px; background: var(--app-surface-2); color: var(--app-ink-2); cursor: pointer; }
+      
+      .btn { padding: 15px; width: 100%; border-radius: 12px; border: none; cursor: pointer; font-weight: 800; background: var(--primary); color: white; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 1rem; transition: 0.2s; }
+      .btn:hover { background: #4d7c0f; transform: translateY(-2px); }
+      
+      .table-container { overflow-x: auto; border-radius: 12px; border: 1px solid var(--app-line); }
+      .history-table { width: 100%; border-collapse: collapse; text-align: left; }
+      .history-table th { background: var(--app-surface-2); padding: 15px; font-size: 0.8rem; color: var(--app-muted); border-bottom: 2px solid var(--app-line); text-transform: uppercase; font-weight: 800; }
+      .history-table td { padding: 15px; border-bottom: 1px solid var(--app-line); font-size: 0.95rem; color: var(--app-ink-2); }
+      .history-table tr:hover td { background: var(--app-surface-2); }
+
+      .diff-badge { font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; margin-left: 8px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+      .diff-down { background: var(--tint-green); color: var(--tint-green-ink); }
+      .diff-up { background: var(--tint-red); color: var(--tint-red-ink); }
+      .diff-neutral { background: var(--app-surface-2); color: var(--app-muted); }
+      
+      .body-map-container { position: relative; width: 100%; aspect-ratio: 32 / 40; max-height: 460px; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, var(--app-surface-2), var(--app-surface) 70%); border-radius: 16px; border: 1px solid var(--app-line); overflow: hidden; }
+      .corpo-svg { width: 100%; height: 100%; }
+      .corpo-svg .fantasma { fill: none; stroke: var(--app-muted); stroke-width: 1.2; stroke-dasharray: 4 4; opacity: .6; }
+      .corpo-svg .atual { fill: color-mix(in srgb, var(--app-accent-strong) 14%, var(--app-surface)); stroke: var(--app-accent-strong); stroke-width: 1.6; stroke-linejoin: round; }
+      .corpo-svg .guia { stroke: var(--app-muted); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+      .corpo-svg .ponto { fill: var(--app-accent-strong); }
+      .corpo-svg .rotulo { font-size: 11px; font-weight: 700; fill: var(--app-muted); letter-spacing: .02em; }
+      .corpo-svg .valor { font-size: 17px; font-weight: 800; fill: var(--app-ink); }
+      .corpo-svg .delta { font-size: 11px; font-weight: 800; fill: var(--app-muted); }
+      .corpo-svg .delta.menos { fill: var(--app-success); }
+      .corpo-svg .delta.mais { fill: var(--app-danger); }
+      .corpo-legenda { display: flex; gap: 16px; justify-content: center; font-size: .75rem; color: var(--app-muted); margin-top: 12px; }
+      .corpo-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+      @media (max-width: 1000px) {
+        body { padding: 20px; }
+        .header { flex-direction: column; align-items: flex-start; gap: 20px; }
+        .btn-back { width: 100%; justify-content: center; }
+        .dashboard-grid { grid-template-columns: 1fr; }
+        .form-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+      <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+  <body class="app">
+    {% set ativo = 'alunos' %}{% include '_sidebar.html' %}
+    <main class="main">
+    
+    <div class="header">
+      <div class="aluno-info">
+        <h1 id="aluno-nome"><i class="fa-solid fa-chart-simple" style="color: var(--primary);"></i> Carregando...</h1>
+        <p id="aluno-obj">Objetivo: ---</p>
+      </div>
+      <button class="btn-back" onclick="window.location.href = '/org_panel'">
+        <i class="fa-solid fa-arrow-left"></i> Voltar ao Painel
+      </button>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <i class="fa-solid fa-weight-scale kpi-icon"></i>
+            <span class="kpi-title">Peso Inicial</span>
+            <span class="kpi-value" id="kpi-inicial">-- kg</span>
+            <span class="kpi-desc" style="color: var(--app-muted);">No início do plano</span>
+        </div>
+        <div class="kpi-card" style="border-bottom: 4px solid var(--primary);">
+            <i class="fa-solid fa-star kpi-icon" style="color: var(--primary); opacity: 0.2;"></i>
+            <span class="kpi-title">Peso Atual</span>
+            <span class="kpi-value" id="kpi-atual">-- kg</span>
+            <span class="kpi-desc" style="color: #4d7c0f;">Última avaliação</span>
+        </div>
+        <div class="kpi-card">
+            <i class="fa-solid fa-chart-pie kpi-icon"></i>
+            <span class="kpi-title">Gordura (BF)</span>
+            <span class="kpi-value" id="kpi-bf">-- %</span>
+            <span class="kpi-desc" style="color: var(--app-muted);">Percentual de Gordura</span>
+        </div>
+        <div class="kpi-card" style="background: var(--tint-green); border-color: var(--tint-green-line);">
+            <i class="fa-solid fa-dumbbell kpi-icon" style="color: var(--success); opacity: 0.2;"></i>
+            <span class="kpi-title" style="color: var(--tint-green-ink);">Massa Magra</span>
+            <span class="kpi-value" id="kpi-massa-magra" style="color: var(--tint-green-ink);">-- kg</span>
+            <span class="kpi-desc" style="color: var(--tint-green-ink);">Estimativa s/ gordura</span>
+        </div>
+        <div class="kpi-card" style="background: var(--tint-blue); border-color: #bfdbfe;">
+            <i class="fa-solid fa-droplet kpi-icon" style="color: #3b82f6; opacity: 0.3;"></i>
+            <span class="kpi-title" style="color: var(--tint-blue-ink);">Meta Hídrica</span>
+            <span class="kpi-value" id="kpi-agua" style="color: #1d4ed8;">-- L</span>
+            <span class="kpi-desc" style="color: #2563eb;">Calculado: 35ml/kg</span>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div style="display: flex; flex-direction: column;">
+        
+        <div class="card">
+          <h3><i class="fa-solid fa-chart-area" style="color: var(--primary);"></i> Curva de Progresso</h3>
+          <canvas id="evolutionChart" style="max-height: 280px"></canvas>
+        </div>
+
+        <div class="card">
+          <h3><i class="fa-solid fa-heart-pulse" style="color: var(--primary);"></i> Dados do relógio</h3>
+          <div id="saude-aluno"><div style="text-align:center; padding: 20px; color: var(--app-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando dados...</div></div>
+        </div>
+
+        <div class="card" id="card-antes-depois">
+          <h3><i class="fa-solid fa-images" style="color: var(--primary);"></i> Antes e depois</h3>
+          <div id="antes-depois"></div>
+        </div>
+
+        <div class="card">
+          <h3><i class="fa-solid fa-list-check" style="color: var(--primary);"></i> Histórico Detalhado</h3>
+          <div class="table-container">
+              <table class="history-table">
+                  <thead>
+                      <tr>
+                          <th>Data</th>
+                          <th>Peso</th>
+                          <th>BF %</th>
+                          <th>Cintura</th>
+                          <th>Braço</th>
+                          <th>Coxa</th>
+                          <th>Fotos</th>
+                      </tr>
+                  </thead>
+                  <tbody id="history-tbody"></tbody>
+              </table>
+          </div>
+        </div>
+
+        <div class="card" style="border-left: 5px solid #8b5cf6;">
+          <h3><i class="fa-solid fa-notes-medical" style="color: #8b5cf6;"></i> Perfil Clínico e Restrições</h3>
+          <div id="anamnese-content">
+              <div style="text-align:center; padding: 20px; color: var(--app-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregando dados...</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="display: flex; flex-direction: column;">
+        <div class="card">
+          <h3><i class="fa-solid fa-person" style="color: var(--primary);"></i> Silhueta Corporal</h3>
+          <div class="body-map-container">
+            <svg class="corpo-svg" id="corpo-svg" viewBox="0 0 320 400" role="img" aria-label="Silhueta com as medidas do aluno"></svg>
+          </div>
+          <div class="corpo-legenda"><span><i style="border: 1.5px solid var(--app-accent-strong)"></i>Atual</span><span id="leg-primeira" hidden><i style="border: 1.5px dashed var(--app-muted)"></i>Primeira avaliação</span></div>
+        </div>
+
+        <div class="card" style="border-top: 5px solid var(--primary);">
+          <h3><i class="fa-solid fa-plus-circle" style="color: var(--primary);"></i> Nova Avaliação</h3>
+          <div class="form-grid">
+            <div class="input-group"><label>Data da Medição</label><input type="date" id="ev-data" /></div>
+            <div class="input-group"><label>Peso (kg)</label><input type="number" step="0.1" id="ev-peso" placeholder="0.0" /></div>
+            <div class="input-group"><label>Gordura (%)</label><input type="number" step="0.1" id="ev-bf" placeholder="0.0" /></div>
+            <div class="input-group"><label>Cintura (cm)</label><input type="number" step="0.1" id="ev-cintura" placeholder="0.0" /></div>
+            <div class="input-group"><label>Braço (cm)</label><input type="number" step="0.1" id="ev-braco" placeholder="0.0" /></div>
+            <div class="input-group"><label>Coxa (cm)</label><input type="number" step="0.1" id="ev-coxa" placeholder="0.0" /></div>
+            
+            <div class="input-group" style="grid-column: 1/-1; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--app-line);">
+                <label style="color:var(--app-ink)"><i class="fa-solid fa-camera"></i> Fotografias (Opcional)</label>
+            </div>
+            <div class="input-group"><label>Frente</label><input type="file" id="ev-foto-f" accept="image/*"></div>
+            <div class="input-group"><label>Perfil</label><input type="file" id="ev-foto-p" accept="image/*"></div>
+            <div class="input-group"><label>Costas</label><input type="file" id="ev-foto-c" accept="image/*"></div>
+          </div>
+          <button class="btn" onclick="salvarEvolucao()"><i class="fa-solid fa-save"></i> Gravar Resultados</button>
+        </div>
+      </div>
+    </div>
+
+    </main>
+
+    <script>
+      const urlParams = new URLSearchParams(window.location.search);
+      const alunoId = urlParams.get("aluno_id");
+      let chartInfo;
+
+      async function carregarSaude() {
+        const el = document.getElementById("saude-aluno");
+        try {
+          const r = await fetch(`/api/saude/${alunoId}`);
+          const d = r.ok ? await r.json() : null;
+          if (!d) throw new Error();
+          el.innerHTML = d.dias.length ? Saude.html(d, { largo: true })
+            : '<p style="color: var(--app-muted); font-size: 0.9rem; margin: 0;">O aluno ainda não conectou o relógio. Ele conecta pelo app Pumpo no Android, na aba Evolução.</p>';
+        } catch {
+          el.innerHTML = '<p style="color: var(--app-muted); font-size: 0.9rem; margin: 0;">Não foi possível carregar os dados do relógio.</p>';
+        }
+      }
+
+      async function carregarDados() {
+        if (!alunoId) return alert("Aluno não encontrado!");
+        document.getElementById("ev-data").valueAsDate = new Date();
+
+        const [resEvo, resAna] = await Promise.all([
+            fetch(`/api/org/get_evolucao/${alunoId}`),
+            fetch(`/api/org/anamnese/${alunoId}`)
+        ]);
+
+        const dataEvo = resEvo.ok ? await resEvo.json() : {};
+        const dataAna = resAna.ok ? await resAna.json() : {};
+
+        if (!dataEvo.aluno || !dataEvo.aluno.nome) {
+          document.getElementById("aluno-nome").textContent = "Aluno não encontrado";
+          document.getElementById("aluno-obj").textContent = "Volte para a lista de alunos e escolha um aluno.";
+          return;
+        }
+        document.getElementById("aluno-nome").innerHTML = `<i class="fa-solid fa-chart-simple" style="color: var(--primary);"></i> ${esc(dataEvo.aluno.nome)}`;
+        document.getElementById("aluno-obj").innerText = `Foco Principal: ${dataEvo.aluno.objetivo || 'Não definido'}`;
+
+        atualizarKPIs(dataEvo.aluno, dataEvo.historico);
+        renderizarGrafico(dataEvo.historico);
+        renderizarTabelaHistorico(dataEvo.historico);
+        carregarSaude();
+        AntesDepois.montar(document.getElementById('antes-depois'), dataEvo.historico);
+        atualizarBoneco(dataEvo.historico);
+        renderizarAnamnese(dataAna);
+      }
+
+      function atualizarKPIs(aluno, historico) {
+          if(historico.length === 0) return;
+
+          const pesoIni = aluno.peso_inicial || historico[0].peso;
+          const ultimaAv = historico[historico.length - 1];
+          const ultimaBf = [...historico].reverse().find(h => h.bf > 0);
+
+          document.getElementById('kpi-inicial').innerText = `${pesoIni.toFixed(1)} kg`;
+          document.getElementById('kpi-atual').innerText = `${ultimaAv.peso.toFixed(1)} kg`;
+          document.getElementById('kpi-bf').innerText = ultimaBf ? `${ultimaBf.bf}%` : '-- %';
+          document.getElementById('kpi-agua').innerText = `${((ultimaAv.peso * 35) / 1000).toFixed(1)} L`;
+
+          if (ultimaBf) {
+              const massaMagra = ultimaBf.peso - (ultimaBf.peso * (ultimaBf.bf / 100));
+              document.getElementById('kpi-massa-magra').innerText = `${massaMagra.toFixed(1)} kg`;
+          } else {
+              document.getElementById('kpi-massa-magra').innerText = '-- kg';
+          }
+      }
+
+      function renderizarAnamnese(ana) {
+          const content = document.getElementById('anamnese-content');
+          if(!ana || Object.keys(ana).length === 0 || (!ana.objetivo && !ana.alergias && !ana.restricoes)) {
+              content.innerHTML = `<div style="text-align:center; padding: 20px; color: var(--app-muted); background: var(--app-surface-2); border-radius: 12px; border: 1px dashed var(--app-line);">Nenhuma anamnese registrada.</div>`;
+              return;
+          }
+
+          let restricoesHTML = '';
+          if (ana.restricoes && ana.restricoes.length > 0) {
+              restricoesHTML = ana.restricoes.map(r => `<span class="tag">${esc(r)}</span>`).join('');
+          } else if (ana.alergias || ana.patologias) {
+              if(ana.alergias) restricoesHTML += `<span class="tag">${esc(ana.alergias)}</span>`;
+              if(ana.patologias) restricoesHTML += `<span class="tag">${esc(ana.patologias)}</span>`;
+          } else {
+              restricoesHTML = `<span style="font-size:0.85rem; color:var(--app-muted);">Nenhuma restrição relatada.</span>`;
+          }
+
+          content.innerHTML = `
+              <div class="ana-grid">
+                  <div class="ana-box"><span>Foco Clínico</span><strong>${esc(ana.objetivo || 'Não informado')}</strong></div>
+                  <div class="ana-box" style="grid-column: 1 / -1;"><span>Restrições e Alertas Médicos</span><div style="margin-top: 5px;">${restricoesHTML}</div></div>
+                  ${ana.obs ? `<div class="ana-box" style="grid-column: 1 / -1; background: var(--tint-yellow); border-color: var(--tint-yellow-line);"><span style="color: #d97706;">Observações Extras</span><strong style="font-weight: normal;">${esc(ana.obs)}</strong></div>` : ''}
+              </div>
+          `;
+      }
+
+      function renderizarTabelaHistorico(historico) {
+          const tbody = document.getElementById('history-tbody');
+          if(historico.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color:var(--app-muted);">Nenhum registo efetuado.</td></tr>';
+              return;
+          }
+
+          let html = '';
+          for(let i = historico.length - 1; i >= 0; i--) {
+              const atual = historico[i];
+              const anterior = i > 0 ? historico[i-1] : null;
+
+              let badgeHtml = '';
+              if(anterior) {
+                  const diffPeso = atual.peso - anterior.peso;
+                  if(diffPeso < 0) badgeHtml = `<span class="diff-badge diff-down"><i class="fa-solid fa-arrow-down"></i> ${Math.abs(diffPeso).toFixed(1)}kg</span>`;
+                  else if(diffPeso > 0) badgeHtml = `<span class="diff-badge diff-up"><i class="fa-solid fa-arrow-up"></i> ${diffPeso.toFixed(1)}kg</span>`;
+                  else badgeHtml = `<span class="diff-badge diff-neutral"><i class="fa-solid fa-minus"></i></span>`;
+              } else {
+                  badgeHtml = `<span class="diff-badge diff-neutral">Início</span>`;
+              }
+
+              let badgeFotos = (atual.foto_frente || atual.foto_perfil || atual.foto_costas) ? `<a href="#card-antes-depois" style="color:var(--success); font-weight:bold; text-decoration:none;"><i class="fa-solid fa-image"></i> Ver</a>` : `<span style="color:var(--app-muted); font-size:0.85rem;">Não</span>`;
+
+              html += `
+              <tr>
+                  <td><strong>${atual.data.split('-').reverse().join('/')}</strong></td>
+                  <td style="font-weight: bold; color: var(--app-ink);">${atual.peso.toFixed(1)} kg ${badgeHtml}</td>
+                  <td>${atual.bf ? atual.bf + '%' : '--'}</td>
+                  <td>${atual.cintura ? atual.cintura + ' cm' : '--'}</td>
+                  <td>${atual.braco ? atual.braco + ' cm' : '--'}</td>
+                  <td>${atual.coxa ? atual.coxa + ' cm' : '--'}</td>
+                  <td>${badgeFotos}</td>
+              </tr>`;
+          }
+          tbody.innerHTML = html;
+      }
+
+      function renderizarGrafico(historico) {
+        const ctx = document.getElementById("evolutionChart").getContext("2d");
+        const labels = historico.map((h) => h.data.split('-').reverse().join('/'));
+        const pesos = historico.map((h) => h.peso);
+        const bfs = historico.map((h) => h.bf || null); // medição só de peso não derruba a linha de BF para zero
+
+        if (chartInfo) chartInfo.destroy();
+
+        chartInfo = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Peso (kg)", data: pesos, borderColor: "#4d7c0f", backgroundColor: "rgba(101, 163, 13, 0.1)", borderWidth: 3, fill: true, tension: 0.3, yAxisID: "y",
+              },
+              {
+                label: "BF (%)", data: bfs, borderColor: "#ef4444", backgroundColor: "transparent", borderWidth: 2, borderDash: [5, 5], tension: 0.3, yAxisID: "y1", spanGaps: true,
+              },
+            ],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            scales: { y: { type: "linear", position: "left" }, y1: { type: "linear", position: "right", grid: { drawOnChartArea: false } } },
+          },
+        });
+      }
+
+      // Silhueta montada com as medidas: cintura, braço e coxa mudam a forma; sem a medida, o BF dá uma estimativa.
+      // A primeira avaliação fica por trás, tracejada, pra mostrar o quanto o corpo mudou.
+      function curvaFechada(pts) { // Catmull-Rom fechado: liga os pontos com curva suave
+        const n = pts.length, f = v => +v.toFixed(1);
+        let d = `M${f(pts[0][0])},${f(pts[0][1])}`;
+        for (let i = 0; i < n; i++) {
+          const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+          d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)},${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)},${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])},${f(p2[1])}`;
+        }
+        return d + 'Z';
+      }
+
+      function formaCorpo(m) {
+        const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+        const bf = m.bf || 18;
+        const w = m.cintura ? lim(m.cintura / 80, .78, 1.45) : lim(1 + (bf - 18) * .018, .82, 1.35);
+        const a = m.braco ? lim(m.braco / 32, .75, 1.4) : lim(1 + (bf - 18) * .01, .85, 1.2);
+        const t = m.coxa ? lim(m.coxa / 56, .78, 1.4) : lim(1 + (bf - 18) * .012, .85, 1.25);
+        const cx = 160, S = 40, cint = 23 * w, quad = lim(29 * (.5 + .5 * w), 26, 40), coxa = 15 + 15 * t;
+        // metade direita, do pescoço até a virilha passando pela perna (x a partir do centro)
+        const dir = [[8, 58], [9, 68], [26, 75], [S, 82], [S + 2, 94], [30 + 2 * a, 112], [27 + 3 * (w - 1), 130], [cint, 154],
+          [quad, 182], [quad + 1, 200], [coxa + 1, 232], [18, 290], [16 + 5 * t, 322], [11, 366], [17, 384], [5, 386], [4, 368],
+          [6, 326], [6, 292], [3, 244], [0, 222]];
+        const corpo = [...dir.map(([x, y]) => [cx + x, y]), ...dir.slice(1, -1).reverse().map(([x, y]) => [cx - x, y])];
+        const braco = s => {
+          const eixo = [[S - 2, 90, 8.5 * a], [S + 6, 126, 8.5 * a], [S + 9, 158, 6.5 * (.6 + .4 * a)], [S + 13, 208, 4.8]];
+          const fora = eixo.map(([x, y, h]) => [cx + s * (x + h), y]), dentro = eixo.map(([x, y, h]) => [cx + s * (x - h), y]).reverse();
+          return `<path d="${curvaFechada([...fora, [cx + s * (S + 17), 226], [cx + s * (S + 11), 230], ...dentro])}"/>`;
+        };
+        return { svg: `${braco(1)}${braco(-1)}<path d="${curvaFechada(corpo)}"/><circle cx="${cx}" cy="34" r="19"/>`, tronco: `<path d="${curvaFechada(corpo)}"/>`,
+                 ancora: { braco: [cx - S - 6 - 8.5 * a, 118], cintura: [cx + cint, 154], coxa: [cx - coxa - 1, 240], bf: [cx + 20, 112] } };
+      }
+
+      function atualizarBoneco(historico) {
+        const svg = document.getElementById('corpo-svg');
+        const ultima = historico[historico.length - 1] || {};
+        const primeira = historico.length > 1 ? historico[0] : null;
+        const atual = formaCorpo(ultima);
+        let html = `<g class="atual">${atual.svg}</g>`;
+        if (primeira) html += `<g class="fantasma">${formaCorpo(primeira).tronco}</g>`;
+        const rot = (chave, nome, un, lado, y) => {
+          const v = ultima[chave], ini = primeira && primeira[chave];
+          const [ax, ay] = atual.ancora[chave], x = lado < 0 ? 14 : 306, anc = lado < 0 ? 'start' : 'end';
+          let delta = '';
+          if (v && ini && Math.abs(v - ini) >= .1) { const dif = v - ini, cor = chave === 'cintura' || chave === 'bf' ? (dif < 0 ? 'menos' : 'mais') : ''; delta = `<tspan class="delta ${cor}" dx="6">${dif < 0 ? '−' : '+'}${Math.abs(dif).toFixed(1)}</tspan>`; }
+          return `<line class="guia" x1="${ax}" y1="${ay}" x2="${lado < 0 ? 78 : 242}" y2="${y + 4}"/><circle class="ponto" cx="${ax}" cy="${ay}" r="3"/>
+            <text x="${x}" y="${y - 14}" text-anchor="${anc}" class="rotulo">${nome}</text>
+            <text x="${x}" y="${y + 6}" text-anchor="${anc}"><tspan class="valor">${v ? v : '--'}</tspan><tspan class="rotulo" dx="3">${un}</tspan>${delta}</text>`;
+        };
+        html += rot('braco', 'Braço', 'cm', -1, 122) + rot('coxa', 'Coxa', 'cm', -1, 252) + rot('bf', 'Gordura', '%', 1, 92) + rot('cintura', 'Cintura', 'cm', 1, 168);
+        svg.innerHTML = html;
+        document.getElementById('leg-primeira').hidden = !primeira;
+      }
+
+      const getBase64 = (file) => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.readAsDataURL(file);
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = error => reject(error);
+      });
+
+      async function salvarEvolucao() {
+        const btn = document.querySelector('.card .btn');
+        const oldText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> A Gravar...';
+        btn.disabled = true;
+
+        const fFrente = document.getElementById("ev-foto-f").files[0];
+        const fPerfil = document.getElementById("ev-foto-p").files[0];
+        const fCostas = document.getElementById("ev-foto-c").files[0];
+
+        const payload = {
+          aluno_id: parseInt(alunoId),
+          data: document.getElementById("ev-data").value,
+          peso: parseFloat(document.getElementById("ev-peso").value) || 0,
+          bf: parseFloat(document.getElementById("ev-bf").value) || 0,
+          cintura: parseFloat(document.getElementById("ev-cintura").value) || 0,
+          braco: parseFloat(document.getElementById("ev-braco").value) || 0,
+          coxa: parseFloat(document.getElementById("ev-coxa").value) || 0,
+          foto_frente: fFrente ? await getBase64(fFrente) : "",
+          foto_perfil: fPerfil ? await getBase64(fPerfil) : "",
+          foto_costas: fCostas ? await getBase64(fCostas) : ""
+        };
+
+        if (payload.peso === 0) {
+            alert("Insira pelo menos o peso.");
+            btn.innerHTML = oldText;
+            btn.disabled = false;
+            return;
+        }
+
+        const res = await fetch("/api/org/add_evolucao", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          ["ev-peso", "ev-bf", "ev-cintura", "ev-braco", "ev-coxa", "ev-foto-f", "ev-foto-p", "ev-foto-c"].forEach(id => (document.getElementById(id).value = ""));
+          carregarDados();
+        } else {
+          const d = await res.json().catch(() => ({}));
+          alert(d.erro || "Não foi possível salvar a avaliação.");
+        }
+
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+      }
+
+      carregarDados();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/antes_depois.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/saude.js') }}"></script>
+</body>
+</html>

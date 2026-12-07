@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Como montar um plano alimentar: passo a passo para nutricionistas | Pumpo</title>
+  {% set seo_titulo = "Como montar um plano alimentar: passo a passo para nutricionistas" %}{% set seo_desc = "Da anamnese à entrega: como calcular o gasto calórico, definir a meta, distribuir proteína, carboidrato e gordura, montar as refeições e acompanhar o paciente." %}{% set seo_faq = false %}{% include '_seo.html' %}
+  <script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [
+    {"@type": "Article", "headline": seo_titulo, "description": seo_desc, "inLanguage": "pt-BR", "datePublished": "2026-10-09",
+     "author": {"@type": "Organization", "name": "Pumpo"}, "publisher": {"@type": "Organization", "name": "Pumpo"}},
+    {"@type": "FAQPage", "mainEntity": [
+      {"@type": "Question", "name": "Quanta proteína colocar no plano alimentar?", "acceptedAnswer": {"@type": "Answer", "text": "Faixas usadas como ponto de partida: 1,2 a 1,6 g por kg para manter o peso e a saúde, 1,6 a 2,2 g/kg para hipertrofia, 1,8 a 2,4 g/kg no emagrecimento e 1,2 a 1,5 g/kg acima dos 60 anos. Ajuste ao paciente."}},
+      {"@type": "Question", "name": "De quanto em quanto tempo ajustar o plano alimentar?", "acceptedAnswer": {"@type": "Answer", "text": "Dê 2 a 3 semanas para ver a tendência do peso e das medidas antes de mexer na meta calórica. Ajustes de preferência e rotina podem ser feitos a qualquer momento."}}
+    ]}
+  ]} | tojson }}</script>
+  <meta name="theme-color" content="#141619" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}" />
+</head>
+<body>
+  {% set ativo = '' %}{% include '_site_topo.html' %}
+
+  <main class="pg">
+    <div class="wrap">
+      <span class="kicker">Guia</span>
+      <h1 class="h-lg">Como montar um plano alimentar: passo a passo para nutricionistas</h1>
+      <p class="pg-intro">Um roteiro prático, da anamnese à entrega, para montar um plano que o paciente consiga seguir e que você consiga ajustar com base em números.</p>
+
+      <h2>1. Comece pela anamnese</h2>
+      <p>Antes de qualquer conta, entenda quem vai comer o plano. O mínimo para começar:</p>
+      <ul class="pg-lista">
+        <li><i class="ph-fill ph-check-circle"></i><span>Objetivo principal e prazo realista.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span>Peso, altura, idade, sexo e nível de atividade.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span>Doenças, remédios, alergias e intolerâncias.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span>Rotina: horário de acordar, de treinar e onde come durante a semana.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span>Alimentos de que gosta e de que não gosta. Um plano com comida que a pessoa odeia não sobrevive à primeira semana.</span></li>
+      </ul>
+
+      <h2>2. Calcule o gasto energético</h2>
+      <p>A fórmula de Mifflin-St Jeor estima o metabolismo basal com boa precisão na maioria dos adultos. Multiplique o resultado pelo fator de atividade (de 1,2 para sedentários a 1,9 para muito ativos) para chegar ao gasto do dia. Se o paciente usa relógio, o gasto medido ajuda a corrigir a estimativa.</p>
+      <p><a href="/calculadora/gasto-calorico">Use a calculadora de gasto calórico e TMB para fazer a conta.</a></p>
+
+      <h2>3. Defina a meta de calorias pelo objetivo</h2>
+      <div class="pg-grade">
+        <div class="pg-card"><h3>Emagrecimento</h3><p>Um ponto de partida comum é cerca de 20% abaixo do gasto total.</p></div>
+        <div class="pg-card"><h3>Ganho de massa</h3><p>Cerca de 10% acima do gasto total, junto com treino de força.</p></div>
+        <div class="pg-card"><h3>Manutenção</h3><p>Perto do gasto total, ajustando pela tendência do peso.</p></div>
+      </div>
+
+      <h2>4. Distribua proteína, carboidrato e gordura</h2>
+      <p>Comece pela proteína, por quilo de peso corporal. Faixas usadas como ponto de partida:</p>
+      <ul class="pg-lista">
+        <li><i class="ph-fill ph-check-circle"></i><span>Manter o peso e a saúde: 1,2 a 1,6 g/kg.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span>Hipertrofia: 1,6 a 2,2 g/kg.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span>Emagrecimento: 1,8 a 2,4 g/kg, para preservar a massa magra.</span></li>
+        <li><i class="ph-fill ph-check-circle"></i><span>Acima de 60 anos: 1,2 a 1,5 g/kg.</span></li>
+      </ul>
+      <p>Depois, reserve a gordura (em geral entre 20% e 35% das calorias) e complete o resto com carboidrato, colocando mais carboidrato perto dos treinos.</p>
+
+      <h2>5. Monte as refeições</h2>
+      <p>Defina quantas refeições cabem na rotina e espalhe a proteína entre elas. Use alimentos comuns, medidas caseiras (colher, fatia, unidade) e deixe substituições prontas: elas evitam a maior parte das dúvidas do dia a dia. Uma lista de compras da semana ajuda o paciente a ter em casa o que o plano pede.</p>
+
+      <h2>6. Entregue e acompanhe</h2>
+      <p>O plano só funciona se for seguido. Entregue num formato que o paciente abra todo dia no celular, peça o peso e um retorno semanal e dê 2 a 3 semanas para ver a tendência antes de mexer na meta calórica.</p>
+      <div class="pg-aviso"><i class="ph ph-scales"></i><span>No Pumpo, a dieta é prescrita pelo nutricionista e o treino pelo profissional de educação física, cada um na sua área. O que muda é que o aluno recebe os dois no mesmo app.</span></div>
+
+      <h2>Perguntas frequentes</h2>
+      <div class="faq-list">
+        <details><summary>Quanta proteína colocar no plano alimentar?<i class="ph ph-plus"></i></summary><p>Faixas usadas como ponto de partida: 1,2 a 1,6 g por kg para manter o peso e a saúde, 1,6 a 2,2 g/kg para hipertrofia, 1,8 a 2,4 g/kg no emagrecimento e 1,2 a 1,5 g/kg acima dos 60 anos. Ajuste ao paciente.</p></details>
+        <details><summary>De quanto em quanto tempo ajustar o plano alimentar?<i class="ph ph-plus"></i></summary><p>Dê 2 a 3 semanas para ver a tendência do peso e das medidas antes de mexer na meta calórica. Ajustes de preferência e rotina podem ser feitos a qualquer momento.</p></details>
+      </div>
+
+      <div class="pg-cta">
+        <h2>Monte o plano no Pumpo</h2>
+        <p>Tabela TACO com medidas caseiras, macros calculados na hora, lista de compras e o plano no celular do paciente. Grátis até 5 pacientes.</p>
+        <a href="/cadastro" class="btn btn-primary">Começar grátis <i class="ph ph-arrow-right"></i></a>
+      </div>
+      <p class="pg-links">Veja também: <a href="/app-para-nutricionista">App para nutricionista</a> · <a href="/calculadora/gordura-corporal">Calculadora de gordura corporal e IMC</a> · <a href="/guias/ficha-de-treino-abc">Ficha de treino ABC</a></p>
+    </div>
+  </main>
+
+  {% include '_site_rodape.html' %}
+</body>
+</html>

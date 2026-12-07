@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Avaliação Física</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>* { box-sizing: border-box; }</style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}" />
+  </head>
+  <body class="app">
+    {% set ativo = 'avaliacao' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <header class="ed-head">
+        <div>
+          <h1>Avaliação física</h1>
+          <p>Peso, idade, altura e sexo são preenchidos uma vez e valem para todos os testes.</p>
+        </div>
+        <div class="ed-head-actions">
+          <label class="ed-aluno" id="box-aluno">
+            <span class="ed-aluno-av" id="aluno-av"><i class="fa-solid fa-user"></i></span>
+            <span class="ed-aluno-txt">
+              <small>Aluno</small>
+              <select data-seletor id="sel-aluno" onchange="puxarDadosAluno()">
+                <option value="">Escolher aluno…</option>
+              </select>
+            </span>
+          </label>
+        </div>
+      </header>
+
+      <div class="av-layout">
+        <section class="ed-section" style="padding: 20px">
+          <div class="av-tabs" role="tablist">
+            <button class="av-tab active" role="tab" data-tab="bf" onclick="showTab('bf')"><i class="fa-solid fa-child-reaching"></i> % Gordura</button>
+            <button class="av-tab" role="tab" data-tab="tmb" onclick="showTab('tmb')"><i class="fa-solid fa-fire"></i> Calorias</button>
+            <button class="av-tab" role="tab" data-tab="imc" onclick="showTab('imc')"><i class="fa-solid fa-scale-balanced"></i> IMC</button>
+            <button class="av-tab" role="tab" data-tab="vo2" onclick="showTab('vo2')"><i class="fa-solid fa-lungs"></i> VO₂ máx</button>
+            <button class="av-tab" role="tab" data-tab="zona" onclick="showTab('zona')"><i class="fa-solid fa-heart-pulse"></i> Zonas FC</button>
+            <button class="av-tab" role="tab" data-tab="rm" onclick="showTab('rm')"><i class="fa-solid fa-dumbbell"></i> 1RM</button>
+            <button class="av-tab" role="tab" data-tab="cintura" onclick="showTab('cintura')"><i class="fa-solid fa-ruler-horizontal"></i> Cintura</button>
+            <button class="av-tab" role="tab" data-tab="proteina" onclick="showTab('proteina')"><i class="fa-solid fa-drumstick-bite"></i> Proteína</button>
+          </div>
+
+          <form id="tab-bf" class="calc-section active" onsubmit="event.preventDefault(); calcularGordura()">
+            <h3>Composição corporal</h3>
+            <p>Protocolo de Pollock, 3 dobras cutâneas.</p>
+            <div class="av-grid c3">
+              <label class="ed-field"><span>Peso</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="bf-peso" data-sync="peso" placeholder="80" /><b>kg</b></div></label>
+              <label class="ed-field"><span>Idade</span><div class="ed-unit"><input class="ed-in" type="number" id="bf-idade" data-sync="idade" placeholder="30" /><b>anos</b></div></label>
+              <div class="ed-field"><span>Sexo</span>
+                <div class="av-seg" data-sync-sexo>
+                  <label><input type="radio" name="bf-sexo" value="M" checked onchange="atualizarDobras()"><span>Masc.</span></label>
+                  <label><input type="radio" name="bf-sexo" value="F" onchange="atualizarDobras()"><span>Fem.</span></label>
+                </div>
+              </div>
+              <label class="ed-field"><span id="label-dobra1">Peitoral</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="bf-dobra1" placeholder="12" /><b>mm</b></div></label>
+              <label class="ed-field"><span id="label-dobra2">Abdominal</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="bf-dobra2" placeholder="20" /><b>mm</b></div></label>
+              <label class="ed-field"><span id="label-dobra3">Coxa</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="bf-dobra3" placeholder="15" /><b>mm</b></div></label>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular % de gordura</button>
+          </form>
+
+          <form id="tab-tmb" class="calc-section" onsubmit="event.preventDefault(); calcTMB()">
+            <h3>Gasto calórico</h3>
+            <p>Taxa metabólica basal (TMB) e gasto total do dia com o nível de atividade.</p>
+            <div class="av-grid">
+              <label class="ed-field"><span>Peso</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="t-peso" data-sync="peso" /><b>kg</b></div></label>
+              <label class="ed-field"><span>Altura</span><div class="ed-unit"><input class="ed-in" type="number" id="t-alt" data-sync="altura" placeholder="175" /><b>cm</b></div></label>
+              <label class="ed-field"><span>Idade</span><div class="ed-unit"><input class="ed-in" type="number" id="t-idade" data-sync="idade" /><b>anos</b></div></label>
+              <div class="ed-field"><span>Sexo</span>
+                <div class="av-seg" data-sync-sexo>
+                  <label><input type="radio" name="t-sexo" value="M" checked><span>Masc.</span></label>
+                  <label><input type="radio" name="t-sexo" value="F"><span>Fem.</span></label>
+                </div>
+              </div>
+              <label class="ed-field full"><span>Nível de atividade</span>
+                <select data-seletor class="ed-in" id="t-vo2">
+                  <option value="1.2">Sedentário: pouco ou nenhum exercício</option>
+                  <option value="1.375">Leve: exercício 1 a 3 dias por semana</option>
+                  <option value="1.55" selected>Moderado: exercício 3 a 5 dias por semana</option>
+                  <option value="1.725">Ativo: exercício pesado 6 a 7 dias por semana</option>
+                  <option value="1.9">Muito ativo: trabalho braçal ou treino 2x por dia</option>
+                </select>
+              </label>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular calorias</button>
+          </form>
+
+          <form id="tab-imc" class="calc-section" onsubmit="event.preventDefault(); calcIMC()">
+            <h3>Índice de massa corporal</h3>
+            <p>Classificação da OMS e faixa de peso saudável para a altura.</p>
+            <div class="av-grid">
+              <label class="ed-field"><span>Peso</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="i-peso" data-sync="peso" /><b>kg</b></div></label>
+              <label class="ed-field"><span>Altura</span><div class="ed-unit"><input class="ed-in" type="number" id="i-alt" data-sync="altura" placeholder="180" /><b>cm</b></div></label>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular IMC</button>
+          </form>
+
+          <form id="tab-vo2" class="calc-section" onsubmit="event.preventDefault(); calcVO2()">
+            <h3>Capacidade cardiorrespiratória</h3>
+            <p>Teste de Rockport: o aluno caminha 1 milha (1,6 km) o mais rápido possível. Anote o tempo e a FC no final.</p>
+            <div class="av-grid">
+              <label class="ed-field"><span>Peso</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="v-peso" data-sync="peso" /><b>kg</b></div></label>
+              <label class="ed-field"><span>Idade</span><div class="ed-unit"><input class="ed-in" type="number" id="v-idade" data-sync="idade" /><b>anos</b></div></label>
+              <div class="ed-field"><span>Sexo</span>
+                <div class="av-seg" data-sync-sexo>
+                  <label><input type="radio" name="v-sexo" value="M" checked><span>Masc.</span></label>
+                  <label><input type="radio" name="v-sexo" value="F"><span>Fem.</span></label>
+                </div>
+              </div>
+              <label class="ed-field"><span>FC final</span><div class="ed-unit"><input class="ed-in" type="number" id="v-fc" placeholder="150" /><b>bpm</b></div></label>
+              <label class="ed-field"><span>Tempo da milha</span><div class="ed-unit"><input class="ed-in" type="number" id="v-min" placeholder="12" /><b>min</b></div></label>
+              <label class="ed-field"><span>&nbsp;</span><div class="ed-unit"><input class="ed-in" type="number" id="v-seg" placeholder="30" aria-label="Segundos" /><b>seg</b></div></label>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular VO₂ máx</button>
+          </form>
+
+          <form id="tab-zona" class="calc-section" onsubmit="event.preventDefault(); calcZona()">
+            <h3>Zonas de frequência cardíaca</h3>
+            <p>Fórmula de Karvonen, usando a FC de reserva.</p>
+            <div class="av-grid c3">
+              <label class="ed-field"><span>Idade</span><div class="ed-unit"><input class="ed-in" type="number" id="z-idade" data-sync="idade" /><b>anos</b></div></label>
+              <label class="ed-field"><span>FC de repouso</span><div class="ed-unit"><input class="ed-in" type="number" id="z-fc" placeholder="60" /><b>bpm</b></div></label>
+              <label class="ed-field"><span>Intensidade</span><div class="ed-unit"><input class="ed-in" type="number" id="z-int" value="70" min="30" max="100" /><b>%</b></div></label>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular zonas</button>
+          </form>
+
+          <form id="tab-rm" class="calc-section" onsubmit="event.preventDefault(); calcRM()">
+            <h3>Carga máxima (1RM)</h3>
+            <p>Estima a carga de uma repetição máxima a partir de uma série até a falha, sem precisar testar o máximo. Mais preciso com até 10 repetições.</p>
+            <div class="av-grid">
+              <label class="ed-field"><span>Carga levantada</span><div class="ed-unit"><input class="ed-in" type="number" step="0.5" id="rm-carga" placeholder="80" /><b>kg</b></div></label>
+              <label class="ed-field"><span>Repetições até a falha</span><div class="ed-unit"><input class="ed-in" type="number" id="rm-reps" min="1" max="12" placeholder="8" /><b>reps</b></div></label>
+              <label class="ed-field full"><span>Exercício (opcional)</span><input class="ed-in" type="text" id="rm-ex" placeholder="Supino reto" maxlength="60" /></label>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular 1RM</button>
+          </form>
+
+          <form id="tab-cintura" class="calc-section" onsubmit="event.preventDefault(); calcCintura()">
+            <h3>Risco pela cintura</h3>
+            <p>Relação cintura/altura e cintura/quadril: mostram a gordura abdominal melhor que o IMC.</p>
+            <div class="av-grid">
+              <label class="ed-field"><span>Cintura</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="c-cintura" placeholder="84" /><b>cm</b></div></label>
+              <label class="ed-field"><span>Quadril</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="c-quadril" placeholder="100" /><b>cm</b></div></label>
+              <label class="ed-field"><span>Altura</span><div class="ed-unit"><input class="ed-in" type="number" id="c-alt" data-sync="altura" placeholder="175" /><b>cm</b></div></label>
+              <div class="ed-field"><span>Sexo</span>
+                <div class="av-seg" data-sync-sexo>
+                  <label><input type="radio" name="c-sexo" value="M" checked><span>Masc.</span></label>
+                  <label><input type="radio" name="c-sexo" value="F"><span>Fem.</span></label>
+                </div>
+              </div>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular risco</button>
+          </form>
+
+          <form id="tab-proteina" class="calc-section" onsubmit="event.preventDefault(); calcProteina()">
+            <h3>Meta de proteína</h3>
+            <p>Quantidade diária pelo peso e objetivo, dividida pelas refeições do dia.</p>
+            <div class="av-grid">
+              <label class="ed-field"><span>Peso</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="p-peso" data-sync="peso" /><b>kg</b></div></label>
+              <label class="ed-field"><span>Refeições por dia</span><div class="ed-unit"><input class="ed-in" type="number" id="p-ref" value="4" min="2" max="8" /><b>refeições</b></div></label>
+              <label class="ed-field full"><span>Objetivo</span>
+                <select data-seletor class="ed-in" id="p-obj">
+                  <option value="manter">Manter o peso e a saúde: 1,2 a 1,6 g/kg</option>
+                  <option value="hipertrofia" selected>Ganhar massa muscular: 1,6 a 2,2 g/kg</option>
+                  <option value="emagrecer">Emagrecer sem perder músculo: 1,8 a 2,4 g/kg</option>
+                  <option value="idoso">Acima de 60 anos: 1,2 a 1,5 g/kg</option>
+                </select>
+              </label>
+            </div>
+            <button class="ed-btn primary av-go"><i class="fa-solid fa-calculator"></i> Calcular proteína</button>
+          </form>
+        </section>
+
+        <aside class="av-result" aria-live="polite">
+          <div class="av-result-head">Resultado</div>
+          <div id="rp-empty-state" class="av-empty">
+            <i class="fa-solid fa-chart-simple"></i>
+            <strong style="color: var(--app-ink)">Nada calculado ainda</strong>
+            <span>Preencha os dados ao lado e calcule. O resultado aparece aqui e pode ir direto para o histórico do aluno.</span>
+          </div>
+          <div id="rp-data-state" style="display: none; flex: 1; flex-direction: column"></div>
+        </aside>
+      </div>
+    </main>
+
+    <script>
+      let listaAlunos = [];
+      let payloadParaSalvar = null;
+      let notaParaSalvar = "";
+      let tipoSalvar = null;
+
+      const COR = { azul: "#0ea5e9", verde: "#22c55e", lima: "#84cc16", amarelo: "#eab308", laranja: "#f97316", vermelho: "#ef4444" };
+
+      async function init() {
+        const r = await fetch("/api/org/listar_alunos");
+        if (r.ok) {
+          listaAlunos = await r.json();
+          const sel = document.getElementById("sel-aluno");
+          sel.innerHTML = '<option value="">Escolher aluno…</option>' + listaAlunos.map(a => `<option value="${a.id}">${esc(a.nome)}</option>`).join("");
+          const id = new URLSearchParams(location.search).get("aluno_id");
+          if (id) { sel.value = id; puxarDadosAluno(); }
+        }
+        // Campos iguais em testes diferentes andam juntos
+        document.querySelectorAll("[data-sync]").forEach(inp => inp.addEventListener("input", () => {
+          document.querySelectorAll(`[data-sync="${inp.dataset.sync}"]`).forEach(o => { if (o !== inp) o.value = inp.value; });
+        }));
+        document.querySelectorAll("[data-sync-sexo] input").forEach(r => r.addEventListener("change", () => {
+          document.querySelectorAll(`[data-sync-sexo] input[value="${r.value}"]`).forEach(o => (o.checked = true));
+          atualizarDobras();
+        }));
+      }
+
+      function sexo() { return document.querySelector('input[name="bf-sexo"]:checked').value; }
+
+      function puxarDadosAluno() {
+        const id = document.getElementById("sel-aluno").value;
+        const aluno = listaAlunos.find((a) => a.id == id);
+        document.getElementById("box-aluno").classList.toggle("tem", !!aluno);
+        document.getElementById("aluno-av").innerHTML = aluno ? esc(aluno.nome.trim().charAt(0).toUpperCase()) : '<i class="fa-solid fa-user"></i>';
+        if (aluno && aluno.peso_inicial) document.querySelectorAll('[data-sync="peso"]').forEach(i => (i.value = aluno.peso_inicial));
+        renderSalvar();
+      }
+
+      function showTab(id) {
+        document.querySelectorAll(".calc-section").forEach(s => s.classList.toggle("active", s.id === "tab-" + id));
+        document.querySelectorAll(".av-tab").forEach(b => {
+          b.classList.toggle("active", b.dataset.tab === id);
+          b.setAttribute("aria-selected", b.dataset.tab === id);
+        });
+      }
+
+      function atualizarDobras() {
+        const m = sexo() === "M";
+        document.getElementById("label-dobra1").innerText = m ? "Peitoral" : "Tríceps";
+        document.getElementById("label-dobra2").innerText = m ? "Abdominal" : "Supra-ilíaca";
+      }
+
+      const num = n => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+      // faixas: [[limite superior, rótulo, cor], ...]; o último limite é o fim da escala
+      function escala(valor, min, faixas) {
+        const max = faixas[faixas.length - 1][0];
+        let ant = min;
+        const partes = faixas.map(([ate, rot, c]) => { const w = ate - ant; ant = ate; return { w, rot, c }; });
+        const pos = Math.max(0, Math.min(100, ((valor - min) / (max - min)) * 100));
+        return `<div class="av-scale">
+            <div class="av-scale-bar">${partes.map(p => `<span style="--w:${p.w}; --c:${p.c}"></span>`).join("")}<i class="av-scale-mark" style="left:${pos}%"></i></div>
+            <div class="av-scale-legend">${partes.map(p => `<span style="--w:${p.w}">${p.rot}</span>`).join("")}</div>
+          </div>`;
+      }
+      function faixaDe(valor, faixas) { return faixas.find(f => valor < f[0]) || faixas[faixas.length - 1]; }
+
+      function mostrarResultado({ titulo, valor, unidade, classe, cor, corpo = "" }, tipo) {
+        document.getElementById("rp-empty-state").style.display = "none";
+        const box = document.getElementById("rp-data-state");
+        box.style.display = "flex";
+        tipoSalvar = tipo;
+        box.innerHTML = `
+            <div class="av-title">${titulo}</div>
+            <div class="av-value">${valor}<small>${unidade}</small></div>
+            ${classe ? `<div><span class="av-class" style="--c:${cor}"><i class="fa-solid fa-circle" style="font-size:.5em"></i> ${classe}</span></div>` : ""}
+            ${corpo}
+            <div class="av-save" id="av-save"></div>`;
+        renderSalvar();
+        if (window.innerWidth <= 1080) document.querySelector(".av-result").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function renderSalvar() {
+        const box = document.getElementById("av-save");
+        if (!box || !tipoSalvar) return;
+        const alunoId = document.getElementById("sel-aluno").value;
+        const aluno = listaAlunos.find(a => a.id == alunoId);
+        if (!aluno) {
+          box.innerHTML = `<div class="av-save-note"><i class="fa-solid fa-circle-info" style="margin-top:2px"></i> Escolha um aluno no topo para guardar este resultado no histórico dele.</div>`;
+        } else if (tipoSalvar === "evolucao") {
+          box.innerHTML = `<button class="ed-btn primary" onclick="salvarNaEvolucao(this)"><i class="fa-solid fa-chart-line"></i> Salvar na evolução de ${esc(aluno.nome.split(" ")[0])}</button>`;
+        } else {
+          box.innerHTML = `<button class="ed-btn" onclick="salvarNaAnamnese(this)"><i class="fa-solid fa-notes-medical"></i> Anotar na ficha de ${esc(aluno.nome.split(" ")[0])}</button>`;
+        }
+      }
+
+      async function salvarNaEvolucao(btn) {
+        const alunoId = document.getElementById("sel-aluno").value;
+        if (!payloadParaSalvar || !alunoId) return;
+        payloadParaSalvar.aluno_id = parseInt(alunoId);
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando…';
+        const res = await fetch("/api/org/add_evolucao", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payloadParaSalvar),
+        }).catch(() => null);
+        if (res && res.ok) {
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Salvo na evolução';
+          btn.classList.add("salvo-ok");
+        } else {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Tentar de novo';
+          alert("Erro ao salvar na evolução.");
+        }
+      }
+
+      async function salvarNaAnamnese(btn) {
+        const alunoId = document.getElementById("sel-aluno").value;
+        if (!notaParaSalvar || !alunoId) return;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Anotando…';
+        try {
+          const resGet = await fetch(`/api/org/anamnese/${alunoId}`);
+          let anamnese = { alergias: "", patologias: "", intestino: "Normal", sono: "Bom", obs: "" };
+          if (resGet.ok) {
+            const data = await resGet.json();
+            if (data && Object.keys(data).length > 0) anamnese = data;
+          }
+          const novaAnotacao = `[${new Date().toLocaleDateString("pt-BR")}] ${notaParaSalvar}`;
+          anamnese.obs = anamnese.obs ? anamnese.obs + "\n\n" + novaAnotacao : novaAnotacao;
+          const resPost = await fetch(`/api/org/anamnese/${alunoId}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(anamnese),
+          });
+          if (!resPost.ok) throw new Error();
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Anotado na ficha';
+          btn.classList.add("primary", "salvo-ok");
+        } catch (e) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Tentar de novo';
+          alert("Erro ao gravar a nota na ficha do aluno.");
+        }
+      }
+
+      function hoje() { return new Date().toISOString().split("T")[0]; }
+      function faltando(ids) {
+        const vazio = ids.map(id => document.getElementById(id)).find(i => !i.value);
+        if (vazio) { vazio.focus(); alert("Preencha os campos em destaque."); return true; }
+        return false;
+      }
+
+      // --- CALCULADORAS (a conta é feita no servidor) ---
+      const val = id => document.getElementById(id).value;
+      const CAMPO_ID = {
+        bf: { peso: "bf-peso", idade: "bf-idade", d1: "bf-dobra1", d2: "bf-dobra2", d3: "bf-dobra3" },
+        imc: { peso: "i-peso", altura: "i-alt" },
+        tmb: { peso: "t-peso", altura: "t-alt", idade: "t-idade" },
+        vo2: { peso: "v-peso", idade: "v-idade", fc: "v-fc", minutos: "v-min", segundos: "v-seg" },
+        zona: { idade: "z-idade", fc_repouso: "z-fc", intensidade: "z-int" },
+        rm: { carga: "rm-carga", reps: "rm-reps" },
+        cintura: { cintura: "c-cintura", quadril: "c-quadril", altura: "c-alt" },
+        proteina: { peso: "p-peso", refeicoes: "p-ref" },
+      };
+
+      async function calcular(teste, dados) {
+        const form = document.getElementById("tab-" + teste);
+        form.querySelectorAll(".ed-in.erro").forEach(i => i.classList.remove("erro"));
+        const btn = form.querySelector(".av-go");
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Calculando…';
+        try {
+          const res = await fetch("/api/avaliacao/calcular", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ teste, ...dados }),
+          });
+          const r = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const id = CAMPO_ID[teste][r.campo];
+            if (id) { document.getElementById(id).classList.add("erro"); document.getElementById(id).focus(); }
+            alert(r.erro || "Não foi possível calcular.");
+            return null;
+          }
+          return r;
+        } catch {
+          alert("Sem conexão com o servidor. Tente de novo.");
+          return null;
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+
+      const COR_CLASSE = {
+        "Essencial": COR.azul, "Atleta": COR.verde, "Fitness": COR.lima, "Média": COR.amarelo, "Alta": COR.vermelho,
+        "Abaixo do peso": COR.azul, "Peso normal": COR.verde, "Sobrepeso": COR.amarelo, "Obesidade grau I": COR.laranja,
+        "Obesidade grau II": COR.vermelho, "Obesidade grau III": COR.vermelho,
+        "Fraco": COR.vermelho, "Regular": COR.amarelo, "Bom": COR.lima, "Excelente": COR.verde,
+        "Abaixo": COR.azul, "Saudável": COR.verde, "Risco aumentado": COR.laranja, "Risco alto": COR.vermelho,
+      };
+
+      async function calcularGordura() {
+        if (faltando(["bf-peso", "bf-idade", "bf-dobra1", "bf-dobra2", "bf-dobra3"])) return;
+        const gen = sexo();
+        const r = await calcular("bf", { peso: val("bf-peso"), idade: val("bf-idade"), sexo: gen, d1: val("bf-dobra1"), d2: val("bf-dobra2"), d3: val("bf-dobra3") });
+        if (!r) return;
+        payloadParaSalvar = { data: hoje(), peso: parseFloat(val("bf-peso")), bf: r.valor, cintura: 0, braco: 0, coxa: 0 };
+        const faixas = gen === "M"
+          ? [[6, "Essencial", COR.azul], [14, "Atleta", COR.verde], [18, "Fitness", COR.lima], [25, "Média", COR.amarelo], [40, "Alta", COR.vermelho]]
+          : [[14, "Essencial", COR.azul], [21, "Atleta", COR.verde], [25, "Fitness", COR.lima], [32, "Média", COR.amarelo], [48, "Alta", COR.vermelho]];
+        mostrarResultado({
+          titulo: "Percentual de gordura", valor: num(r.valor), unidade: "%", classe: r.classe, cor: COR_CLASSE[r.classe],
+          corpo: escala(r.valor, gen === "M" ? 2 : 10, faixas) + `
+            <div class="av-split" title="Massa gorda e massa magra"><span style="--c:${COR.vermelho}; flex:${r.massa_gorda}"></span><span style="--c:${COR.verde}; flex:${r.massa_magra}"></span></div>
+            <div class="av-stats">
+              <div class="av-stat"><small><i class="fa-solid fa-circle" style="color:${COR.vermelho}; font-size:.6em"></i> Massa gorda</small><b>${num(r.massa_gorda)} kg</b></div>
+              <div class="av-stat"><small><i class="fa-solid fa-circle" style="color:${COR.verde}; font-size:.6em"></i> Massa magra</small><b>${num(r.massa_magra)} kg</b></div>
+            </div>`,
+        }, "evolucao");
+      }
+
+      async function calcIMC() {
+        if (faltando(["i-peso", "i-alt"])) return;
+        const r = await calcular("imc", { peso: val("i-peso"), altura: val("i-alt") });
+        if (!r) return;
+        const peso = parseFloat(val("i-peso"));
+        payloadParaSalvar = { data: hoje(), peso, bf: 0, cintura: 0, braco: 0, coxa: 0 };
+        const faixas = [[18.5, "Abaixo", COR.azul], [25, "Normal", COR.verde], [30, "Sobrepeso", COR.amarelo], [35, "Obesidade I", COR.laranja], [45, "Obesidade II+", COR.vermelho]];
+        const dif = peso < r.peso_min ? `faltam ${num(r.peso_min - peso)} kg` : peso > r.peso_max ? `${num(peso - r.peso_max)} kg acima` : "dentro da faixa";
+        mostrarResultado({
+          titulo: "Índice de massa corporal", valor: num(r.valor), unidade: "kg/m²", classe: r.classe, cor: COR_CLASSE[r.classe],
+          corpo: escala(r.valor, 15, faixas) + `
+            <div class="av-stats">
+              <div class="av-stat full"><small>Peso saudável para ${num(val("i-alt"))} cm</small><b>${num(r.peso_min)} a ${num(r.peso_max)} kg</b> <span style="color:var(--app-muted); font-size:.82rem">(${dif})</span></div>
+            </div>`,
+        }, "evolucao");
+      }
+
+      async function calcTMB() {
+        if (faltando(["t-peso", "t-alt", "t-idade"])) return;
+        const r = await calcular("tmb", { peso: val("t-peso"), altura: val("t-alt"), idade: val("t-idade"), sexo: sexo(), atividade: val("t-vo2") });
+        if (!r) return;
+        const kcal = n => Math.round(n).toLocaleString("pt-BR");
+        notaParaSalvar = `Cálculo de calorias: TMB = ${r.tmb} kcal | Gasto total diário = ${r.valor} kcal.`;
+        mostrarResultado({
+          titulo: "Gasto total do dia", valor: kcal(r.valor), unidade: "kcal", classe: "Para manter o peso", cor: COR.verde,
+          corpo: `
+            <div class="av-split" style="margin-top:22px"><span style="--c:var(--m-p); flex:${r.tmb}"></span><span style="--c:var(--m-kcal); flex:${r.atividade}"></span></div>
+            <div class="av-stats">
+              <div class="av-stat"><small><i class="fa-solid fa-circle" style="color:var(--m-p); font-size:.6em"></i> Basal (TMB)</small><b>${kcal(r.tmb)} kcal</b></div>
+              <div class="av-stat"><small><i class="fa-solid fa-circle" style="color:var(--m-kcal); font-size:.6em"></i> Atividade</small><b>${kcal(r.atividade)} kcal</b></div>
+              <div class="av-stat"><small><i class="fa-solid fa-arrow-trend-down"></i> Emagrecer (-20%)</small><b>${kcal(r.emagrecer)} kcal</b></div>
+              <div class="av-stat"><small><i class="fa-solid fa-arrow-trend-up"></i> Ganhar massa (+10%)</small><b>${kcal(r.ganhar)} kcal</b></div>
+            </div>`,
+        }, "anamnese");
+      }
+
+      async function calcVO2() {
+        if (faltando(["v-peso", "v-idade", "v-fc", "v-min"])) return;
+        const r = await calcular("vo2", { peso: val("v-peso"), idade: val("v-idade"), sexo: sexo(), fc: val("v-fc"), minutos: val("v-min"), segundos: val("v-seg") || 0 });
+        if (!r) return;
+        const faixas = [[30, "Fraco", COR.vermelho], [40, "Regular", COR.amarelo], [50, "Bom", COR.lima], [70, "Excelente", COR.verde]];
+        notaParaSalvar = `Teste cardiorrespiratório: VO₂ máx estimado em ${num(r.valor)} ml/kg/min (${r.classe}).`;
+        mostrarResultado({ titulo: "VO₂ máximo estimado", valor: num(r.valor), unidade: "ml/kg/min", classe: r.classe, cor: COR_CLASSE[r.classe], corpo: escala(r.valor, 15, faixas) }, "anamnese");
+      }
+
+      async function calcZona() {
+        if (faltando(["z-idade", "z-fc", "z-int"])) return;
+        const r = await calcular("zona", { idade: val("z-idade"), fc_repouso: val("z-fc"), intensidade: val("z-int") });
+        if (!r) return;
+        const nomes = [["Recuperação", "#94a3b8"], ["Aeróbico leve", COR.azul], ["Aeróbico", COR.verde], ["Limiar", COR.laranja], ["Máximo", COR.vermelho]];
+        notaParaSalvar = `Zona alvo (Karvonen): ${num(r.intensidade)}% de intensidade = ${r.valor} bpm (FC repouso ${val("z-fc")} bpm).`;
+        mostrarResultado({
+          titulo: `Frequência alvo a ${num(r.intensidade)}%`, valor: r.valor, unidade: "bpm", classe: "", cor: "",
+          corpo: `<div class="av-zones">${r.zonas.map((z, i) => `
+              <div class="av-zone ${r.intensidade >= z.de && (r.intensidade < z.ate || z.ate === 100) ? "on" : ""}" style="--c:${nomes[i][1]}">
+                <b>Z${i + 1}</b><span>${nomes[i][0]} <small style="color:var(--app-muted)">${z.de}-${z.ate}%</small></span><em>${z.min}-${z.max}</em>
+              </div>`).join("")}</div>`,
+        }, "anamnese");
+      }
+
+      async function calcRM() {
+        if (faltando(["rm-carga", "rm-reps"])) return;
+        const r = await calcular("rm", { carga: val("rm-carga"), reps: val("rm-reps") });
+        if (!r) return;
+        const ex = val("rm-ex").trim();
+        notaParaSalvar = `1RM estimado${ex ? " (" + ex + ")" : ""}: ${num(r.valor)} kg, a partir de ${val("rm-carga")} kg x ${val("rm-reps")} reps.`;
+        mostrarResultado({
+          titulo: ex ? `1RM estimado: ${esc(ex)}` : "1RM estimado", valor: num(r.valor), unidade: "kg", classe: "", cor: "",
+          corpo: `<div class="av-zones">${r.tabela.map(l => `
+              <div class="av-zone" style="--c:${l.pct >= 90 ? COR.vermelho : l.pct >= 80 ? COR.laranja : l.pct >= 70 ? COR.lima : COR.verde}">
+                <b>${l.pct}%</b><span>${l.reps === 1 ? "1 rep" : "~" + l.reps + " reps"}</span><em>${num(l.carga)} kg</em>
+              </div>`).join("")}</div>`,
+        }, "anamnese");
+      }
+
+      async function calcCintura() {
+        if (faltando(["c-cintura", "c-quadril", "c-alt"])) return;
+        const r = await calcular("cintura", { cintura: val("c-cintura"), quadril: val("c-quadril"), altura: val("c-alt"), sexo: sexo() });
+        if (!r) return;
+        const faixas = [[40, "Abaixo", COR.azul], [50, "Saudável", COR.verde], [60, "Risco aumentado", COR.laranja], [75, "Risco alto", COR.vermelho]];
+        const dec2 = n => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        notaParaSalvar = `Cintura: relação cintura/altura ${dec2(r.valor)} (${r.classe}); cintura/quadril ${dec2(r.rcq)} (${r.rcq_classe}).`;
+        mostrarResultado({
+          titulo: "Relação cintura/altura", valor: dec2(r.valor), unidade: "", classe: r.classe, cor: COR_CLASSE[r.classe],
+          corpo: escala(r.valor * 100, 30, faixas) + `
+            <div class="av-stats">
+              <div class="av-stat"><small>Cintura/quadril</small><b style="color:${r.rcq_classe === "Saudável" ? COR.verde : COR.laranja}">${dec2(r.rcq)}</b> <span style="color:var(--app-muted); font-size:.82rem">(limite ${dec2(r.rcq_corte)})</span></div>
+              <div class="av-stat"><small>Cintura saudável até</small><b>${r.cintura_max} cm</b></div>
+            </div>`,
+        }, "anamnese");
+      }
+
+      async function calcProteina() {
+        if (faltando(["p-peso", "p-ref"])) return;
+        const r = await calcular("proteina", { peso: val("p-peso"), objetivo: val("p-obj"), refeicoes: val("p-ref") });
+        if (!r) return;
+        notaParaSalvar = `Meta de proteína: ${r.min} a ${r.max} g por dia (~${r.por_refeicao} g em cada uma das ${r.refeicoes} refeições).`;
+        mostrarResultado({
+          titulo: "Proteína por dia", valor: r.valor, unidade: "g", classe: `de ${r.min} a ${r.max} g`, cor: COR.verde,
+          corpo: `
+            <div class="av-stats">
+              <div class="av-stat"><small><i class="fa-solid fa-utensils"></i> Por refeição (${r.refeicoes}x)</small><b>${r.por_refeicao} g</b></div>
+              <div class="av-stat"><small><i class="fa-solid fa-fire"></i> Calorias da proteína</small><b>${r.kcal.toLocaleString("pt-BR")} kcal</b></div>
+              <div class="av-stat full"><small>Referência usada</small><b>${num(r.g_kg[0])} a ${num(r.g_kg[1])} g por kg</b></div>
+            </div>`,
+        }, "anamnese");
+      }
+
+      init();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>

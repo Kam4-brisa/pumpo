@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pumpo | Prescrição de Dieta</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      .modal-overlay { position: fixed; inset: 0; display: none; justify-content: center; align-items: center; z-index: 2000; padding: 16px; }
+      .modal-card { background: var(--app-surface); width: 100%; max-width: 560px; padding: 24px; max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; }
+      .modal-content-scroll { overflow-y: auto; }
+      .grocery-table { width: 100%; border-collapse: collapse; }
+      .grocery-table td { padding: 10px 4px; font-size: .92rem; border-top: 1px solid var(--app-line); color: var(--app-ink-2); }
+      .grocery-table td:last-child { text-align: right; font-weight: 800; color: var(--app-ink); font-variant-numeric: tabular-nums; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}" />
+  </head>
+  <body class="app">
+    <script src="{{ url_for('static', filename='js/busca.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/anamnese.js') }}"></script>
+    {% set ativo = 'dieta' %}{% include '_sidebar.html' %}
+
+    <main class="main">
+      <header class="ed-head">
+        <div>
+          <h1>Prescrição de dieta</h1>
+          <p>Monte as refeições; os totais se atualizam enquanto você digita. <span class="ed-dirty" id="aviso-dirty" hidden>Alterações não salvas</span></p>
+        </div>
+        <div class="ed-head-actions">
+          <label class="ed-aluno" id="box-aluno">
+            <span class="ed-aluno-av" id="aluno-av"><i class="fa-solid fa-user"></i></span>
+            <span class="ed-aluno-txt">
+              <small>Aluno</small>
+              <select data-seletor id="cliente-selecionado" onchange="trocarAluno()">
+                <option value="">Escolher aluno…</option>
+              </select>
+            </span>
+          </label>
+          <button class="ed-btn" id="btn-pdf" onclick="gerarPDF()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+          <button class="ed-btn primary" id="btn-salvar" onclick="salvarDietaNoBanco()"><i class="fa-solid fa-paper-plane"></i> Salvar e enviar</button>
+        </div>
+      </header>
+
+      <div class="ed-toolbar">
+        <div class="ed-modelo">
+          <i class="fa-regular fa-bookmark" style="color: var(--app-muted); margin-left: 6px"></i>
+          <select data-seletor id="seletor-modelo-dieta" onchange="carregarModeloDieta(this.value)" aria-label="Carregar modelo">
+            <option value="">Carregar um modelo…</option>
+          </select>
+          <button class="ed-btn ghost ed-icon danger" id="btn-del-modelo" onclick="deletarModeloSelecionado()" title="Excluir modelo selecionado" aria-label="Excluir modelo selecionado" hidden><i class="fa-regular fa-trash-can"></i></button>
+        </div>
+        <button class="ed-btn ghost" onclick="abrirModalSalvarModelo()"><i class="fa-regular fa-floppy-disk"></i> Salvar modelo</button>
+        <span class="sep"></span>
+        <button class="ed-btn ia" onclick="abrirIADieta()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar com IA</button>
+        <button class="ed-btn ghost" onclick="abrirAjuste()"><i class="fa-solid fa-sliders"></i> Ajustar à meta</button>
+        <div class="push">
+          <button class="ed-btn ghost" onclick="abrirModalAlimento()"><i class="fa-solid fa-carrot"></i> Novo alimento</button>
+          <button class="ed-btn ghost" onclick="abrirModalListaCompras()"><i class="fa-solid fa-cart-shopping"></i> Compras</button>
+          <button class="ed-btn ghost" id="btn-historico" onclick="abrirHistorico()" disabled><i class="fa-solid fa-clock-rotate-left"></i> Versões</button>
+        </div>
+      </div>
+
+      <div class="ana-aviso" id="ana-aviso" hidden></div>
+
+      <section class="dt-summary" aria-label="Totais do dia">
+        <div class="dt-kcal"><small>Total do dia</small><strong id="t-kcal-num">0<span>kcal</span></strong></div>
+        <div class="dt-macros">
+          <div class="dt-macro" style="--c: var(--m-p)">
+            <div class="dt-macro-top"><span>Proteína</span><b id="t-p">0.0g<em></em></b></div>
+            <div class="dt-bar"><i id="bar-p"></i></div>
+          </div>
+          <div class="dt-macro" style="--c: var(--m-c)">
+            <div class="dt-macro-top"><span>Carbo</span><b id="t-c">0.0g</b></div>
+            <div class="dt-bar"><i id="bar-c"></i></div>
+          </div>
+          <div class="dt-macro" style="--c: var(--m-g)">
+            <div class="dt-macro-top"><span>Gordura</span><b id="t-g">0.0g</b></div>
+            <div class="dt-bar"><i id="bar-g"></i></div>
+          </div>
+        </div>
+        <div class="dt-side">
+          <span><i class="fa-solid fa-leaf" style="color: var(--m-f)"></i> Fibras <b id="t-f">0.0g</b></span>
+          <span><i class="fa-solid fa-droplet" style="color: var(--m-w)"></i> Água <b id="t-w">0 ml</b></span>
+          <span id="t-gkg-box" hidden><i class="fa-solid fa-weight-scale"></i> Proteína <b id="t-gkg"></b></span>
+        </div>
+        <span id="t-kcal" hidden>0 kcal</span>
+      </section>
+
+      <div id="lista-refeicoes"></div>
+
+      <button class="ed-add big" onclick="addRefeicao(); marcarDirty()"><i class="fa-solid fa-plus"></i> Adicionar refeição</button>
+
+      <section class="ed-section">
+        <div class="ed-section-head">
+          <span class="ed-ico" style="color: var(--m-kcal)"><i class="fa-solid fa-pills"></i></span>
+          <div>
+            <h2>Suplementação e recomendações</h2>
+            <p>Manipulados, suplementos e orientações. Sai numa seção própria no PDF e no app do aluno.</p>
+          </div>
+        </div>
+        <textarea id="texto-suplementos" rows="4" placeholder="Ex:&#10;Whey protein: 30 g logo após o treino.&#10;Creatina: 5 g todos os dias, no almoço."></textarea>
+      </section>
+
+
+      <div class="modal-overlay" id="modal-ia-dieta" onclick="if (event.target === this) fecharModal(this.id)">
+        <div class="modal-card">
+          <div class="ed-modal-head">
+            <div>
+              <h2><i class="fa-solid fa-wand-magic-sparkles ia-cor"></i> Gerar dieta com IA</h2>
+              <p>A IA monta um rascunho com alimentos da TACO; as quantidades são calculadas para bater a meta. Você revisa antes de salvar.</p>
+            </div>
+            <button class="ed-x" onclick="fecharModal('modal-ia-dieta')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="modal-content-scroll">
+            <div class="dt-food-grid">
+              <label class="ed-field"><span>Calorias</span><div class="ed-unit"><input class="ed-in" type="number" id="iad-kcal" placeholder="2200" /><b>kcal</b></div></label>
+              <label class="ed-field"><span>Proteína</span><div class="ed-unit"><input class="ed-in" type="number" id="iad-prot" placeholder="160" /><b>g</b></div></label>
+              <label class="ed-field wide"><span>Refeições por dia</span>
+                <select class="ed-in" id="iad-ref" data-seletor>
+                  <option value="3">3 refeições</option><option value="4">4 refeições</option><option value="5" selected>5 refeições</option><option value="6">6 refeições</option>
+                </select>
+              </label>
+              <label class="ed-field wide" style="grid-column: 1 / -1"><span>Restrições</span><input class="ed-in" id="iad-restr" placeholder="Ex: sem lactose, vegetariano, alergia a amendoim" /></label>
+              <label class="ed-field wide" style="grid-column: 1 / -1"><span>Preferências e rotina</span>
+                <textarea class="ed-in" id="iad-pref" rows="3" placeholder="Ex: treina às 18h, almoça no trabalho, gosta de tapioca, não come peixe"></textarea></label>
+            </div>
+            <p class="ia-dica" id="iad-dica" hidden></p>
+          </div>
+          <button class="ed-btn ia" id="iad-btn" style="margin-top: 16px; width: 100%" onclick="gerarDietaIA()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar rascunho</button>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-ajuste" onclick="if (event.target === this) fecharModal(this.id)">
+        <div class="modal-card" style="max-width: 440px">
+          <div class="ed-modal-head">
+            <div>
+              <h2>Ajustar à meta</h2>
+              <p>Recalcula as quantidades dos alimentos na tela para chegar na meta. Os alimentos não mudam.</p>
+            </div>
+            <button class="ed-x" onclick="fecharModal('modal-ajuste')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="dt-food-grid" style="grid-template-columns: 1fr 1fr">
+            <label class="ed-field"><span>Calorias</span><div class="ed-unit"><input class="ed-in" type="number" id="aj-kcal" /><b>kcal</b></div></label>
+            <label class="ed-field"><span>Proteína</span><div class="ed-unit"><input class="ed-in" type="number" id="aj-prot" /><b>g</b></div></label>
+          </div>
+          <p class="ia-dica" id="aj-dica"></p>
+          <button class="ed-btn primary" id="aj-btn" style="margin-top: 12px; width: 100%" onclick="aplicarAjuste()"><i class="fa-solid fa-sliders"></i> Ajustar quantidades</button>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-alimento" onclick="if (event.target === this) fecharModal(this.id)">
+        <div class="modal-card">
+          <div class="ed-modal-head">
+            <div>
+              <h2>Novo alimento</h2>
+              <p>Fica na sua base pessoal e aparece na busca das refeições.</p>
+            </div>
+            <button class="ed-x" onclick="fecharModal('modal-alimento')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="dt-food-grid">
+            <label class="ed-field wide"><span>Nome</span><input class="ed-in" type="text" id="n-nome" placeholder="Ex: Banana prata" /></label>
+            <label class="ed-field"><span>Porção</span><input class="ed-in" type="number" id="n-porcao" value="100" /></label>
+            <label class="ed-field"><span>Unidade</span>
+              <select data-seletor class="ed-in" id="n-unidade">
+                <option value="g">gramas (g)</option>
+                <option value="ml">mililitros (ml)</option>
+                <option value="un">unidade</option>
+                <option value="fatia">fatia</option>
+                <option value="colher">colher</option>
+              </select>
+            </label>
+            <label class="ed-field"><span>Calorias</span><div class="ed-unit"><input class="ed-in" type="number" id="n-kcal" placeholder="0" /><b>kcal</b></div></label>
+            <label class="ed-field"><span>Proteína</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="n-p" placeholder="0" /><b>g</b></div></label>
+            <label class="ed-field"><span>Carbo</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="n-c" placeholder="0" /><b>g</b></div></label>
+            <label class="ed-field"><span>Gordura</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="n-g" placeholder="0" /><b>g</b></div></label>
+            <label class="ed-field"><span>Fibras</span><div class="ed-unit"><input class="ed-in" type="number" step="0.1" id="n-fibras" placeholder="0" /><b>g</b></div></label>
+          </div>
+          <button class="ed-btn primary" style="margin-top: 18px; width: 100%" onclick="salvarAlimento()"><i class="fa-solid fa-check"></i> Salvar alimento</button>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-salvar-modelo" onclick="if (event.target === this) fecharModal(this.id)">
+        <div class="modal-card" style="max-width: 420px">
+          <div class="ed-modal-head">
+            <div>
+              <h2>Salvar como modelo</h2>
+              <p>Reaproveite esta dieta com outros alunos.</p>
+            </div>
+            <button class="ed-x" onclick="fecharModal('modal-salvar-modelo')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <label class="ed-field"><span>Nome do modelo</span><input class="ed-in" type="text" id="nome-modelo" placeholder="Ex: Hipertrofia 3000 kcal" onkeydown="if (event.key === 'Enter') salvarModeloBD()" /></label>
+          <button class="ed-btn primary" style="margin-top: 16px; width: 100%" onclick="salvarModeloBD()"><i class="fa-regular fa-floppy-disk"></i> Salvar modelo</button>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-historico" onclick="if (event.target === this) fecharModal(this.id)">
+        <div class="modal-card">
+          <div class="ed-modal-head">
+            <div>
+              <h2>Versões salvas</h2>
+              <p>Abra uma versão anterior para editar ou reenviar.</p>
+            </div>
+            <button class="ed-x" onclick="fecharModal('modal-historico')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="modal-content-scroll" id="lista-historico"></div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-compras" onclick="if (event.target === this) fecharModal(this.id)">
+        <div class="modal-card">
+          <div class="ed-modal-head">
+            <div>
+              <h2>Lista de compras</h2>
+              <p>Quantidade de cada alimento para <strong>7 dias</strong> de dieta.</p>
+            </div>
+            <button class="ed-x" onclick="fecharModal('modal-compras')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="modal-content-scroll">
+            <table class="grocery-table" id="tabela-lista-compras"></table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      let dbAlimentos = {};
+      let historicoAlunoAtual = [];
+      let modelosDietaSalvos = [];
+      let alunosDieta = [];
+      let dirty = false;
+      let totais = { p: 0, c: 0, g: 0, f: 0, w: 0, kcal: 0 };
+
+      const NOMES_REFEICAO = [
+        ["Café da manhã", "07:00"], ["Lanche da manhã", "10:00"], ["Almoço", "12:30"],
+        ["Lanche da tarde", "16:00"], ["Jantar", "19:30"], ["Ceia", "22:00"],
+      ];
+
+      async function initDieta() {
+        await carregarAlimentos();
+        await carregarModelosLista();
+        await carregarAlunosParaDieta();
+        if (!document.querySelector(".meal-card")) addRefeicao();
+        document.querySelector(".main").addEventListener("input", e => {
+          if (e.target.closest("#lista-refeicoes, #texto-suplementos")) marcarDirty();
+        });
+        document.addEventListener("keydown", e => {
+          if (e.key === "Escape") document.querySelectorAll(".modal-overlay").forEach(m => (m.style.display = "none"));
+        });
+      }
+
+      function marcarDirty(v = true) {
+        dirty = v;
+        document.getElementById("aviso-dirty").hidden = !v;
+      }
+      document.addEventListener("DOMContentLoaded", () => appProtegerSaida(() => dirty));
+
+      function fecharModal(id) { document.getElementById(id).style.display = "none"; }
+      function abrirModal(id, foco) {
+        document.getElementById(id).style.display = "flex";
+        if (foco) setTimeout(() => document.getElementById(foco)?.focus(), 30);
+      }
+
+      async function carregarAlimentos() {
+        try {
+          const r = await fetch("/api/get_alimentos");
+          if (r.ok) {
+            dbAlimentos = await r.json();
+            atualizarTodosSelects();
+          }
+        } catch (error) {
+          console.error("Erro alimentos:", error);
+        }
+      }
+
+      async function carregarAlunosParaDieta() {
+        try {
+          const res = await fetch("/api/org/listar_alunos");
+          if (!res.ok) return;
+          alunosDieta = await res.json();
+          const select = document.getElementById("cliente-selecionado");
+          select.innerHTML = '<option value="">Escolher aluno…</option>' +
+            alunosDieta.map(a => `<option value="${a.id}" data-nome="${esc(a.nome)}">${esc(a.nome)}</option>`).join("");
+          const alunoIdUrl = new URLSearchParams(window.location.search).get("aluno_id");
+          if (alunoIdUrl) {
+            select.value = alunoIdUrl;
+            await trocarAluno(true);
+          }
+        } catch (error) {
+          console.error("Erro alunos:", error);
+        }
+      }
+
+      function alunoAtual() {
+        const id = document.getElementById("cliente-selecionado").value;
+        return alunosDieta.find(a => String(a.id) === id) || null;
+      }
+
+      async function trocarAluno(semPerguntar = false) {
+        const select = document.getElementById("cliente-selecionado");
+        const aluno = alunoAtual();
+        // dieta na tela sem salvar (montada à mão ou pela IA): levar para o aluno escolhido, abrir a dele ou cancelar
+        let manter = false;
+        if (!semPerguntar && dirty && temAlimento()) {
+          const r = aluno
+            ? await appDialogo({ titulo: `Levar a dieta da tela para ${aluno.nome}?`, texto: "Ela ainda não foi salva. Leve para este aluno ou abra a dieta que ele já tem (a da tela é descartada). Se ele já tiver uma, ela continua no histórico.",
+                icone: "fa-right-left", ok: `Levar para ${aluno.nome}`, outro: "Abrir a dele" })
+            : await appConfirmar("O que não foi salvo nesta dieta vai ser descartado.", { titulo: "Tirar o aluno sem salvar?", icone: "fa-triangle-exclamation", tom: "aviso", ok: "Continuar", perigo: true });
+          if (!r) { select.value = select.dataset.anterior || ""; return; }
+          manter = !!aluno && r === true;
+        }
+        select.dataset.anterior = select.value;
+        const box = document.getElementById("box-aluno");
+        box.classList.toggle("tem", !!aluno);
+        document.getElementById("aluno-av").innerHTML = aluno ? esc(aluno.nome.trim().charAt(0).toUpperCase()) : '<i class="fa-solid fa-user"></i>';
+        document.getElementById("btn-historico").disabled = !aluno;
+        await Promise.all([tentarCarregarDieta(manter), Anamnese.carregar(aluno ? String(aluno.id) : "", "dieta", document.getElementById("ana-aviso"))]);
+        calc();
+      }
+
+      // ==========================================
+      // MODELOS
+      // ==========================================
+      async function carregarModelosLista() {
+        try {
+          const res = await fetch("/api/modelos/listar/dieta");
+          if (res.ok) {
+            modelosDietaSalvos = await res.json();
+            const select = document.getElementById("seletor-modelo-dieta");
+            select.innerHTML = `<option value="">${modelosDietaSalvos.length ? "Carregar um modelo…" : "Nenhum modelo salvo ainda"}</option>` +
+              modelosDietaSalvos.map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join("");
+            document.getElementById("btn-del-modelo").hidden = true;
+          }
+        } catch (e) {
+          console.error("Erro ao carregar modelos:", e);
+        }
+      }
+
+      function abrirModalSalvarModelo() {
+        if (!temAlimento()) return alert("Adicione pelo menos um alimento antes de salvar um modelo.");
+        document.getElementById("nome-modelo").value = "";
+        abrirModal("modal-salvar-modelo", "nome-modelo");
+      }
+
+      function temAlimento() {
+        return [...document.querySelectorAll(".food-select")].some(s => s.value.trim());
+      }
+
+      function pegarDadosDietaDaTela() {
+        const refeicoes = [];
+        document.querySelectorAll(".meal-card").forEach((meal) => {
+          const titulo = meal.querySelector(".meal-title-input").value;
+          const horario = meal.querySelector(".meal-time").value;
+          const agua = meal.querySelector(".meal-water")?.value || "";
+          const alimentos = [];
+          meal.querySelectorAll(".food-item").forEach((item) => {
+            const it = lerItem(item);
+            if (!it.nome || !it.qtd) return;
+            // calorias/proteina/... e gramas são lidos pelo app do aluno e pela lista de compras
+            alimentos.push({
+              nome: it.nome, quantidade: String(it.qtd), unidade: it.rotulo, medida: it.medida,
+              gramas: it.gramas != null ? Math.round(it.gramas) : null,
+              calorias: +it.kcal.toFixed(0), proteina: +it.p.toFixed(1), carboidrato: +it.c.toFixed(1), gordura: +it.g.toFixed(1),
+            });
+          });
+          refeicoes.push({ titulo, horario, agua, alimentos });
+        });
+
+        const macros = {
+          p: +totais.p.toFixed(1), c: +totais.c.toFixed(1), g: +totais.g.toFixed(1),
+          f: +totais.f.toFixed(1), kcal: Math.round(totais.kcal),
+        };
+
+        const suplementos = document.getElementById("texto-suplementos").value;
+        return { macros, refeicoes, suplementos };
+      }
+
+      async function salvarModeloBD() {
+        const nomeModelo = document.getElementById("nome-modelo").value.trim();
+        if (!nomeModelo) return alert("Dê um nome ao modelo.");
+        try {
+          const res = await fetch("/api/modelos/salvar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tipo: "dieta", nome: nomeModelo, conteudo: pegarDadosDietaDaTela() }),
+          });
+          if (res.ok) {
+            alert("Modelo salvo na sua biblioteca!");
+            fecharModal("modal-salvar-modelo");
+            await carregarModelosLista();
+          } else alert("Erro ao salvar modelo.");
+        } catch (e) {
+          alert("Erro ao salvar modelo.");
+        }
+      }
+
+      async function carregarModeloDieta(idModelo) {
+        document.getElementById("btn-del-modelo").hidden = !idModelo;
+        if (!idModelo) return;
+        if (temAlimento() && !(await appConfirmar("A dieta que está na tela vai ser substituída pelo modelo.", { titulo: "Carregar o modelo?", icone: "fa-layer-group", ok: "Carregar modelo" }))) {
+          document.getElementById("seletor-modelo-dieta").value = "";
+          document.getElementById("btn-del-modelo").hidden = true;
+          return;
+        }
+        const modelo = modelosDietaSalvos.find(m => m.id == idModelo);
+        if (modelo && modelo.conteudo) {
+          renderizarDietaNaTela({ refeicoes: modelo.conteudo.refeicoes || [], suplementos: modelo.conteudo.suplementos || "" });
+          marcarDirty();
+          appToast(`Modelo "${modelo.nome}" carregado.`, "info");
+        }
+      }
+
+      async function deletarModeloSelecionado() {
+        const idModelo = document.getElementById("seletor-modelo-dieta").value;
+        if (!idModelo) return;
+        if (!(await appConfirmar("A dieta na tela não muda.", { titulo: "Excluir este modelo da biblioteca?", icone: "fa-trash-can", tom: "perigo", ok: "Excluir", perigo: true }))) return;
+        try {
+          const res = await fetch(`/api/modelos/deletar/${idModelo}`, { method: "DELETE" });
+          if (res.ok) {
+            await carregarModelosLista();
+            alert("Modelo excluído.");
+          } else {
+            alert((await res.json().catch(() => ({}))).erro || "Erro ao excluir o modelo.");
+          }
+        } catch (e) {
+          alert("Erro ao excluir o modelo.");
+        }
+      }
+
+      // ==========================================
+      // ALIMENTOS
+      // ==========================================
+      function abrirModalAlimento(nome = "") {
+        ["n-kcal", "n-p", "n-c", "n-g", "n-fibras"].forEach(id => (document.getElementById(id).value = ""));
+        document.getElementById("n-nome").value = nome;
+        document.getElementById("n-porcao").value = "100";
+        abrirModal("modal-alimento", nome ? "n-kcal" : "n-nome");
+      }
+
+      async function salvarAlimento() {
+        const payload = {
+          nome: document.getElementById("n-nome").value.trim(),
+          porcao: parseFloat(document.getElementById("n-porcao").value) || 100,
+          unidade: document.getElementById("n-unidade").value,
+          kcal: parseFloat(document.getElementById("n-kcal").value) || 0,
+          p: parseFloat(document.getElementById("n-p").value) || 0,
+          c: parseFloat(document.getElementById("n-c").value) || 0,
+          g: parseFloat(document.getElementById("n-g").value) || 0,
+          fibras: parseFloat(document.getElementById("n-fibras").value) || 0,
+        };
+        if (!payload.nome) return alert("Informe o nome do alimento.");
+        const res = await fetch("/api/add_alimento", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          alert("Alimento salvo!");
+          fecharModal("modal-alimento");
+          await carregarAlimentos();
+          document.querySelectorAll(".food-select").forEach(s => { if (s.value.trim() === payload.nome) onFoodSelectChange(s); });
+          calc();
+        } else alert("Erro ao salvar o alimento.");
+      }
+
+      let itensAlimentos = [];
+      function atualizarTodosSelects() {
+        itensAlimentos = Object.keys(dbAlimentos).sort((a, b) => a.localeCompare(b, "pt-BR")).map(k => {
+          const a = dbAlimentos[k];
+          return { valor: k, detalhe: `${Math.round(a.kcal)} kcal/${a.porcao || 100}${a.unidade || "g"}`, grupo: a.grupo || "" };
+        });
+      }
+
+      let pluralMedida = {};
+      fetch("/api/medidas_plural").then(r => r.ok ? r.json() : {}).then(d => { pluralMedida = d || {}; }).catch(() => {});
+
+      // Seletor de medida: a unidade base (g, ml ou a do alimento cadastrado) + medidas caseiras
+      function montarMedidas(item, preferida) {
+        const nome = item.querySelector(".food-select").value.trim();
+        const sel = item.querySelector(".food-medida");
+        const data = dbAlimentos[nome];
+        if (sel.dataset.alimento === nome && preferida === undefined) return;
+        sel.dataset.alimento = nome;
+        const base = data ? data.unidade || "g" : "g";
+        const medidas = data?.medidas || [];
+        sel.innerHTML = `<option value="">${esc(base)}</option>` +
+          medidas.map(m => `<option value="${esc(m.nome)}" data-g="${m.g}">${esc(m.nome)} (${m.g} g)</option>`).join("");
+        sel.disabled = !data;
+        if (preferida !== undefined) sel.value = medidas.some(m => m.nome === preferida) ? preferida : "";
+      }
+
+      function onFoodSelectChange(input) {
+        montarMedidas(input.closest(".food-item"));
+        calc();
+      }
+
+      // Lê uma linha: quantidade, medida escolhida, gramas e macros
+      function lerItem(item) {
+        const nome = item.querySelector(".food-select").value.trim();
+        const qtd = parseFloat(item.querySelector(".food-amount").value) || 0;
+        const sel = item.querySelector(".food-medida");
+        const data = dbAlimentos[nome];
+        const medida = sel.value;
+        const opt = sel.selectedOptions[0];
+        const r = { nome, qtd, medida, data, gramas: null, kcal: 0, p: 0, c: 0, g: 0, f: 0 };
+        const base = data ? data.unidade || "g" : "g";
+        let ratio;
+        if (medida && opt?.dataset.g) {
+          r.gramas = qtd * parseFloat(opt.dataset.g);
+          ratio = r.gramas / (data?.porcao || 100);
+          r.rotulo = qtd <= 1 ? medida : pluralMedida[medida] || medida;
+        } else {
+          ratio = qtd / (data?.porcao || 100);
+          if (base === "g" || base === "ml") r.gramas = qtd;
+          r.rotulo = base;
+        }
+        if (data) {
+          r.kcal = data.kcal * ratio; r.p = data.p * ratio; r.c = data.c * ratio; r.g = data.g * ratio; r.f = (data.fibras || 0) * ratio;
+        }
+        return r;
+      }
+      const fmtQtd = it => `${String(it.qtd).replace(".", ",")} ${it.rotulo}${it.medida && it.gramas ? ` (${Math.round(it.gramas)} g)` : ""}`;
+
+      // ==========================================
+      // SALVAR / CARREGAR
+      // ==========================================
+      async function salvarDietaNoBanco() {
+        const alunoId = document.getElementById("cliente-selecionado").value;
+        if (!alunoId) {
+          document.getElementById("cliente-selecionado").focus();
+          return alert("Escolha o aluno que vai receber a dieta.");
+        }
+        if (!temAlimento()) return alert("Adicione pelo menos um alimento antes de salvar.");
+        const conflitos = [...document.querySelectorAll(".food-item")].map(i => [i.querySelector(".food-select").value.trim(), Anamnese.conflito(i.querySelector(".food-select").value)])
+          .filter(([, c]) => c && c.nivel === "alto");
+        if (conflitos.length && !(await appConfirmar(conflitos.map(([n, c]) => `- ${n} (${c.motivo})`).join("\n"), { titulo: "A anamnese do aluno pede atenção", icone: "fa-notes-medical", tom: "aviso", ok: "Enviar mesmo assim", cancelar: "Revisar" }))) return;
+        const conteudoDaTela = pegarDadosDietaDaTela();
+        const novaVersao = {
+          id: Date.now(),
+          data: new Date().toLocaleDateString("pt-BR"),
+          macros: conteudoDaTela.macros,
+          refeicoes: conteudoDaTela.refeicoes,
+          suplementos: conteudoDaTela.suplementos,
+        };
+        const btn = document.getElementById("btn-salvar");
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando…';
+        try {
+          const res = await fetch("/api/dieta/salvar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ aluno_id: alunoId, conteudo: novaVersao }),
+          });
+          if (!res.ok) throw new Error();
+          historicoAlunoAtual.push(novaVersao);
+          marcarDirty(false);
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Enviada';
+          btn.classList.add("salvo-ok");
+          alert("Dieta salva e enviada para o app do aluno!");
+          setTimeout(() => { btn.innerHTML = orig; btn.classList.remove("salvo-ok"); btn.disabled = false; }, 1800);
+        } catch {
+          btn.innerHTML = orig;
+          btn.disabled = false;
+          alert("Erro ao salvar a dieta. Tente de novo.");
+        }
+      }
+
+      // manterTela: só busca o histórico do aluno; a dieta que está na tela fica (para ser salva para ele)
+      async function tentarCarregarDieta(manterTela = false) {
+        const alunoId = document.getElementById("cliente-selecionado").value;
+        if (!alunoId) { historicoAlunoAtual = []; return; }
+        const lista = document.getElementById("lista-refeicoes");
+        lista.classList.add("carregando");
+        let data = {};
+        try { data = await (await fetch(`/api/dieta/carregar/${alunoId}`)).json(); }
+        catch { alert("Não foi possível carregar a dieta do aluno."); }
+        finally { lista.classList.remove("carregando"); }
+        historicoAlunoAtual = data.historico || [];
+        if (manterTela) { marcarDirty(); return; }
+        if (historicoAlunoAtual.length > 0) {
+          renderizarDietaNaTela(historicoAlunoAtual[historicoAlunoAtual.length - 1]);
+        } else {
+          document.getElementById("lista-refeicoes").innerHTML = "";
+          document.getElementById("texto-suplementos").value = "";
+          addRefeicao();
+        }
+        marcarDirty(false);
+      }
+
+      function renderizarDietaNaTela(versao) {
+        document.getElementById("lista-refeicoes").innerHTML = "";
+        (versao.refeicoes || []).forEach((ref) => {
+          const mealId = addRefeicao(ref.titulo, ref.horario, ref.agua, true);
+          (ref.alimentos || []).forEach((ali) => addFoodItem(mealId, ali.nome, ali.quantidade || ali.gramas || "", false, ali.medida || ""));
+          if (!(ref.alimentos || []).length) addFoodItem(mealId);
+        });
+        if (!document.querySelector(".meal-card")) addRefeicao();
+        document.getElementById("texto-suplementos").value = versao.suplementos || "";
+        calc();
+      }
+
+      // ==========================================
+      // MONTAGEM
+      // ==========================================
+      function addRefeicao(titulo, horario, agua = "", semAlimento = false, depoisDe = null) {
+        if (titulo === undefined) {
+          const n = document.querySelectorAll(".meal-card").length;
+          [titulo, horario] = NOMES_REFEICAO[n] || [`Refeição ${n + 1}`, ""];
+        }
+        const mealId = Date.now() + Math.floor(Math.random() * 100000);
+        const div = document.createElement("div");
+        div.className = "meal-card dt-meal";
+        div.id = `meal-${mealId}`;
+        div.innerHTML = `
+            <div class="dt-meal-head">
+                <label class="dt-time" title="Horário"><i class="fa-regular fa-clock"></i><input type="time" class="meal-time" aria-label="Horário"></label>
+                <input type="text" class="meal-title-input" placeholder="Nome da refeição" aria-label="Nome da refeição">
+                <div class="dt-meal-kcal"><span class="subtotal-badge">0 kcal</span><small class="sub-macros"></small></div>
+                <div class="dt-meal-actions">
+                    <button class="ed-btn ghost ed-icon" title="Duplicar refeição" aria-label="Duplicar refeição" onclick="duplicarRefeicao('${mealId}')"><i class="fa-regular fa-copy"></i></button>
+                    <button class="ed-btn ghost ed-icon danger" title="Remover refeição" aria-label="Remover refeição" onclick="removerRefeicao('${mealId}')"><i class="fa-regular fa-trash-can"></i></button>
+                </div>
+            </div>
+            <div class="dt-foods">
+                <div class="dt-foods-head"><span>Alimento</span><span>Qtd</span><span>Medida</span><span>Kcal · P · C · G</span><span></span></div>
+                <div class="food-container" id="food-list-${mealId}"></div>
+            </div>
+            <div class="dt-meal-foot">
+                <button class="ed-add" onclick="addFoodItem('${mealId}', '', '', true); marcarDirty()"><i class="fa-solid fa-plus"></i> Alimento</button>
+                <label class="dt-water ed-unit" title="Água nesta refeição"><i class="fa-solid fa-glass-water"></i><input type="number" class="meal-water ed-in" placeholder="Água" oninput="calc()" aria-label="Água em ml"><b>ml</b></label>
+            </div>`;
+        div.querySelector(".meal-title-input").value = titulo || "";
+        div.querySelector(".meal-time").value = horario || "";
+        div.querySelector(".meal-water").value = agua || "";
+        const lista = document.getElementById("lista-refeicoes");
+        if (depoisDe) depoisDe.after(div); else lista.appendChild(div);
+        if (!semAlimento) addFoodItem(mealId);
+        return mealId;
+      }
+
+      async function removerRefeicao(mealId) {
+        const meal = document.getElementById(`meal-${mealId}`);
+        const temItens = [...meal.querySelectorAll(".food-select")].some(s => s.value.trim());
+        if (temItens && !(await appConfirmar("Os alimentos dela saem junto.", { titulo: `Remover "${meal.querySelector(".meal-title-input").value || "esta refeição"}"?`, icone: "fa-trash-can", tom: "perigo", ok: "Remover", perigo: true }))) return;
+        Mov.sumir(meal, calc);
+        marcarDirty();
+      }
+
+      function duplicarRefeicao(mealId) {
+        const meal = document.getElementById(`meal-${mealId}`);
+        const novo = addRefeicao(meal.querySelector(".meal-title-input").value + " (cópia)", meal.querySelector(".meal-time").value,
+          meal.querySelector(".meal-water").value, true, meal);
+        meal.querySelectorAll(".food-item").forEach(it =>
+          addFoodItem(novo, it.querySelector(".food-select").value, it.querySelector(".food-amount").value, false, it.querySelector(".food-medida").value));
+        marcarDirty();
+        calc();
+        document.getElementById(`meal-${novo}`).querySelector(".meal-title-input").select();
+      }
+
+      function addFoodItem(mealId, nome = "", amount = "", focar = false, medida = "") {
+        const container = document.getElementById(`food-list-${mealId}`);
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "food-item";
+        itemDiv.innerHTML = `
+            <input type="text" class="food-select" placeholder="Buscar alimento…" aria-label="Alimento">
+            <input type="number" class="food-amount ed-in" placeholder="Qtd" min="0" step="any" aria-label="Quantidade">
+            <select class="food-medida ed-in" aria-label="Medida" disabled><option value="">g</option></select>
+            <span class="food-macros"></span>
+            <button class="ed-btn ghost ed-icon danger" title="Remover alimento" aria-label="Remover alimento"><i class="fa-solid fa-xmark"></i></button>`;
+        const sel = itemDiv.querySelector(".food-select");
+        sel.value = nome;
+        itemDiv.querySelector(".food-amount").value = amount;
+        sel.addEventListener("input", () => onFoodSelectChange(sel));
+        sel.addEventListener("blur", () => setTimeout(calc, 150));
+        Busca.ligar(sel, {
+          itens: () => itensAlimentos,
+          aoEscolher: () => {
+            // medida caseira primeiro (1 unidade, 1 fatia...): ninguém prescreve "45 g de ovo"
+            const q = itemDiv.querySelector(".food-amount");
+            const medidas = dbAlimentos[sel.value.trim()]?.medidas || [];
+            montarMedidas(itemDiv, medidas.length ? medidas[0].nome : "");
+            if (!q.value) q.value = medidas.length ? 1 : 100;
+            calc();
+            q.focus(); q.select();
+          },
+          vazio: t => ({ rotulo: `Cadastrar "${t}" como novo alimento`, acao: () => abrirModalAlimento(t) }),
+        });
+        itemDiv.querySelector(".food-amount").addEventListener("input", calc);
+        itemDiv.querySelector(".food-medida").addEventListener("change", () => { calc(); marcarDirty(); });
+        Seletor.ligar(itemDiv.querySelector(".food-medida"));
+        itemDiv.querySelector(".food-amount").addEventListener("keydown", e => {
+          if (e.key === "Enter") { addFoodItem(mealId, "", "", true); marcarDirty(); }
+        });
+        itemDiv.querySelector(".ed-btn").addEventListener("click", () => { Mov.sumir(itemDiv, calc); marcarDirty(); });
+        container.appendChild(itemDiv);
+        if (nome) { montarMedidas(itemDiv, medida); calc(); }
+        if (focar) sel.focus();
+      }
+
+      const um = n => (Math.round(n * 10) / 10).toLocaleString("pt-BR");
+
+      function calc() {
+        let tp = 0, tc = 0, tg = 0, tf = 0, tw = 0, tkcal = 0;
+        document.querySelectorAll(".meal-card").forEach((meal) => {
+          let mk = 0, mp = 0, mc = 0, mg = 0;
+          meal.querySelectorAll(".food-item").forEach((item) => {
+            const it = lerItem(item);
+            const ali = it.nome;
+            const box = item.querySelector(".food-macros");
+            const conf = it.data ? Anamnese.conflito(ali) : null;
+            item.classList.toggle("ana-alto", conf?.nivel === "alto");
+            item.classList.remove("desconhecido");
+            item.dataset.kcal = "0";
+            if (ali && it.data) {
+              const { p, c, g, f, kcal, data } = it;
+              tp += p; tc += c; tg += g; tf += f; tkcal += kcal;
+              mk += kcal; mp += p; mc += c; mg += g;
+              item.dataset.kcal = kcal.toFixed(0);
+              box.innerHTML = it.qtd
+                ? `<b>${kcal.toFixed(0)}</b> kcal · <span class="fm-p">${um(p)}</span> · <span class="fm-c">${um(c)}</span> · <span class="fm-g">${um(g)}</span>`
+                  + (it.medida && it.gramas ? `<small class="fm-gramas">${Math.round(it.gramas)} g</small>` : "")
+                  + (conf ? `<small class="ana-flag ${conf.nivel}"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(conf.motivo)}</small>` : "")
+                : `<span>${data.porcao || 100}${data.unidade || "g"} = ${Math.round(data.kcal)} kcal</span>`;
+            } else if (ali && document.activeElement === item.querySelector(".food-select")) {
+              box.textContent = "";
+            } else if (ali) {
+              item.classList.add("desconhecido");
+              box.innerHTML = `Não está na base · <button type="button">cadastrar</button>`;
+              box.querySelector("button").onclick = () => abrirModalAlimento(ali);
+            } else {
+              box.textContent = "";
+            }
+          });
+          tw += parseFloat(meal.querySelector(".meal-water")?.value) || 0;
+          meal.querySelector(".subtotal-badge").innerText = `${mk.toFixed(0)} kcal`;
+          meal.querySelector(".sub-macros").innerText = mk ? `P ${um(mp)} · C ${um(mc)} · G ${um(mg)}` : "";
+        });
+
+        totais = { p: tp, c: tc, g: tg, f: tf, w: tw, kcal: tkcal };
+        document.getElementById("t-f").innerText = um(tf) + "g";
+        document.getElementById("t-w").innerText = tw + " ml";
+        document.getElementById("t-kcal").innerText = tkcal.toFixed(0) + " kcal";
+        Mov.contar(document.getElementById("t-kcal-num"), tkcal);
+
+        // participação de cada macro nas calorias
+        const kp = tp * 4, kc = tc * 4, kg = tg * 9, soma = kp + kc + kg || 1;
+        [["p", tp, kp], ["c", tc, kc], ["g", tg, kg]].forEach(([k, gramas, kcal]) => {
+          const pct = Math.round((kcal / soma) * 100);
+          document.getElementById(`t-${k}`).innerHTML = `${um(gramas)}g<em>${kcal ? pct + "%" : ""}</em>`;
+          document.getElementById(`bar-${k}`).style.width = (kcal ? pct : 0) + "%";
+        });
+
+        const aluno = alunoAtual();
+        const peso = aluno && parseFloat(aluno.peso_inicial);
+        document.getElementById("t-gkg-box").hidden = !(peso > 0);
+        if (peso > 0) document.getElementById("t-gkg").innerText = `${um(tp / peso)} g/kg`;
+      }
+
+      function calcularListaCompras() {
+        const lista = {};
+        document.querySelectorAll(".meal-card").forEach((meal) => {
+          meal.querySelectorAll(".food-item").forEach((item) => {
+            const it = lerItem(item);
+            const nome = it.nome;
+            // medida caseira vira grama na compra (ninguém compra "14 colheres de arroz")
+            const qtd = it.gramas != null ? it.gramas : it.qtd;
+            const unidade = it.gramas != null ? (it.data?.unidade === "ml" ? "ml" : "g") : it.rotulo;
+            if (nome && qtd > 0) {
+              const chave = `${nome}_${unidade}`;
+              if (!lista[chave]) lista[chave] = { nome, qtdDiaria: 0, unidade };
+              lista[chave].qtdDiaria += qtd;
+            }
+          });
+        });
+
+        return Object.values(lista)
+          .map((item) => {
+            let qtdSemanal = item.qtdDiaria * 7;
+            let unit = item.unidade;
+            if (unit === "g" && qtdSemanal >= 1000) {
+              qtdSemanal = (qtdSemanal / 1000).toFixed(2);
+              unit = "kg";
+            } else if (unit === "ml" && qtdSemanal >= 1000) {
+              qtdSemanal = (qtdSemanal / 1000).toFixed(2);
+              unit = "Litros";
+            } else {
+              qtdSemanal = Number.isInteger(qtdSemanal) ? qtdSemanal : qtdSemanal.toFixed(1);
+            }
+            return { nome: item.nome, total: `${qtdSemanal} ${unit}` };
+          })
+          .sort((a, b) => a.nome.localeCompare(b.nome));
+      }
+
+      function abrirModalListaCompras() {
+        const compras = calcularListaCompras();
+        if (compras.length === 0) return alert("Adicione alimentos com quantidade para gerar a lista.");
+        document.getElementById("tabela-lista-compras").innerHTML = compras
+          .map((c) => `<tr><td>${esc(c.nome)}</td><td>${c.total}</td></tr>`).join("");
+        abrirModal("modal-compras");
+      }
+
+      // --- GERADOR DE PDF ---
+      async function gerarPDF() {
+        const btnExportar = document.getElementById('btn-pdf');
+        const textoOriginalBtn = btnExportar.innerHTML;
+        btnExportar.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processando...';
+        btnExportar.style.pointerEvents = 'none';
+
+        const select = document.getElementById("cliente-selecionado");
+        let nomeAluno = "Não Identificado";
+        if (select && select.selectedIndex >= 0) {
+          nomeAluno = select.options[select.selectedIndex].getAttribute("data-nome") || "Não Identificado";
+        }
+
+        let logoHtml = `<h1 style="color: #4d7c0f; margin: 0; font-size: 24px; text-transform: uppercase; letter-spacing: 1px;">Plano Alimentar</h1>`;
+        let profHtml = ``;
+        let rodapeHtml = `Pumpo Software`;
+
+        try {
+          const resPerfil = await fetch("/api/perfil");
+          if (resPerfil.ok) {
+            const perfil = await resPerfil.json();
+            if (perfil.logo)
+              logoHtml = `<img src="${perfil.logo}" style="max-height: 80px; object-fit: contain; margin-bottom: 10px;">`;
+            if (perfil.nome_completo) {
+              const reg = perfil.registro_profissional ? ` - ${esc(perfil.registro_profissional)}` : "";
+              profHtml = `<h3 style="color: #64748b; margin: 5px 0 15px 0; font-size: 14px;">${esc(perfil.nome_completo)}${reg}</h3>`;
+              rodapeHtml = perfil.nome_completo;
+            }
+          }
+        } catch (e) { console.error("Erro perfil PDF", e); }
+
+        let htmlDoc = `
+            <div style="width: 800px; padding: 40px; font-family: Helvetica, Arial, sans-serif; color: #333; background: white;">
+
+                <div style="text-align: center; border-bottom: 2px solid #4d7c0f; padding-bottom: 20px; margin-bottom: 30px;">
+                    ${logoHtml}
+                    ${profHtml}
+                    <h2 style="color: #1e293b; margin: 10px 0 5px 0; font-size: 18px;">Paciente: ${esc(nomeAluno)}</h2>
+                    <p style="font-size: 12px; color: #64748b; margin: 0;">Data de Emissão: ${new Date().toLocaleDateString("pt-BR")}</p>
+                </div>
+
+                <table style="width: 100%; margin-bottom: 30px; background: #f8fafc; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #e2e8f0; font-size: 14px; table-layout: fixed;">
+                    <tr>
+                        <td><strong style="color: #8b5cf6;">KCAL:</strong><br>${document.getElementById("t-kcal").innerText}</td>
+                        <td><strong style="color: #4d7c0f;">PROT:</strong><br>${um(totais.p)}g</td>
+                        <td><strong style="color: #f59e0b;">CARB:</strong><br>${um(totais.c)}g</td>
+                        <td><strong style="color: #ef4444;">GORD:</strong><br>${um(totais.g)}g</td>
+                        <td><strong style="color: #22c55e;">FIBRAS:</strong><br>${um(totais.f)}g</td>
+                        <td><strong style="color: #3b82f6;">ÁGUA:</strong><br>${document.getElementById("t-w").innerText}</td>
+                    </tr>
+                </table>
+        `;
+
+        document.querySelectorAll(".meal-card").forEach((meal) => {
+          const inputTitulo = meal.querySelector(".meal-title-input");
+          const inputHora = meal.querySelector(".meal-time");
+          const inputAgua = meal.querySelector(".meal-water");
+
+          const titulo = inputTitulo && inputTitulo.value ? inputTitulo.value : "Refeição";
+          const horario = inputHora && inputHora.value ? inputHora.value : "--:--";
+          const aguaRef = inputAgua && inputAgua.value ? inputAgua.value : "0";
+
+          htmlDoc += `
+                <div style="margin-bottom: 25px; border: 1px solid #e2e8f0; border-radius: 8px; break-inside: avoid; page-break-inside: avoid;">
+                    <table style="width: 100%; background: #4d7c0f; color: white; font-weight: bold; font-size: 14px; border-radius: 8px 8px 0 0; border-collapse: collapse;">
+                        <tr>
+                            <td style="padding: 10px 15px; text-align: left;">${esc(titulo.toUpperCase())}</td>
+                            <td style="padding: 10px 15px; text-align: right;">⏰ ${horario}</td>
+                        </tr>
+                    </table>
+
+                    <table style="width: 100%; border-collapse: collapse;">
+            `;
+
+          let hasFood = false;
+          const itens = meal.querySelectorAll(".food-item");
+
+          for (let i = 0; i < itens.length; i++) {
+            const item = itens[i];
+            const selectAli = item.querySelector(".food-select");
+            const inputAmount = item.querySelector(".food-amount");
+            const labelMacros = item.querySelector(".food-macros");
+
+            if (selectAli && selectAli.value) {
+              hasFood = true;
+              const nomeAli = esc(selectAli.value.trim());
+              const qtdTxt = esc(fmtQtd(lerItem(item)));
+              const macrosTxt = (item.dataset.kcal || "0") + " kcal";
+
+              htmlDoc += `
+                        <tr>
+                            <td style="padding: 10px 15px; border-bottom: 1px solid #f1f5f9; font-size: 13px;">${nomeAli}</td>
+                            <td style="padding: 10px 15px; border-bottom: 1px solid #f1f5f9; text-align: right; font-weight: bold; color: #0f172a; font-size: 13px; width: 170px;">${qtdTxt}</td>
+                            <td style="padding: 10px 15px; border-bottom: 1px solid #f1f5f9; text-align: right; color: #94a3b8; font-size: 11px; width: 100px;">${macrosTxt}</td>
+                        </tr>
+                    `;
+            }
+          }
+
+          if (!hasFood) {
+            htmlDoc += `<tr><td colspan="3" style="padding: 10px 15px; color:#94a3b8; font-style:italic; font-size:12px;">Nenhum alimento selecionado.</td></tr>`;
+          }
+
+          htmlDoc += `
+                    </table>
+                    <div style="padding: 8px 15px; font-size: 12px; color: #4d7c0f; background: #f7fee7; border-top: 1px solid #ecfccb; border-radius: 0 0 8px 8px;">
+                        💧 Meta de Hidratação na refeição: <strong>${aguaRef}ml</strong>
+                    </div>
+                </div>
+            `;
+        });
+
+        const sups = document.getElementById("texto-suplementos").value;
+        if (sups.trim() !== "") {
+          htmlDoc += `
+                <div style="margin-bottom: 25px; border: 1px solid #e2e8f0; border-radius: 8px; break-inside: avoid; page-break-inside: avoid;">
+                    <table style="width: 100%; background: #8b5cf6; color: white; font-weight: bold; font-size: 14px; border-radius: 8px 8px 0 0; border-collapse: collapse;">
+                        <tr><td style="padding: 10px 15px;">SUPLEMENTAÇÃO E RECOMENDAÇÕES</td></tr>
+                    </table>
+                    <div style="padding: 15px; font-size: 13px; color: #333; white-space: pre-wrap; line-height: 1.5;">${esc(sups)}</div>
+                </div>`;
+        }
+
+        const compras = calcularListaCompras();
+        if (compras.length > 0) {
+          htmlDoc += `
+                <div style="margin-top: 50px; padding-top: 30px; border-top: 3px dashed #4d7c0f; break-inside: avoid; page-break-inside: avoid;">
+                    <h3 style="color: #4d7c0f; margin-top: 0; margin-bottom: 15px; text-transform: uppercase;">🛒 Lista de Compras (7 Dias)</h3>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+            `;
+          compras.forEach((c, idx) => {
+            const bg = idx % 2 === 0 ? "#f8fafc" : "#ffffff";
+            htmlDoc += `<tr style="background: ${bg};"><td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; font-weight: bold; color: #1e293b;">${esc(c.nome)}</td><td style="padding: 12px 10px; text-align: right; color: #4d7c0f; font-weight: bold; border-bottom: 1px solid #e2e8f0;">${c.total}</td></tr>`;
+          });
+          htmlDoc += `</table></div>`;
+        }
+
+        htmlDoc += `
+            <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8;">
+                Plano elaborado por <strong>${rodapeHtml}</strong>.
+            </div>
+        </div>`;
+
+        const currentScroll = window.scrollY;
+        window.scrollTo(0, 0);
+
+        const originalDisplay = document.body.style.display;
+        document.body.style.display = 'block';
+
+        const config = {
+          margin: [10, 0, 10, 0],
+          filename: `Plano_Alimentar_${nomeAluno.replace(/\s+/g, "_")}.pdf`,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        };
+
+        html2pdf().set(config).from(htmlDoc).save().then(() => {
+            document.body.style.display = originalDisplay;
+            window.scrollTo(0, currentScroll);
+            btnExportar.innerHTML = textoOriginalBtn;
+            btnExportar.style.pointerEvents = 'auto';
+        }).catch(err => {
+            console.error("Erro ao processar PDF:", err);
+            document.body.style.display = originalDisplay;
+            window.scrollTo(0, currentScroll);
+            btnExportar.innerHTML = textoOriginalBtn;
+            btnExportar.style.pointerEvents = 'auto';
+            alert("Ocorreu um erro ao gerar o PDF. Tente novamente.");
+        });
+      }
+
+      function abrirHistorico() {
+        const alunoId = document.getElementById("cliente-selecionado").value;
+        if (!alunoId) return alert("Escolha um aluno primeiro.");
+        const container = document.getElementById("lista-historico");
+        if (historicoAlunoAtual.length === 0) {
+          container.innerHTML = `<div class="ed-empty" style="margin: 0"><i class="fa-solid fa-clock-rotate-left big"></i><strong>Nenhuma versão salva</strong><span>Quando você salvar a dieta deste aluno, ela aparece aqui.</span></div>`;
+        } else {
+          const ultimaId = historicoAlunoAtual[historicoAlunoAtual.length - 1].id;
+          container.innerHTML = [...historicoAlunoAtual].reverse().map((versao) => {
+            const m = versao.macros;
+            const resumo = m ? `${Math.round(m.kcal || 0)} kcal · P ${m.p}g · C ${m.c}g · G ${m.g}g` : "";
+            const n = versao.refeicoes ? versao.refeicoes.length : 0;
+            return `<div class="ed-hist ${versao.id === ultimaId ? "atual" : ""}">
+                <div class="ed-hist-txt">
+                  <strong>${esc(versao.data)} ${versao.id === ultimaId ? '<span class="ed-pill ok">No app do aluno</span>' : ""}</strong>
+                  <small>${n} ${n === 1 ? "refeição" : "refeições"}${resumo ? " · " + resumo : ""}</small>
+                </div>
+                <button class="ed-btn sm" onclick="carregarEFecharModal(${versao.id})"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir</button>
+              </div>`;
+          }).join("");
+        }
+        abrirModal("modal-historico");
+      }
+
+      async function carregarEFecharModal(idVersao) {
+        const versao = historicoAlunoAtual.find((v) => v.id === idVersao);
+        if (!versao) return;
+        if (dirty && !(await appConfirmar("O que está na tela vai ser substituído por esta versão.", { titulo: "Abrir esta versão?", icone: "fa-clock-rotate-left", ok: "Abrir versão" }))) return;
+        renderizarDietaNaTela(versao);
+        marcarDirty(versao.id !== historicoAlunoAtual[historicoAlunoAtual.length - 1].id);
+        fecharModal("modal-historico");
+      }
+
+      // ==========================================
+      // IA: rascunho de dieta e ajuste à meta
+      // ==========================================
+      function dicaProteina(el) {
+        const peso = parseFloat(alunoAtual()?.peso_inicial);
+        el.hidden = !(peso > 0);
+        if (peso > 0) el.textContent = `Peso do aluno: ${um(peso)} kg. Referência: 1,6 a 2,2 g/kg = ${Math.round(peso * 1.6)} a ${Math.round(peso * 2.2)} g de proteína.`;
+      }
+
+      function abrirIADieta() {
+        Anamnese.preencher({ kcal: "iad-kcal", proteina: "iad-prot", refeicoes: "iad-ref", restricoes: "iad-restr", preferencias: "iad-pref" });
+        const k = document.getElementById("iad-kcal");
+        if (!k.value && totais.kcal > 0) k.value = Math.round(totais.kcal);
+        const dica = document.getElementById("iad-dica");
+        dicaProteina(dica);
+        const g = Anamnese.estado.sugestoes.gasto;
+        if (g) {
+          const kcal = g.kcal.toLocaleString("pt-BR");
+          const origem = g.origem === "relogio" ? `Gasto medido pelo relógio (média de 14 dias): ${kcal} kcal/dia.`
+            : g.origem === "passos" ? `Gasto pelos passos do relógio (média de 14 dias): ${kcal} kcal/dia.`
+            : `Estimativa pela anamnese: gasto de ${kcal} kcal/dia.`;
+          const ajuste = g.ajuste === "deficit" ? "Meta com déficit de 20% pelo objetivo." : g.ajuste === "superavit" ? "Meta com superávit de 10% pelo objetivo." : "";
+          dica.hidden = false;
+          dica.insertAdjacentHTML("afterbegin", [origem, ajuste].filter(Boolean).map(f => `<span>${esc(f)}</span> `).join(""));
+        }
+        if (Anamnese.estado.tem) dica.insertAdjacentHTML("beforeend", ' <span class="ana-origem"><i class="fa-solid fa-notes-medical"></i> Campos vazios preenchidos pela anamnese.</span>');
+        abrirModal("modal-ia-dieta", "iad-kcal");
+      }
+
+      async function postarJSON(url, corpo) {
+        const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { const e = new Error(d.erro || "Não foi possível concluir agora."); e.dados = d; throw e; }
+        return d;
+      }
+
+      async function gerarDietaIA() {
+        const kcal = document.getElementById("iad-kcal").value;
+        if (!kcal) { document.getElementById("iad-kcal").focus(); return alert("Informe a meta de calorias."); }
+        if (temAlimento() && !(await appConfirmar("A dieta que está na tela vai ser substituída pelo rascunho da IA.", { titulo: "Gerar um novo rascunho?", icone: "fa-wand-magic-sparkles", ok: "Gerar rascunho" }))) return;
+        const btn = document.getElementById("iad-btn"), orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Gerando…';
+        try {
+          const d = await appGerarAoVivo("/api/ia/dieta/rascunho", {
+            kcal, proteina: document.getElementById("iad-prot").value, refeicoes: document.getElementById("iad-ref").value,
+            restricoes: document.getElementById("iad-restr").value, preferencias: document.getElementById("iad-pref").value,
+            aluno_id: document.getElementById("cliente-selecionado").value || null,
+          }, btn);
+          renderizarDietaNaTela({ refeicoes: d.refeicoes, suplementos: d.suplementos });
+          marcarDirty();
+          fecharModal("modal-ia-dieta");
+          appToast(`Rascunho pronto: ${Math.round(d.totais.kcal)} kcal, ${Math.round(d.totais.p)} g de proteína. Revise antes de salvar.`, "success", 6000);
+        } catch (e) {
+          if (e.dados?.limite_ia) { fecharModal("modal-ia-dieta"); appLimiteIA(e.dados.limite_ia, e.dados.gratis); }
+          else alert(e.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+
+      function abrirAjuste() {
+        if (!temAlimento()) return alert("Adicione alimentos antes de ajustar.");
+        document.getElementById("aj-kcal").value = document.getElementById("aj-kcal").value || Math.round(totais.kcal);
+        document.getElementById("aj-prot").value = document.getElementById("aj-prot").value || Math.round(totais.p);
+        const dica = document.getElementById("aj-dica");
+        dica.textContent = `Hoje: ${Math.round(totais.kcal)} kcal e ${Math.round(totais.p)} g de proteína.`;
+        abrirModal("modal-ajuste", "aj-kcal");
+      }
+
+      async function aplicarAjuste() {
+        const btn = document.getElementById("aj-btn"), orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Ajustando…';
+        try {
+          const dados = pegarDadosDietaDaTela();
+          const d = await postarJSON("/api/dieta/ajustar", {
+            refeicoes: dados.refeicoes, kcal: document.getElementById("aj-kcal").value, proteina: document.getElementById("aj-prot").value,
+          });
+          renderizarDietaNaTela({ refeicoes: d.refeicoes, suplementos: dados.suplementos });
+          marcarDirty();
+          fecharModal("modal-ajuste");
+          appToast(`Ajustado: ${Math.round(d.totais.kcal)} kcal e ${Math.round(d.totais.p)} g de proteína.`, "success");
+        } catch (e) {
+          alert(e.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+
+      initDieta();
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>
